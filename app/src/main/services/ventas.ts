@@ -41,6 +41,7 @@ import type { Db } from '../api/server'
 import { compras, productos, itemsVenta, pagos, ventas, clientes, usuarios } from '../db/schema'
 import type { Rol } from './auth'
 import { calcularSaldoPendienteVenta } from './pagos'
+import { mesesRestantesGarantia } from '../../shared/garantia'
 
 export type TipoPago = 'Contado' | 'Crédito'
 const METODOS_PAGO = ['Efectivo', 'Tarjeta', 'Transferencia', 'QR'] as const
@@ -408,17 +409,31 @@ export async function registrarVenta(
         }
         consumidoPorCompra.set(item.compraId, yaReservado + item.cantidad)
 
-        // Garantía ofrecida no puede superar la garantía del proveedor del
-        // lote específico (HU-06). Si el lote no tiene garantía cargada
-        // (producto sin garantía aplicable), queda a criterio del Admin.
+        // Garantía ofrecida no puede superar la garantía RESTANTE del
+        // proveedor del lote específico a la fecha de venta (HU-06,
+        // `context/01-analisis/historias-usuario.md`, línea ~55: "...sin
+        // superar la garantía restante del proveedor del lote
+        // correspondiente a la fecha de venta"). `compra.garantiaProveedor`
+        // es una duración en meses CONTADA DESDE `compra.fecha`, no un valor
+        // estático — corrección de un defecto pre-existente, ver
+        // `src/shared/garantia.ts` y `desiciones-alcance.md` (entrada de
+        // corrección de hoy). Si el lote no tiene garantía cargada (producto
+        // sin garantía aplicable), queda a criterio del Admin, igual que
+        // antes.
+        const garantiaRestanteLote = mesesRestantesGarantia(
+          compra.fecha,
+          compra.garantiaProveedor,
+          new Date()
+        )
         if (
           item.garantiaOfrecida != null &&
-          compra.garantiaProveedor != null &&
-          item.garantiaOfrecida > compra.garantiaProveedor
+          garantiaRestanteLote != null &&
+          item.garantiaOfrecida > garantiaRestanteLote
         ) {
           throw new ErrorValidacionVenta(
             `Ítem ${i + 1} (${producto.nombre}): la garantía ofrecida (${item.garantiaOfrecida} meses) ` +
-              `no puede superar la garantía del proveedor de ese lote (${compra.garantiaProveedor} meses).`
+              `no puede superar la garantía restante del proveedor de ese lote ` +
+              `(${garantiaRestanteLote} meses, de ${compra.garantiaProveedor} originales).`
           )
         }
 

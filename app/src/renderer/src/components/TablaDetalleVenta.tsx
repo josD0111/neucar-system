@@ -13,7 +13,21 @@
 // FormularioItemEdicion.tsx al confirmar un ítem (con `idLinea` siempre
 // presente acá, a diferencia de `ItemEdicion`, donde puede ser `null`
 // mientras no se agregó todavía).
+//
+// Ajuste Sprint 4 (reparto automático editable entre lotes — ver
+// context/03-gestion-proyecto/plan-tecnico-reparto-lotes.md): `items` SIGUE
+// siendo "una fila = un lote" (no cambia el modelo que arma VentaScreen.tsx,
+// ni cómo se arma `VentaInput.items` al guardar), pero la VISTA de esta
+// tabla ahora agrupa esas filas por `idLinea` y muestra **una sola fila por
+// producto** -como ya hace el prototipo aprobado por el dueño
+// (`prototipos/prototipo_venta_reparto_automatico_editable.html`, "Vista
+// simplificada: una fila por producto vendido")-, en vez de una fila por
+// lote. El detalle de qué lotes componen cada línea sigue viéndose en la
+// Franja B al hacer clic para editar (handleEditarItem ya reconstruye esa
+// información agrupando por `idLinea`, sin cambios de este ajuste). Por eso
+// se quita la columna "Lote" de esta tabla, igual que el prototipo.
 
+import { useMemo } from 'react'
 import type { Producto } from '../api/types'
 
 // Mismo criterio de formato que CobroCredito.tsx / VentasScreen.tsx /
@@ -52,6 +66,45 @@ interface TablaDetalleVentaProps {
   nombreMarca?: (marcaId: number | null) => string | null
 }
 
+// Una línea de producto ya consolidada, para mostrar en Franja C: junta
+// todas las filas de `items` que comparten `idLinea` (1 si el producto salió
+// de un único lote, N si el reparto automático lo partió entre varios).
+// `representante` guarda la primera fila del grupo, que es la que se pasa a
+// `onEditar` -handleEditarItem (VentaScreen.tsx) ya reconstruye el reparto
+// completo buscando por `idLinea` en el estado, así que alcanza con
+// cualquier fila del grupo, no hace falta guardar más que esa.
+interface LineaAgrupada {
+  idLinea: number
+  producto: Producto
+  cantidadTotal: number
+  precioUnitario: number
+  garantiaOfrecida: number | ''
+  cantidadLotes: number
+  representante: LineaVenta
+}
+
+function agruparPorLinea(items: LineaVenta[]): LineaAgrupada[] {
+  const grupos = new Map<number, LineaAgrupada>()
+  for (const fila of items) {
+    const existente = grupos.get(fila.idLinea)
+    if (existente) {
+      existente.cantidadTotal += fila.cantidad
+      existente.cantidadLotes += 1
+    } else {
+      grupos.set(fila.idLinea, {
+        idLinea: fila.idLinea,
+        producto: fila.producto,
+        cantidadTotal: fila.cantidad,
+        precioUnitario: fila.precioUnitario,
+        garantiaOfrecida: fila.garantiaOfrecida,
+        cantidadLotes: 1,
+        representante: fila
+      })
+    }
+  }
+  return Array.from(grupos.values())
+}
+
 export function TablaDetalleVenta({
   items,
   idLineaEditando,
@@ -60,6 +113,8 @@ export function TablaDetalleVenta({
   onEliminar,
   nombreMarca
 }: TablaDetalleVentaProps): React.JSX.Element {
+  const lineas = useMemo(() => agruparPorLinea(items), [items])
+
   return (
     <div
       style={{
@@ -109,7 +164,7 @@ export function TablaDetalleVenta({
             color: 'var(--color-text-muted)'
           }}
         >
-          {items.length} {items.length === 1 ? 'ítem' : 'ítems'}
+          {lineas.length} {lineas.length === 1 ? 'ítem' : 'ítems'}
         </span>
       </div>
 
@@ -118,7 +173,6 @@ export function TablaDetalleVenta({
           <thead>
             <tr style={{ background: 'var(--color-bg)' }}>
               <th style={celdaCabecera}>Producto / repuesto</th>
-              {esAdmin && <th style={{ ...celdaCabecera, width: 190 }}>Lote</th>}
               <th style={{ ...celdaCabecera, width: 60, textAlign: 'center' }}>Cant.</th>
               <th style={{ ...celdaCabecera, width: 110, textAlign: 'right' }}>Precio unit.</th>
               {esAdmin && <th style={{ ...celdaCabecera, width: 90, textAlign: 'center' }}>Garantía</th>}
@@ -127,10 +181,10 @@ export function TablaDetalleVenta({
             </tr>
           </thead>
           <tbody>
-            {items.length === 0 && (
+            {lineas.length === 0 && (
               <tr>
                 <td
-                  colSpan={esAdmin ? 7 : 5}
+                  colSpan={esAdmin ? 6 : 5}
                   style={{
                     ...celda,
                     textAlign: 'center',
@@ -142,13 +196,13 @@ export function TablaDetalleVenta({
                 </td>
               </tr>
             )}
-            {items.map((linea) => {
+            {lineas.map((linea) => {
               const enEdicion = linea.idLinea === idLineaEditando
-              const subtotal = linea.cantidad * linea.precioUnitario
+              const subtotal = linea.cantidadTotal * linea.precioUnitario
               return (
                 <tr
                   key={linea.idLinea}
-                  onClick={() => onEditar(linea)}
+                  onClick={() => onEditar(linea.representante)}
                   style={{
                     cursor: 'pointer',
                     background: enEdicion ? 'var(--color-bg)' : 'transparent',
@@ -166,28 +220,30 @@ export function TablaDetalleVenta({
                     {linea.producto.nombre}
                     {(() => {
                       const marca = nombreMarca?.(linea.producto.marcaId)
+                      // Para el Administrador, si el reparto automático tocó
+                      // más de un lote, se aclara acá (sin columna propia,
+                      // igual criterio minimalista que el prototipo): el
+                      // detalle de cada lote se ve en Franja B al editar.
+                      const detalleLotes =
+                        esAdmin && linea.cantidadLotes > 1
+                          ? `Repartido en ${linea.cantidadLotes} lotes`
+                          : null
+                      if (!marca && !detalleLotes) return null
                       return (
-                        marca && (
-                          <span
-                            style={{
-                              display: 'block',
-                              fontSize: 11,
-                              fontWeight: 400,
-                              color: 'var(--color-text-muted)'
-                            }}
-                          >
-                            {marca}
-                          </span>
-                        )
+                        <span
+                          style={{
+                            display: 'block',
+                            fontSize: 11,
+                            fontWeight: 400,
+                            color: 'var(--color-text-muted)'
+                          }}
+                        >
+                          {[marca, detalleLotes].filter(Boolean).join(' · ')}
+                        </span>
                       )
                     })()}
                   </td>
-                  {esAdmin && (
-                    <td style={{ ...celda, fontSize: 12, color: 'var(--color-text-muted)' }}>
-                      {linea.loteTexto ?? `Lote #${linea.compraId}`}
-                    </td>
-                  )}
-                  <td style={{ ...celda, textAlign: 'center' }}>{linea.cantidad}</td>
+                  <td style={{ ...celda, textAlign: 'center' }}>{linea.cantidadTotal}</td>
                   <td style={{ ...celda, textAlign: 'right' }}>Gs. {gs(linea.precioUnitario)}</td>
                   {esAdmin && (
                     <td style={{ ...celda, textAlign: 'center' }}>
