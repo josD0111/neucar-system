@@ -13,6 +13,7 @@ export const historialComprasApi = {
     if (filtros.fechaHasta) params.set('fechaHasta', filtros.fechaHasta)
     if (filtros.antesDe) params.set('antesDe', filtros.antesDe)
     if (filtros.dias) params.set('dias', String(filtros.dias))
+    if (filtros.q) params.set('q', filtros.q)
     const qs = params.toString()
     return apiFetch<PaginaCompras>(`/api/compras${qs ? `?${qs}` : ''}`, { token })
   }

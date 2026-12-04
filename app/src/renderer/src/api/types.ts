@@ -434,6 +434,7 @@ export interface CreditoVencido {
 export interface CompraListado {
   id: number
   fecha: string // 'AAAA-MM-DD'
+  marcaNombre: string | null // marca del producto (null si no tiene)
   productoId: number
   productoNombre: string
   proveedorId: number
@@ -446,6 +447,7 @@ export interface CompraListado {
 }
 
 export interface FiltrosCompras {
+  q?: string // texto libre: producto o marca (sin distinguir mayúsculas ni tildes)
   proveedorId?: number
   fechaDesde?: string
   fechaHasta?: string

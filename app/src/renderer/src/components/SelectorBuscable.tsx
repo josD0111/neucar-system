@@ -18,7 +18,14 @@ import { marcasApi } from '../api/marcas'
 import { useAuth } from '../data/AuthContext'
 import { ApiClientError } from '../api/client'
 import type { Marca } from '../api/types'
-import { Campo, MensajeError, estiloBotonSecundario, estiloInput } from './formularioBase'
+import {
+  Campo,
+  MensajeError,
+  estiloBotonPrincipal,
+  estiloBotonSecundario,
+  estiloInput
+} from './formularioBase'
+import { Modal } from './Modal'
 
 // Marcas para el selector de los formularios (HU-37), con alta rápida. Las
 // marcas exigen sesión (apiFetch): si falla, se lanza ApiClientError para que
@@ -50,7 +57,9 @@ export function SelectorBuscable<T extends ItemConNombre>({
   etiquetaCampo,
   etiquetaBotonNuevo,
   placeholderBuscar,
-  placeholderNuevo
+  placeholderNuevo,
+  tituloAlta,
+  maxLargoNombre
 }: {
   items: T[]
   valor: number | ''
@@ -61,9 +70,17 @@ export function SelectorBuscable<T extends ItemConNombre>({
   etiquetaBotonNuevo: string
   placeholderBuscar: string
   placeholderNuevo: string
+  // Título del modal de alta; si no se pasa, sale del texto del botón.
+  tituloAlta?: string
+  // Largo máximo del nombre nuevo (el servidor también lo valida).
+  maxLargoNombre?: number
 }) {
   const listboxId = useId()
   const contenedorRef = useRef<HTMLDivElement>(null)
+  // Para devolver el foco al selector al cerrar el modal de alta.
+  const inputRef = useRef<HTMLInputElement>(null)
+  // Evita que ese foco programático abra la lista desplegable.
+  const omitirAperturaAlEnfocar = useRef(false)
 
   const [alta, setAlta] = useState(false)
   const [nombreNuevo, setNombreNuevo] = useState('')
@@ -193,17 +210,56 @@ export function SelectorBuscable<T extends ItemConNombre>({
     }
   }
 
+  // Para comparar nombres: Unicode NFC, espacios repetidos colapsados y sin
+  // distinguir mayúsculas de minúsculas ("Pirelli" = "pirelli").
+  const limpiarNombre = (t: string): string => t.normalize('NFC').trim().replace(/\s+/g, ' ')
+  const claveNombre = (t: string): string => limpiarNombre(t).toLowerCase()
+
+  // Abre el modal de alta. Si lo tipeado en el buscador no coincidía con
+  // ninguna opción, se lo pasa como nombre inicial para no escribirlo de nuevo.
+  const abrirAlta = (): void => {
+    setNombreNuevo(seleccionado ? '' : texto.trim())
+    setError(null)
+    setAlta(true)
+  }
+
+  // Cierra el modal y devuelve el foco al selector (sin abrir la lista), así
+  // el Enter del formulario de afuera sigue avanzando de campo.
+  const cerrarAlta = (): void => {
+    setAlta(false)
+    setError(null)
+    omitirAperturaAlEnfocar.current = true
+    window.setTimeout(() => {
+      inputRef.current?.focus()
+      omitirAperturaAlEnfocar.current = false
+    }, 0)
+  }
+
   const crear = async (): Promise<void> => {
-    if (!nombreNuevo.trim()) return
+    // Mismas reglas que el servidor (que es quien decide): nombre no vacío,
+    // sin pasarse del largo de la columna y sin repetir uno existente.
+    const limpio = limpiarNombre(nombreNuevo)
+    if (!limpio) {
+      setError('Escribí un nombre.')
+      return
+    }
+    if (maxLargoNombre !== undefined && limpio.length > maxLargoNombre) {
+      setError(`El nombre no puede superar los ${maxLargoNombre} caracteres.`)
+      return
+    }
+    if (items.some((i) => claveNombre(i.nombre) === claveNombre(limpio))) {
+      setError(`Ya existe "${limpio}" (mayúsculas y minúsculas cuentan como iguales).`)
+      return
+    }
     setGuardando(true)
     setError(null)
     try {
-      const creado = await onCrear(nombreNuevo.trim())
+      const creado = await onCrear(limpio)
       onCreado()
       notificarCambio(creado.id)
       setTexto(creado.nombre)
       setNombreNuevo('')
-      setAlta(false)
+      cerrarAlta()
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'No se pudo crear.')
     } finally {
@@ -211,150 +267,176 @@ export function SelectorBuscable<T extends ItemConNombre>({
     }
   }
 
-  if (alta) {
-    return (
-      <Campo label={`${etiquetaCampo} nueva`}>
-        <div style={{ display: 'flex', gap: 4 }}>
-          <input
-            autoFocus
-            value={nombreNuevo}
-            onChange={(e) => setNombreNuevo(e.target.value)}
-            // Enter agrega el nombre nuevo (preventDefault para que
-            // useNavegacionConEnter no lo tome como "ir al campo siguiente");
-            // Esc cancela el alta rápida sin cerrar el modal de afuera.
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                if (!guardando) void crear()
-              } else if (e.key === 'Escape') {
-                e.stopPropagation()
-                setAlta(false)
-              }
-            }}
-            placeholder={placeholderNuevo}
-            style={estiloInput}
-          />
-          <button type="button" onClick={crear} disabled={guardando} style={estiloBotonSecundario}>
-            Agregar
-          </button>
-          <button type="button" onClick={() => setAlta(false)} style={estiloBotonSecundario}>
-            ×
-          </button>
-        </div>
-        <MensajeError mensaje={error} />
-      </Campo>
-    )
-  }
-
   return (
-    <Campo label={etiquetaCampo}>
-      <div ref={contenedorRef} style={{ display: 'flex', gap: 4 }}>
-        <div style={{ position: 'relative', width: 220 }}>
-          <input
-            role="combobox"
-            aria-expanded={abierto}
-            aria-controls={listboxId}
-            aria-autocomplete="list"
-            autoComplete="off"
-            value={texto}
-            onChange={(e) => manejarCambioTexto(e.target.value)}
-            onFocus={abrir}
-            onClick={abrir}
-            onBlur={manejarBlur}
-            onKeyDown={manejarTeclado}
-            placeholder={placeholderBuscar}
-            style={{
-              ...estiloInput,
-              width: '100%',
-              paddingRight: texto ? 22 : estiloInput.padding
-            }}
-          />
-          {texto !== '' && (
-            <button
-              type="button"
-              aria-label={`Quitar ${etiquetaCampo.toLowerCase()} seleccionada`}
-              title="Quitar selección"
-              onMouseDown={limpiar}
-              style={{
-                position: 'absolute',
-                right: 2,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                border: 'none',
-                background: 'none',
-                color: 'var(--color-text-muted)',
-                fontSize: 15,
-                lineHeight: 1,
-                padding: '2px 4px',
-                cursor: 'pointer'
+    <>
+      <Campo label={etiquetaCampo}>
+        <div ref={contenedorRef} style={{ display: 'flex', gap: 4 }}>
+          <div style={{ position: 'relative', width: 220 }}>
+            <input
+              ref={inputRef}
+              role="combobox"
+              aria-expanded={abierto}
+              aria-controls={listboxId}
+              aria-autocomplete="list"
+              autoComplete="off"
+              value={texto}
+              onChange={(e) => manejarCambioTexto(e.target.value)}
+              onFocus={() => {
+                // Tras cerrar el alta, el foco vuelve acá sin abrir la lista.
+                if (omitirAperturaAlEnfocar.current) return
+                abrir()
               }}
-            >
-              ×
-            </button>
-          )}
-          {abierto && (
-            <ul
-              id={listboxId}
-              role="listbox"
+              onClick={abrir}
+              onBlur={manejarBlur}
+              onKeyDown={manejarTeclado}
+              placeholder={placeholderBuscar}
               style={{
-                position: 'absolute',
-                top: 'calc(100% + 2px)',
-                left: 0,
-                right: 0,
-                margin: 0,
-                padding: 4,
-                listStyle: 'none',
-                background: 'var(--color-surface)',
-                border: '1px solid var(--color-border)',
-                borderRadius: 'var(--radius)',
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-                maxHeight: ALTO_MAXIMO_LISTA,
-                overflowY: 'auto',
-                zIndex: 20
+                ...estiloInput,
+                width: '100%',
+                paddingRight: texto ? 22 : estiloInput.padding
               }}
-            >
-              {filtrados.length === 0 ? (
-                <li style={{ padding: '6px 8px', fontSize: 12, color: 'var(--color-text-muted)' }}>
-                  Sin resultados.
-                </li>
-              ) : (
-                filtrados.map((item, i) => (
+            />
+            {texto !== '' && (
+              <button
+                type="button"
+                aria-label={`Quitar ${etiquetaCampo.toLowerCase()} seleccionada`}
+                title="Quitar selección"
+                onMouseDown={limpiar}
+                style={{
+                  position: 'absolute',
+                  right: 2,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  border: 'none',
+                  background: 'none',
+                  color: 'var(--color-text-muted)',
+                  fontSize: 15,
+                  lineHeight: 1,
+                  padding: '2px 4px',
+                  cursor: 'pointer'
+                }}
+              >
+                ×
+              </button>
+            )}
+            {abierto && (
+              <ul
+                id={listboxId}
+                role="listbox"
+                style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 2px)',
+                  left: 0,
+                  right: 0,
+                  margin: 0,
+                  padding: 4,
+                  listStyle: 'none',
+                  background: 'var(--color-surface)',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: 'var(--radius)',
+                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+                  maxHeight: ALTO_MAXIMO_LISTA,
+                  overflowY: 'auto',
+                  zIndex: 20
+                }}
+              >
+                {filtrados.length === 0 ? (
                   <li
-                    key={item.id}
-                    role="option"
-                    aria-selected={item.id === valor}
-                    // onMouseDown (no onClick) + preventDefault: la opción se
-                    // elige ANTES de que el input pierda el foco.
-                    onMouseDown={(e) => {
-                      e.preventDefault()
-                      elegir(item)
-                    }}
-                    onMouseEnter={() => setIndiceActivo(i)}
-                    style={{
-                      padding: '6px 8px',
-                      borderRadius: 'var(--radius)',
-                      fontSize: 13,
-                      cursor: 'pointer',
-                      background: i === indiceActivo ? 'var(--color-bg)' : 'transparent',
-                      fontWeight: item.id === valor ? 600 : 400
-                    }}
+                    style={{ padding: '6px 8px', fontSize: 12, color: 'var(--color-text-muted)' }}
                   >
-                    {item.nombre}
+                    Sin resultados.
                   </li>
-                ))
-              )}
-            </ul>
-          )}
+                ) : (
+                  filtrados.map((item, i) => (
+                    <li
+                      key={item.id}
+                      role="option"
+                      aria-selected={item.id === valor}
+                      // onMouseDown (no onClick) + preventDefault: la opción se
+                      // elige ANTES de que el input pierda el foco.
+                      onMouseDown={(e) => {
+                        e.preventDefault()
+                        elegir(item)
+                      }}
+                      onMouseEnter={() => setIndiceActivo(i)}
+                      style={{
+                        padding: '6px 8px',
+                        borderRadius: 'var(--radius)',
+                        fontSize: 13,
+                        cursor: 'pointer',
+                        background: i === indiceActivo ? 'var(--color-bg)' : 'transparent',
+                        fontWeight: item.id === valor ? 600 : 400
+                      }}
+                    >
+                      {item.nombre}
+                    </li>
+                  ))
+                )}
+              </ul>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={abrirAlta}
+            style={estiloBotonSecundario}
+            title={etiquetaBotonNuevo}
+          >
+            {etiquetaBotonNuevo}
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setAlta(true)}
-          style={estiloBotonSecundario}
-          title={etiquetaBotonNuevo}
+      </Campo>
+      {alta && (
+        // `display: contents`: este contenedor no ocupa lugar en la fila de campos.
+        <div
+          style={{ display: 'contents' }}
+          onKeyDown={(e) => {
+            // Esc cierra SOLO este modal (no el que contiene al selector).
+            if (e.key === 'Escape') {
+              e.stopPropagation()
+              cerrarAlta()
+            }
+            // Enter acá adentro no debe avanzar de campo en el formulario de afuera.
+            if (e.key === 'Enter') e.stopPropagation()
+          }}
         >
-          {etiquetaBotonNuevo}
-        </button>
-      </div>
-    </Campo>
+          <Modal
+            titulo={tituloAlta ?? etiquetaBotonNuevo.replace(/^\+\s*/, '')}
+            ancho={380}
+            onCerrar={cerrarAlta}
+          >
+            <Campo label="Nombre">
+              <input
+                autoFocus
+                value={nombreNuevo}
+                maxLength={maxLargoNombre}
+                onChange={(e) => setNombreNuevo(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    if (!guardando) void crear()
+                  }
+                }}
+                placeholder={placeholderNuevo}
+                style={{ ...estiloInput, width: '100%' }}
+              />
+            </Campo>
+            <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
+              <button
+                type="button"
+                onClick={crear}
+                disabled={guardando}
+                style={estiloBotonPrincipal}
+              >
+                Agregar
+              </button>
+              <button type="button" onClick={cerrarAlta} style={estiloBotonSecundario}>
+                Cancelar
+              </button>
+            </div>
+            <MensajeError mensaje={error} />
+          </Modal>
+        </div>
+      )}
+    </>
   )
 }

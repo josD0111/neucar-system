@@ -103,7 +103,8 @@ export function FormularioEdicionLote({
           onCrear={(nombre) => proveedoresApi.crear(nombre)}
           onCreado={onProveedorCreado}
           etiquetaCampo="Proveedor"
-          etiquetaBotonNuevo="+ nuevo"
+          etiquetaBotonNuevo="+ Nuevo proveedor"
+          maxLargoNombre={150}
           placeholderBuscar="Buscar proveedor..."
           placeholderNuevo="Nombre del proveedor"
         />

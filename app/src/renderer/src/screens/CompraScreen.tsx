@@ -2,17 +2,26 @@
 //
 // Alta de compras (HU-14, HU-15, HU-16), separada del historial (ver
 // HistorialComprasScreen) y de Control de stock. Reusa los formularios de
-// StockScreen.tsx sin cambiar su lógica de negocio (lotes, garantía, etc.).
+// components/ sin cambiar su lógica de negocio (lotes, garantía, etc.).
 // Dos modos: compra de un producto existente, o producto nuevo con su
 // primer lote.
+//
+// Sprint 4, punto 3: la lista de productos existentes muestra marca y stock
+// mínimo (el nombre de la marca se resuelve acá con useMarcas, porque el
+// listado de productos solo trae `marcaId`).
 
-import { useEffect, useState } from 'react'
-import { useCategorias, useProductos, useProveedores } from '../api/hooks'
+import { useEffect, useMemo, useState } from 'react'
+import { useCategorias, useMarcas, useProductos, useProveedores } from '../api/hooks'
+import { useAuth } from '../data/AuthContext'
 import { FormularioCompra } from '../components/FormularioCompra'
 import { FormularioProductoNuevo } from '../components/FormularioProductoNuevo'
 import type { Producto } from '../api/types'
 
 type Modo = 'existente' | 'nuevo'
+
+// Columnas de la lista de productos: Producto | Marca | Stock | Stock mín.
+// Se usa igual en el encabezado y en cada fila para que queden alineadas.
+const COLUMNAS_LISTA = '1fr 160px 70px 90px'
 
 const panel: React.CSSProperties = {
   background: 'var(--color-surface)',
@@ -34,6 +43,7 @@ function botonModo(activo: boolean): React.CSSProperties {
 }
 
 export function CompraScreen(): React.JSX.Element {
+  const { token } = useAuth()
   const [modo, setModo] = useState<Modo>('existente')
   const [texto, setTexto] = useState('')
   const [q, setQ] = useState('')
@@ -48,7 +58,14 @@ export function CompraScreen(): React.JSX.Element {
 
   const proveedores = useProveedores()
   const categorias = useCategorias()
+  const marcas = useMarcas(token)
   const resultados = useProductos({ q: q || undefined, pagina: 1, porPagina: 8 })
+
+  // id de marca -> nombre, para mostrar la marca de cada producto.
+  const nombreMarca = useMemo(
+    () => new Map(marcas.datos.map((m) => [m.id, m.nombre])),
+    [marcas.datos]
+  )
 
   const cambiarModo = (m: Modo): void => {
     setModo(m)
@@ -125,6 +142,26 @@ export function CompraScreen(): React.JSX.Element {
                 No hay productos con ese nombre. Si es nuevo, usá &ldquo;Producto nuevo&rdquo;.
               </span>
             )}
+
+            {/* Encabezado de columnas (solo si hay productos para mostrar) */}
+            {resultados.datos.items.length > 0 && (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: COLUMNAS_LISTA,
+                  gap: 8,
+                  padding: '0 10px',
+                  fontSize: 11,
+                  color: 'var(--color-text-muted)'
+                }}
+              >
+                <span>Producto</span>
+                <span>Marca</span>
+                <span style={{ textAlign: 'right' }}>Stock</span>
+                <span style={{ textAlign: 'right' }}>Stock mín.</span>
+              </div>
+            )}
+
             {resultados.datos.items.map((p) => (
               <button
                 key={p.id}
@@ -138,13 +175,24 @@ export function CompraScreen(): React.JSX.Element {
                   border: '1px solid var(--color-border)',
                   borderRadius: 'var(--radius)',
                   background: 'var(--color-surface)',
-                  display: 'flex',
-                  justifyContent: 'space-between'
+                  display: 'grid',
+                  gridTemplateColumns: COLUMNAS_LISTA,
+                  gap: 8,
+                  alignItems: 'center'
                 }}
               >
                 <span>{p.nombre}</span>
-                <span className="font-data" style={{ color: 'var(--color-text-muted)' }}>
-                  stock {p.stock}
+                <span style={{ color: 'var(--color-text-muted)' }}>
+                  {p.marcaId !== null ? (nombreMarca.get(p.marcaId) ?? '—') : '—'}
+                </span>
+                <span className="font-data" style={{ textAlign: 'right' }}>
+                  {p.stock}
+                </span>
+                <span
+                  className="font-data"
+                  style={{ textAlign: 'right', color: 'var(--color-text-muted)' }}
+                >
+                  {p.stockMinimo ?? '—'}
                 </span>
               </button>
             ))}

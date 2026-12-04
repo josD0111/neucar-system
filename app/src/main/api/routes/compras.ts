@@ -71,7 +71,7 @@ export function comprasRouter(db: Db): Router {
     // Historial de compras (HU-38). Muestra precioCompra, por eso es solo del
   // Administrador. Sigue aceptando productoId como filtro opcional.
   router.get('/', requireAuth, requireRole('Administrador'), async (req, res) => {
-    const { proveedorId, productoId, fechaDesde, fechaHasta, antesDe, dias } = req.query
+    const { proveedorId, productoId, fechaDesde, fechaHasta, antesDe, dias, q } = req.query
     const texto = (v: unknown): string | undefined =>
       typeof v === 'string' && v.trim() ? v.trim() : undefined
     const numero = (v: unknown): number | undefined => {
@@ -84,7 +84,8 @@ export function comprasRouter(db: Db): Router {
       fechaDesde: texto(fechaDesde),
       fechaHasta: texto(fechaHasta),
       antesDe: texto(antesDe),
-      dias: numero(dias)
+      dias: numero(dias),
+      q: texto(q)
     })
     if (r.ok) sendOk(res, r.data)
     else sendError(res, r.status, r.mensaje)

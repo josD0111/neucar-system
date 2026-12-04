@@ -3,7 +3,11 @@
 // Historial de compras (HU-38), separado de CompraScreen (que solo registra),
 // con el mismo patrón que VentasScreen: bloques de 7 días calendario
 // completos y "Cargar 7 días anteriores" con el cursor `antesDe`. Los filtros
-// (proveedor, rango de fechas) se aplican en el servidor, antes de paginar.
+// (buscador de producto/marca, proveedor, rango de fechas) se aplican en el
+// servidor, antes de paginar.
+//
+// Sprint 4, punto 4: buscador de producto y/o marca, columna "Marca" y se
+// quitó la columna "Disp." (cantidad disponible), que no es relevante acá.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../data/AuthContext'
@@ -12,6 +16,8 @@ import { historialComprasApi } from '../api/historialCompras'
 import type { CompraListado } from '../api/types'
 
 const DIAS_POR_PAGINA = 7
+// Mismo límite que valida el servidor para el texto de búsqueda.
+const MAX_LARGO_BUSQUEDA = 100
 
 const panel: React.CSSProperties = {
   background: 'var(--color-surface)',
@@ -59,10 +65,15 @@ export function HistorialComprasScreen(): React.JSX.Element {
   const { token } = useAuth()
   const proveedores = useProveedores()
 
+  // `texto` es lo que se escribe; `busqueda` es ese texto ya "asentado"
+  // (300 ms sin teclear) y es el que viaja al servidor.
+  const [texto, setTexto] = useState('')
+  const [busqueda, setBusqueda] = useState('')
   const [proveedorId, setProveedorId] = useState<number | ''>('')
   const [fechaDesde, setFechaDesde] = useState('')
   const [fechaHasta, setFechaHasta] = useState('')
-  const hayFiltros = proveedorId !== '' || fechaDesde !== '' || fechaHasta !== ''
+  const hayFiltros =
+    texto !== '' || proveedorId !== '' || fechaDesde !== '' || fechaHasta !== ''
 
   const [compras, setCompras] = useState<CompraListado[]>([])
   const [cargando, setCargando] = useState(true)
@@ -75,12 +86,19 @@ export function HistorialComprasScreen(): React.JSX.Element {
   // "cargar anteriores" si los filtros cambiaron mientras estaba en vuelo.
   const generacion = useRef(0)
 
+  // Debounce del buscador (300 ms) para no pedir al servidor en cada tecla.
+  useEffect(() => {
+    const id = setTimeout(() => setBusqueda(texto.trim()), 300)
+    return () => clearTimeout(id)
+  }, [texto])
+
   // Primer bloque: se pide de nuevo al cambiar un filtro o con "↻ Actualizar".
   useEffect(() => {
     generacion.current++
     let cancelado = false
     historialComprasApi
       .listar(token, {
+        q: busqueda || undefined,
         proveedorId: proveedorId || undefined,
         fechaDesde: fechaDesde || undefined,
         fechaHasta: fechaHasta || undefined,
@@ -101,7 +119,7 @@ export function HistorialComprasScreen(): React.JSX.Element {
     return () => {
       cancelado = true
     }
-  }, [token, proveedorId, fechaDesde, fechaHasta, tick])
+  }, [token, busqueda, proveedorId, fechaDesde, fechaHasta, tick])
 
   const cargarAnteriores = (): void => {
     if (!cursor) return
@@ -109,6 +127,7 @@ export function HistorialComprasScreen(): React.JSX.Element {
     setCargandoMas(true)
     historialComprasApi
       .listar(token, {
+        q: busqueda || undefined,
         proveedorId: proveedorId || undefined,
         fechaDesde: fechaDesde || undefined,
         fechaHasta: fechaHasta || undefined,
@@ -146,6 +165,8 @@ export function HistorialComprasScreen(): React.JSX.Element {
   }, [compras])
 
   const limpiar = (): void => {
+    setTexto('')
+    setBusqueda('')
     setProveedorId('')
     setFechaDesde('')
     setFechaHasta('')
@@ -163,6 +184,19 @@ export function HistorialComprasScreen(): React.JSX.Element {
         <div
           style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'flex-end', flexWrap: 'wrap' }}
         >
+          <div>
+            <label style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'block' }}>
+              Buscar producto o marca
+            </label>
+            <input
+              autoFocus
+              value={texto}
+              maxLength={MAX_LARGO_BUSQUEDA}
+              onChange={(e) => setTexto(e.target.value)}
+              placeholder="Ej: batería, Pirelli..."
+              style={{ ...estiloInput, width: 220 }}
+            />
+          </div>
           <div>
             <label style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'block' }}>
               Proveedor
@@ -248,9 +282,9 @@ export function HistorialComprasScreen(): React.JSX.Element {
                 <thead>
                   <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
                     <th style={{ paddingBottom: 6 }}>Producto</th>
+                    <th style={{ paddingBottom: 6 }}>Marca</th>
                     <th style={{ paddingBottom: 6 }}>Proveedor</th>
                     <th style={{ paddingBottom: 6 }}>Cant.</th>
-                    <th style={{ paddingBottom: 6 }}>Disp.</th>
                     <th style={{ paddingBottom: 6 }}>Precio unit.</th>
                     <th style={{ paddingBottom: 6 }}>Total</th>
                     <th style={{ paddingBottom: 6 }}>Garantía</th>
@@ -261,9 +295,9 @@ export function HistorialComprasScreen(): React.JSX.Element {
                   {g.compras.map((c) => (
                     <tr key={c.id} style={{ borderTop: '1px solid var(--color-border)' }}>
                       <td style={{ padding: '6px 8px 6px 0', fontWeight: 600 }}>{c.productoNombre}</td>
+                      <td style={{ padding: 6 }}>{c.marcaNombre ?? '—'}</td>
                       <td style={{ padding: 6 }}>{c.proveedorNombre}</td>
                       <td className="font-data" style={{ padding: 6 }}>{c.cantidad}</td>
-                      <td className="font-data" style={{ padding: 6 }}>{c.cantidadDisponible}</td>
                       <td className="font-data" style={{ padding: 6 }}>{gs(c.precioCompra)}</td>
                       <td className="font-data" style={{ padding: 6 }}>
                         {gs(Number(c.precioCompra) * c.cantidad)}

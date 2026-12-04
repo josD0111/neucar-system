@@ -103,7 +103,8 @@ export function FormularioEdicionProducto({
           onCrear={(nombre) => categoriasApi.crear(nombre)}
           onCreado={onCategoriaCreada}
           etiquetaCampo="Categoría"
-          etiquetaBotonNuevo="+ nueva"
+          etiquetaBotonNuevo="+ Nueva categoría"
+          maxLargoNombre={80}
           placeholderBuscar="Buscar categoría..."
           placeholderNuevo="Nombre de la categoría"
         />
@@ -114,7 +115,8 @@ export function FormularioEdicionProducto({
           onCrear={crearMarca}
           onCreado={marcas.refrescar}
           etiquetaCampo="Marca (opcional)"
-          etiquetaBotonNuevo="+ nueva"
+          etiquetaBotonNuevo="+ Nueva marca"
+          tituloAlta="Nueva marca"
           placeholderBuscar="Buscar marca..."
           placeholderNuevo="Nombre de la marca"
         />
