@@ -56,18 +56,18 @@ Cerrar los puntos del Sprint 3 que quedaron abiertos (restricciones de lectura d
 
 *Puntos pedidos concretamente en `planificacion-sprint04.md`, sobre la pantalla de Compras ya separada en el Sprint 3 (`CompraScreen.tsx`).*
 
-- [ ] En la pestaña de "productos existentes" de `CompraScreen.tsx`: agregar la columna/dato de marca (ya disponible en el modelo desde el Sprint 3, falta mostrarla acá).
-- [ ] En la misma pestaña: agregar el stock mínimo de cada producto al listado.
-- [ ] En la pestaña de "nuevo producto": renombrar los botones "+Nuevo" para que cada uno aclare qué se va a agregar (ej. "+Nueva categoría", "+Nueva marca", "+Nuevo proveedor" — según corresponda a cada botón existente).
-- [ ] Convertir la carga de un nuevo registro desde esos botones (categoría, marca, proveedor, lo que corresponda) en modales, en vez de formularios inline.
+- [x] En la pestaña de "productos existentes" de `CompraScreen.tsx`: agregar la columna/dato de marca (ya disponible en el modelo desde el Sprint 3, falta mostrarla acá).
+- [x] En la misma pestaña: agregar el stock mínimo de cada producto al listado.
+- [x] En la pestaña de "nuevo producto": renombrar los botones "+Nuevo" para que cada uno aclare qué se va a agregar (ej. "+Nueva categoría", "+Nueva marca", "+Nuevo proveedor" — según corresponda a cada botón existente).
+- [x] Convertir la carga de un nuevo registro desde esos botones (categoría, marca, proveedor, lo que corresponda) en modales, en vez de formularios inline.
 
 ## 4. Historial de compras — buscador y columnas (HU-38, ampliación)
 
 *Ajustes puntuales sobre `HistorialComprasScreen.tsx`, ya creada en el Sprint 3.*
 
-- [ ] Agregar un buscador de producto y/o marca al historial de compras (hoy solo tiene filtro por rango de fecha y proveedor — ver `sprint-3-backlog.md`, punto 2).
-- [ ] Eliminar la columna "Disp." (cantidad disponible) del listado del historial — no es un dato relevante para esa vista según el pedido del dueño.
-- [ ] Agregar la columna de marca al listado del historial de compras.
+- [x] Agregar un buscador de producto y/o marca al historial de compras (hoy solo tiene filtro por rango de fecha y proveedor — ver `sprint-3-backlog.md`, punto 2).
+- [x] Eliminar la columna "Disp." (cantidad disponible) del listado del historial — no es un dato relevante para esa vista según el pedido del dueño.
+- [x] Agregar la columna de marca al listado del historial de compras.
 
 ## 5. Ventas — reparto automático editable en pantalla (ver punto 1)
 
