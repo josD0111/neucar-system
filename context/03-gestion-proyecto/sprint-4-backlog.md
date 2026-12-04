@@ -32,11 +32,11 @@ Cerrar los puntos del Sprint 3 que quedaron abiertos (restricciones de lectura d
 
 *Pedido explícito del dueño en la reunión de cierre de Sprint 3 ("simplificar el flujo de edición de un producto, con menos sobrecarga visual") — ver `docs/01-analisis/reuniones/reunion-sprint03--2026-11-26.md` y `docs/02-planificacion/planificacion-sprint04.md`. El dueño no precisó el cómo; se resuelve moviendo a modales lo que hoy vive inline en `StockScreen.tsx`.*
 
-- [ ] Convertir la edición de un Producto existente (hoy inline en `StockScreen.tsx`) en un modal.
-- [ ] Convertir el alta/edición de lotes de compra asociados a un producto en un modal (reutilizando o adaptando `FormularioCompra`, ya movido a `CompraScreen.tsx` en el Sprint 3).
-- [ ] Eliminar de `StockScreen.tsx` el botón "+ Registrar compra" y el `FormularioCompra` inline que todavía quedaba duplicado desde el Sprint 3 (punto 2, pendiente no cerrado) — a partir de ahora el alta de compra vive únicamente en `CompraScreen.tsx`.
-- [ ] Eliminar de `StockScreen.tsx` el botón de alta de nuevo producto inline, si corresponde moverlo también a modal (a confirmar con el dueño si prefiere mantenerlo accesible desde Stock o solo desde Compras, ver punto 3 de este backlog — `CompraScreen.tsx` ya permite alta de producto nuevo al registrar una compra).
-- [ ] Revisar que `StockScreen.tsx` quede, tras estos cambios, enfocada en consulta y filtrado de productos (nombre, categoría, marca, stock mínimo), con el alta/edición como acciones puntuales vía modal, no como formularios siempre visibles en pantalla.
+- [x] Convertir la edición de un Producto existente (hoy inline en `StockScreen.tsx`) en un modal.
+- [x] Convertir el alta/edición de lotes de compra asociados a un producto en un modal (reutilizando o adaptando `FormularioCompra`, ya movido a `CompraScreen.tsx` en el Sprint 3).
+- [A confirmar] Eliminar de `StockScreen.tsx` el botón "+ Registrar compra" y el `FormularioCompra` inline que todavía quedaba duplicado desde el Sprint 3 (punto 2, pendiente no cerrado) — a partir de ahora el alta de compra vive únicamente en `CompraScreen.tsx`.
+- [x] Eliminar de `StockScreen.tsx` el botón de alta de nuevo producto inline, si corresponde moverlo también a modal (a confirmar con el dueño si prefiere mantenerlo accesible desde Stock o solo desde Compras, ver punto 3 de este backlog — `CompraScreen.tsx` ya permite alta de producto nuevo al registrar una compra).
+- [x] Revisar que `StockScreen.tsx` quede, tras estos cambios, enfocada en consulta y filtrado de productos (nombre, categoría, marca, stock mínimo), con el alta/edición como acciones puntuales vía modal, no como formularios siempre visibles en pantalla.
 
 ## 3. Compras — marcas, stock mínimo y nuevo registro vía modales
 
@@ -63,13 +63,13 @@ Cerrar los puntos del Sprint 3 que quedaron abiertos (restricciones de lectura d
 
 *El dueño precisó en el cierre del Sprint 3 una regla distinta de la implementada: el intervalo varía por vehículo, no por tipo de servicio, y la carga es manual, no calculada — ver `desiciones-alcance.md`, sección 10.2, y `entidades-dominio.md`, sección 10. Este punto reemplaza, no ajusta, lo hecho en el Sprint 3.*
 
-- [ ] Eliminar `tiposServicio.intervaloKm` del esquema y el cálculo automático de `proximoMantenimientoKm` en `services/ordenesServicio.ts` (modelo del Sprint 3, descartado).
-- [ ] Agregar el campo `proximoMantenimientoKm` (entero, opcional) a `ordenesServicio` (o a `servicios`, si en el diseño técnico se prefiere asociarlo al Servicio de tipo mantenimiento puntual de esa orden — a definir al empezar este punto, ver `entidades-dominio.md`, sección 10), cargado manualmente por el Administrador, sin ningún cálculo automático.
-- [ ] Mantener sin cambios `ordenesServicio.kilometraje` (kilometraje de la visita, ya implementado en Sprint 3).
-- [ ] Actualizar `OrdenServicioScreen.tsx` para que el campo de próximo mantenimiento solo aparezca cuando la orden incluye un Servicio de tipo mantenimiento, como campo editable por el Administrador (no de solo lectura ni calculado).
-- [ ] Quitar de `TiposServicioScreen.tsx` el campo `intervaloKm` que se había agregado en el Sprint 3.
+- [x] Eliminar `tiposServicio.intervaloKm` del esquema y el cálculo automático de `proximoMantenimientoKm` en `services/ordenesServicio.ts` (modelo del Sprint 3, descartado).
+- [x] Agregar el campo `proximoMantenimientoKm` (entero, opcional) a `ordenesServicio` (o a `servicios`, si en el diseño técnico se prefiere asociarlo al Servicio de tipo mantenimiento puntual de esa orden — a definir al empezar este punto, ver `entidades-dominio.md`, sección 10), cargado manualmente por el Administrador, sin ningún cálculo automático.
+- [x] Mantener sin cambios `ordenesServicio.kilometraje` (kilometraje de la visita, ya implementado en Sprint 3).
+- [x] Actualizar `OrdenServicioScreen.tsx` para que el campo de próximo mantenimiento solo aparezca cuando la orden incluye un Servicio de tipo mantenimiento, como campo editable por el Administrador (no de solo lectura ni calculado).
+- [x] Quitar de `TiposServicioScreen.tsx` el campo `intervaloKm` que se había agregado en el Sprint 3.
 - [ ] Migración de datos: decidir qué hacer con los valores de `proximoMantenimientoKm` que puedan haberse generado automáticamente durante el Sprint 3 (si los hay en datos de prueba) — no debería haber datos reales de producción todavía, a confirmar antes de correr la migración.
-- [ ] HU-42 (nueva) — Historial de servicios por vehículo: implementar la búsqueda por chapa del vehículo o por nombre del cliente, que liste las Órdenes de Servicio de ese vehículo con `fecha` y `kilometraje` de cada visita (consulta sobre el modelo ya existente Vehículo → Órdenes de Servicio, sin entidad nueva — ver `entidades-dominio.md`, sección 10).
+- [x] HU-42 (nueva) — Historial de servicios por vehículo: implementar la búsqueda por chapa del vehículo o por nombre del cliente, que liste las Órdenes de Servicio de ese vehículo con `fecha` y `kilometraje` de cada visita (consulta sobre el modelo ya existente Vehículo → Órdenes de Servicio, sin entidad nueva — ver `entidades-dominio.md`, sección 10).
 - [ ] Actualizar `entidades-dominio.md`, sección 10, dejando asentado el modelo final implementado (reemplazando la referencia al modelo descartado del Sprint 3 por el estado "implementado").
 - [ ] Actualizar `historias-usuario.md`: reescribir HU-41 con los criterios de aceptación de la regla real (intervalo por vehículo, carga manual) y agregar HU-42 con los criterios del historial por vehículo.
 

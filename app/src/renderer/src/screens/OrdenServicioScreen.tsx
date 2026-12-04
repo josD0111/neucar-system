@@ -143,6 +143,37 @@ function kmValido(texto: string): boolean {
   const n = Number(texto)
   return Number.isInteger(n) && n >= 0 && n <= 9_999_999
 }
+// Los campos de km guardan solo dígitos y se muestran con punto de miles: "85000" → "85.000".
+const soloDigitos = (texto: string): string => texto.replace(/\D/g, '')
+const formatearMiles = (digitos: string): string =>
+  digitos === '' ? '' : String(Number(digitos)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+
+// Precios: el texto interno es "125000" o "125000.5" (el que usa el cálculo y se manda al servidor).
+// En pantalla se ve con punto de miles y coma decimal: "125.000" / "125.000,5".
+function precioParaMostrar(interno: string): string {
+  if (interno === '') return ''
+  const [entero, decimales] = interno.split('.')
+  const miles = formatearMiles(entero === '' ? '0' : entero)
+  return decimales === undefined ? miles : `${miles},${decimales}`
+}
+
+// Lo que se escribe → texto interno. Los puntos son separadores de miles (se ignoran), la coma
+// es el decimal (hasta 2 cifras) y cualquier otro carácter se descarta.
+function precioDesdeEscrito(escrito: string): string {
+  const limpio = escrito.replace(/\./g, '').replace(/[^\d,]/g, '')
+  const [entero, ...resto] = limpio.split(',')
+  if (resto.length === 0) return entero
+  return `${entero}.${resto.join('').slice(0, 2)}`
+}
+
+// Km hasta el próximo mantenimiento (opcional): vacío vale; si no, entero ≥ 1 y que, sumado al
+// km de la visita, no pase de 9.999.999. Sin el km de la visita no se puede calcular.
+function intervaloValido(intervalo: string, km: string): boolean {
+  if (intervalo.trim() === '') return true
+  if (km.trim() === '') return false
+  const n = Number(intervalo)
+  return Number.isInteger(n) && n >= 1 && Number(km) + n <= 9_999_999
+}
 // Precio base del tipo (por rueda, si pide ruedas), o null si no tiene precio fijo.
 function precioBaseDelTipo(tipo: TipoServicio | undefined): number | null {
   return tipo && tipo.montoBase !== null ? Number(tipo.montoBase) : null
@@ -219,7 +250,7 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
   const [tipoPago, setTipoPago] = useState<TipoPago>('Contado')
   const [fechaPago, setFechaPago] = useState(hoyMasUnMes) // sugerida, editable
   const [kilometraje, setKilometraje] = useState('')
-
+  const [intervaloKm, setIntervaloKm] = useState('') // km hasta el próximo mantenimiento (solo dígitos); lo carga el Administrador
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
 
@@ -267,8 +298,25 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
     vehiculo !== null || (creandoVehiculo && (nuevoVeh.marca.trim() !== '' || nuevoVeh.chapa.trim() !== ''))
   const lineasValidas = lineas.length > 0 && lineas.every((l) => montoDeLinea(l, tipoDe(l)) !== null)
   const faltaClienteCredito = tipoPago === 'Crédito' && cliente === null
-  const puedeRegistrar = vehiculoListo && lineasValidas && !faltaClienteCredito && kmValido(kilometraje) && !guardando
-
+  // El campo de próximo mantenimiento aparece solo para el Administrador y solo si alguna
+  // tarea es de un tipo de mantenimiento.
+  const hayMantenimiento = lineas.some((l) => tipoDe(l)?.esMantenimiento === true)
+  const pideProximoKm = esAdmin && hayMantenimiento
+  // Próximo mantenimiento = km de la visita + el intervalo que escribe el Administrador (HU-41).
+  const proximoCalculado =
+    kilometraje !== '' && intervaloKm !== '' ? Number(kilometraje) + Number(intervaloKm) : null
+  const puedeRegistrar =
+    vehiculoListo &&
+    lineasValidas &&
+    !faltaClienteCredito &&
+    kmValido(kilometraje) &&
+    (!pideProximoKm || intervaloValido(intervaloKm, kilometraje)) &&
+    !guardando
+    vehiculoListo &&
+    lineasValidas &&
+    !faltaClienteCredito &&
+    kmValido(kilometraje) &&
+    !guardando
   // --- Acciones: cliente y vehículo ---
   const elegirCliente = (c: { id: number; nombre: string }): void => {
     setCliente(c)
@@ -359,7 +407,7 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
       ...(cliente ? { clienteId: cliente.id } : {}),
       tipoPago,
       kilometraje: kilometraje.trim() === '' ? null : Number(kilometraje),
-      fechaPagoPrevista: tipoPago === 'Crédito' ? fechaPago || null : null,
+      proximoMantenimientoKm: pideProximoKm ? proximoCalculado : null,
       servicios: lineas.map((l) => {
         const tipo = tipoDe(l)
         return {
@@ -659,14 +707,13 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
           </div>
         )}
       </Panel>
-      {/* ---------- Kilometraje (HU-41) ---------- */}
+            {/* ---------- Kilometraje (HU-41) ---------- */}
       <Panel title="Kilometraje (opcional)">
         <InputLimpiable
-          type="number"
-          min={0}
-          value={kilometraje}
-          onChange={setKilometraje}
-          placeholder="Ej. 85000"
+          value={formatearMiles(kilometraje)}
+          onChange={(v) => setKilometraje(soloDigitos(v))}
+          placeholder="Ej. 85.000"
+          maxLength={9}
           className="font-data"
           style={{ ...estiloInput, width: 160 }}
         />
@@ -676,7 +723,7 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
           </p>
         )}
         <p style={{ margin: 'var(--space-2) 0 0 0', fontSize: 12, color: 'var(--color-text-muted)' }}>
-          Si algún servicio tiene intervalo de mantenimiento, el historial mostrará cuándo toca el próximo.
+          Kilometraje del vehículo en esta visita.
         </p>
       </Panel>
       {/* ---------- Tareas ---------- */}
@@ -752,14 +799,16 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
                   <td style={{ padding: 8 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <InputLimpiable
-                        type="number"
-                        min={0}
-                        value={precio}
+                        value={precioParaMostrar(precio)}
                         disabled={!puedeEditarPrecio}
+                        maxLength={15}
                         // Con precio fijo, vaciar el campo vuelve al precio base.
-                        onChange={(v) =>
-                          actualizarLinea(l.id, { precioManual: v === '' && tienePrecioFijo ? null : v })
-                        }
+                        onChange={(v) => {
+                          const interno = precioDesdeEscrito(v)
+                          actualizarLinea(l.id, {
+                            precioManual: interno === '' && tienePrecioFijo ? null : interno
+                          })
+                        }}
                         className="font-data"
                         style={{
                           ...estiloInput,
@@ -825,7 +874,40 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
           + Agregar otra tarea a esta visita
         </button>
       </Panel>
-
+      {/* ---------- Próximo mantenimiento (HU-41): solo Administrador, solo con servicio de mantenimiento ---------- */}
+            {pideProximoKm && (
+        <Panel title="Próximo mantenimiento (opcional)">
+          <label style={estiloEtiqueta}>Cada cuántos km (según este vehículo)</label>
+          <InputLimpiable
+            value={formatearMiles(intervaloKm)}
+            onChange={(v) => setIntervaloKm(soloDigitos(v))}
+            placeholder="Ej. 5.800"
+            maxLength={9}
+            className="font-data"
+            style={{ ...estiloInput, width: 160 }}
+          />
+          {kilometraje === '' ? (
+            <p style={{ margin: 'var(--space-2) 0 0 0', fontSize: 12, color: 'var(--color-alert)' }}>
+              Anotá primero el kilometraje de la visita: el sistema le suma estos km.
+            </p>
+          ) : !intervaloValido(intervaloKm, kilometraje) ? (
+            <p style={{ margin: 'var(--space-2) 0 0 0', fontSize: 12, color: 'var(--color-alert)' }}>
+              Debe ser un entero mayor a cero, y el total no puede pasar de 9.999.999 km.
+            </p>
+          ) : proximoCalculado !== null ? (
+            <p style={{ margin: 'var(--space-2) 0 0 0', fontSize: 13 }}>
+              Próximo mantenimiento:{' '}
+              <span className="font-data" style={{ fontWeight: 600 }}>
+                {gs(Number(kilometraje))} + {gs(Number(intervaloKm))} = {gs(proximoCalculado)} km
+              </span>
+            </p>
+          ) : (
+            <p style={{ margin: 'var(--space-2) 0 0 0', fontSize: 12, color: 'var(--color-text-muted)' }}>
+              El sistema suma estos km al kilometraje de la visita (5.000, 8.000, 10.000, etc.).
+            </p>
+          )}
+        </Panel>
+      )}
       {/* ---------- Cotización previa (HU-24): solo en pantalla ---------- */}
       <Panel title="Cotización previa">
         {filasCotizacion.length === 0 ? (

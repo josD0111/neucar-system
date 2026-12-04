@@ -750,6 +750,13 @@ export function HistorialServiciosScreen(): React.JSX.Element {
                                   }}
                                 >
                                   {o.servicios.map((s) => s.tipoServicio).join(', ')}
+                                  {o.kilometraje !== null && (
+                                    <div className="font-data" style={{ fontSize: 12, marginTop: 2 }}>
+                                      {gs(o.kilometraje)} km
+                                      {o.proximoMantenimientoKm !== null &&
+                                        ` · próximo: ${gs(o.proximoMantenimientoKm)} km`}
+                                    </div>
+                                  )}
                                 </div>
 
                                 <span

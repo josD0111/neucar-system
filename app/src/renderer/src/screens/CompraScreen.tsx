@@ -8,7 +8,8 @@
 
 import { useEffect, useState } from 'react'
 import { useCategorias, useProductos, useProveedores } from '../api/hooks'
-import { FormularioCompra, FormularioProductoNuevo } from './StockScreen'
+import { FormularioCompra } from '../components/FormularioCompra'
+import { FormularioProductoNuevo } from '../components/FormularioProductoNuevo'
 import type { Producto } from '../api/types'
 
 type Modo = 'existente' | 'nuevo'
@@ -91,17 +92,13 @@ export function CompraScreen(): React.JSX.Element {
           <h3 style={{ margin: '0 0 var(--space-2) 0', fontSize: 14 }}>
             Compra de: {elegido.nombre}
           </h3>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <tbody>
-              <FormularioCompra
-                productoId={elegido.id}
-                proveedores={proveedores.datos}
-                onProveedorCreado={proveedores.refrescar}
-                onCerrar={() => setElegido(null)}
-                onGuardado={() => setAviso(`Compra registrada: ${elegido.nombre}.`)}
-              />
-            </tbody>
-          </table>
+          <FormularioCompra
+            productoId={elegido.id}
+            proveedores={proveedores.datos}
+            onProveedorCreado={proveedores.refrescar}
+            onCerrar={() => setElegido(null)}
+            onGuardado={() => setAviso(`Compra registrada: ${elegido.nombre}.`)}
+          />
         </div>
       ) : (
         <div style={panel}>

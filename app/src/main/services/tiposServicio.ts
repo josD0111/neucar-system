@@ -1,11 +1,12 @@
 // src/main/services/tiposServicio.ts
 //
 // Catálogo de tipos de servicio (alineación, balanceo, mantenimiento, etc.).
-// Cada tipo tiene un monto base opcional y un indicador de si pide la cantidad
-// de ruedas al cargarlo en una orden. Los tipos no se borran: se deshabilitan,
-// para no romper las órdenes que ya los usaron.
+// Cada tipo tiene un monto base opcional, un indicador de si pide la cantidad
+// de ruedas al cargarlo en una orden y otro de si es un servicio de mantenimiento
+// (HU-41: solo en esas órdenes se puede cargar el próximo mantenimiento).
+// Los tipos no se borran: se deshabilitan, para no romper las órdenes que ya los usaron.
 
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import type { Db } from "../api/server";
 import { tiposServicio } from "../db/schema";
 import type { Resultado } from "./clientes";
@@ -32,24 +33,12 @@ function montoBaseOpcional(valor: unknown): string | null | undefined {
   return centavos === null ? undefined : centavosATexto(centavos);
 }
 
-const MAX_INTERVALO_KM = 1_000_000;
-const MENSAJE_INTERVALO = `El intervalo debe ser un entero entre 1 y ${MAX_INTERVALO_KM} km, o quedar vacío`;
-
-// ausente / null / "" → null (sin aviso de mantenimiento); entero válido → ese valor; otra cosa → undefined.
-function intervaloKmOpcional(valor: unknown): number | null | undefined {
-  if (valor === undefined || valor === null || valor === "") return null;
-  return typeof valor === "number" && Number.isInteger(valor) && valor > 0 && valor <= MAX_INTERVALO_KM
-    ? valor
-    : undefined;
-}
-
-// ¿Ya hay otro tipo con ese nombre? (sin distinguir mayúsculas)
+// ¿Ya hay otro tipo con ese nombre? "Balanceo" = "balanceo". Se compara en JS (no con
+// lower() de SQL) para no depender del locale de la base con letras con tilde.
 async function existeNombre(db: Db, nombre: string, exceptoId?: number): Promise<boolean> {
-  const filas = await db
-    .select({ id: tiposServicio.id })
-    .from(tiposServicio)
-    .where(sql`lower(${tiposServicio.nombre}) = ${nombre.toLowerCase()}`);
-  return filas.some((f) => f.id !== exceptoId);
+  const filas = await db.select({ id: tiposServicio.id, nombre: tiposServicio.nombre }).from(tiposServicio);
+  const buscado = nombre.toLowerCase();
+  return filas.some((f) => f.id !== exceptoId && f.nombre.toLowerCase() === buscado);
 }
 
 // Lista el catálogo ordenado por nombre. Por defecto solo los activos (los que
@@ -84,14 +73,19 @@ export async function crearTipoServicio(db: Db, body: unknown): Promise<Resultad
   }
   const requiereRuedas = b.requiereRuedas === true;
 
-  const intervaloKm = intervaloKmOpcional(b.intervaloKm);
-  if (intervaloKm === undefined) return { ok: false, status: 400, mensaje: MENSAJE_INTERVALO };
+  if (b.esMantenimiento !== undefined && typeof b.esMantenimiento !== "boolean") {
+    return { ok: false, status: 400, mensaje: "esMantenimiento debe ser verdadero o falso" };
+  }
+  const esMantenimiento = b.esMantenimiento === true;
 
   if (await existeNombre(db, nombre)) {
     return { ok: false, status: 400, mensaje: `Ya existe un tipo de servicio llamado «${nombre}»` };
   }
 
-  const [fila] = await db.insert(tiposServicio).values({ nombre, montoBase, requiereRuedas, intervaloKm }).returning();
+  const [fila] = await db
+    .insert(tiposServicio)
+    .values({ nombre, montoBase, requiereRuedas, esMantenimiento })
+    .returning();
   return { ok: true, data: fila };
 }
 
@@ -136,10 +130,11 @@ export async function actualizarTipoServicio(db: Db, id: number, body: unknown):
     cambios.requiereRuedas = b.requiereRuedas;
   }
 
-  if ("intervaloKm" in b) {
-    const intervaloKm = intervaloKmOpcional(b.intervaloKm);
-    if (intervaloKm === undefined) return { ok: false, status: 400, mensaje: MENSAJE_INTERVALO };
-    cambios.intervaloKm = intervaloKm;
+  if ("esMantenimiento" in b) {
+    if (typeof b.esMantenimiento !== "boolean") {
+      return { ok: false, status: 400, mensaje: "esMantenimiento debe ser verdadero o falso" };
+    }
+    cambios.esMantenimiento = b.esMantenimiento;
   }
 
   if ("activo" in b) {

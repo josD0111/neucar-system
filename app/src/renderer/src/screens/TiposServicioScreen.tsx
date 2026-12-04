@@ -4,8 +4,8 @@
 // Solo el Administrador lo gestiona. Cada tipo tiene un monto base opcional y un
 // indicador "se cobra por rueda": si está activo, al cargar ese servicio en una
 // orden se pide la cantidad de ruedas y el precio se calcula como base × ruedas.
-// También puede tener un intervalo de mantenimiento en km (HU-41): si está
-// cargado, el historial de servicios muestra cuándo toca el próximo.
+// También se marca cuáles son de "mantenimiento" (HU-41): solo en las órdenes que
+// incluyen uno, el Administrador puede cargar a mano el próximo mantenimiento.
 // Los tipos no se borran: se deshabilitan, para no romper las órdenes anteriores.
 
 import { useState } from 'react'
@@ -34,20 +34,24 @@ function leerMontoBase(texto: string): number | null | undefined {
 
 const MENSAJE_MONTO_INVALIDO =
   'El monto base debe ser un número mayor a cero (hasta 2 decimales) o quedar vacío.'
-
-// Interpreta el campo "Intervalo de mantenimiento" (km):
-//   - vacío → null (el tipo no genera aviso de próximo mantenimiento)
-//   - entero entre 1 y 1.000.000 → ese número
-//   - cualquier otra cosa → undefined (inválido)
-function leerIntervalo(texto: string): number | null | undefined {
-  const t = texto.trim()
-  if (t === '') return null
-  const n = Number(t)
-  return Number.isInteger(n) && n >= 1 && n <= 1_000_000 ? n : undefined
+// Monto base: el texto interno es "125000" o "125000.5"; en pantalla se ve "125.000" / "125.000,5"
+// (punto de miles, coma decimal). Se arma con una expresión regular y no con toLocaleString porque
+// este puede no agrupar los números de 4 cifras.
+function precioParaMostrar(interno: string): string {
+  if (interno === '') return ''
+  const [entero, decimales] = interno.split('.')
+  const miles = String(Number(entero === '' ? '0' : entero)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  return decimales === undefined ? miles : `${miles},${decimales}`
 }
 
-const MENSAJE_INTERVALO = 'El intervalo debe ser un entero entre 1 y 1.000.000 km, o quedar vacío.'
-
+// Lo que se escribe → texto interno: los puntos son separadores de miles (se ignoran), la coma es el
+// decimal (hasta 2 cifras) y cualquier otro carácter se descarta.
+function precioDesdeEscrito(escrito: string): string {
+  const limpio = escrito.replace(/\./g, '').replace(/[^\d,]/g, '')
+  const [entero, ...resto] = limpio.split(',')
+  if (resto.length === 0) return entero
+  return `${entero}.${resto.join('').slice(0, 2)}`
+}
 function descripcionMonto(t: TipoServicio): string {
   if (t.montoBase === null) return 'Sin precio fijo'
   const base = `Gs. ${gs(Number(t.montoBase))}`
@@ -126,8 +130,8 @@ function FormularioAlta({
 }): React.JSX.Element {
   const [nombre, setNombre] = useState('')
   const [montoBase, setMontoBase] = useState('')
-  const [intervalo, setIntervalo] = useState('')
   const [requiereRuedas, setRequiereRuedas] = useState(false)
+  const [esMantenimiento, setEsMantenimiento] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -141,18 +145,13 @@ function FormularioAlta({
       setError(MENSAJE_MONTO_INVALIDO)
       return
     }
-    const intervaloKm = leerIntervalo(intervalo)
-    if (intervaloKm === undefined) {
-      setError(MENSAJE_INTERVALO)
-      return
-    }
     setGuardando(true)
     setError(null)
     const r = await tiposServicioApi.crear(token, {
       nombre: nombre.trim(),
       montoBase: monto,
       requiereRuedas,
-      intervaloKm
+      esMantenimiento
     })
     setGuardando(false)
     if (!r.ok) {
@@ -161,8 +160,8 @@ function FormularioAlta({
     }
     setNombre('')
     setMontoBase('')
-    setIntervalo('')
     setRequiereRuedas(false)
+    setEsMantenimiento(false)
     onCreado()
   }
 
@@ -184,22 +183,9 @@ function FormularioAlta({
         <div>
           <label style={estiloEtiqueta}>Monto base (Gs., opcional)</label>
           <InputLimpiable
-            type="number"
-            min={0}
-            value={montoBase}
-            onChange={setMontoBase}
-            className="font-data"
-            style={{ ...estiloInput, width: 140 }}
-          />
-        </div>
-        <div>
-          <label style={estiloEtiqueta}>Intervalo de mantenimiento (km, opcional)</label>
-          <InputLimpiable
-            type="number"
-            min={1}
-            value={intervalo}
-            onChange={setIntervalo}
-            placeholder="Ej: 5000"
+            value={precioParaMostrar(montoBase)}
+            onChange={(v) => setMontoBase(precioDesdeEscrito(v))}
+            maxLength={15}
             className="font-data"
             style={{ ...estiloInput, width: 140 }}
           />
@@ -212,14 +198,22 @@ function FormularioAlta({
           />
           Se cobra por rueda (pide la cantidad de ruedas)
         </label>
+        <label style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center' }}>
+          <input
+            type="checkbox"
+            checked={esMantenimiento}
+            onChange={(e) => setEsMantenimiento(e.target.checked)}
+          />
+          Es un servicio de mantenimiento
+        </label>
         <button onClick={() => void crear()} disabled={guardando} style={estiloBotonPrincipal}>
           Crear
         </button>
       </div>
       <p style={{ margin: 'var(--space-2) 0 0 0', fontSize: 12, color: 'var(--color-text-muted)' }}>
         Si se cobra por rueda, el monto base es el precio de UNA rueda. Sin monto base, el precio se
-        escribe a mano en cada orden. Con intervalo de mantenimiento, el historial de servicios
-        muestra cuándo toca el próximo (km de la visita + intervalo).
+        escribe a mano en cada orden. En las órdenes que incluyen un servicio de mantenimiento, el
+        Administrador puede anotar a mano en qué km toca el próximo.
       </p>
       <MensajeError mensaje={error} />
     </Panel>
@@ -238,16 +232,16 @@ function FilaTipo({
   const [editando, setEditando] = useState(false)
   const [nombre, setNombre] = useState(tipo.nombre)
   const [montoBase, setMontoBase] = useState(tipo.montoBase === null ? '' : String(Number(tipo.montoBase)))
-  const [intervalo, setIntervalo] = useState(tipo.intervaloKm === null ? '' : String(tipo.intervaloKm))
   const [requiereRuedas, setRequiereRuedas] = useState(tipo.requiereRuedas)
+  const [esMantenimiento, setEsMantenimiento] = useState(tipo.esMantenimiento)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const empezarEdicion = (): void => {
     setNombre(tipo.nombre)
     setMontoBase(tipo.montoBase === null ? '' : String(Number(tipo.montoBase)))
-    setIntervalo(tipo.intervaloKm === null ? '' : String(tipo.intervaloKm))
     setRequiereRuedas(tipo.requiereRuedas)
+    setEsMantenimiento(tipo.esMantenimiento)
     setError(null)
     setEditando(true)
   }
@@ -262,18 +256,13 @@ function FilaTipo({
       setError(MENSAJE_MONTO_INVALIDO)
       return
     }
-    const intervaloKm = leerIntervalo(intervalo)
-    if (intervaloKm === undefined) {
-      setError(MENSAJE_INTERVALO)
-      return
-    }
     setGuardando(true)
     setError(null)
     const r = await tiposServicioApi.editar(token, tipo.id, {
       nombre: nombre.trim(),
       montoBase: monto,
       requiereRuedas,
-      intervaloKm
+      esMantenimiento
     })
     setGuardando(false)
     if (!r.ok) {
@@ -311,22 +300,12 @@ function FilaTipo({
               style={{ ...estiloInput, width: 200 }}
             />
             <InputLimpiable
-              type="number"
-              min={0}
-              value={montoBase}
-              onChange={setMontoBase}
+              value={precioParaMostrar(montoBase)}
+              onChange={(v) => setMontoBase(precioDesdeEscrito(v))}
+              maxLength={15}
               placeholder="Sin precio fijo"
               className="font-data"
               style={{ ...estiloInput, width: 140 }}
-            />
-            <InputLimpiable
-              type="number"
-              min={1}
-              value={intervalo}
-              onChange={setIntervalo}
-              placeholder="Intervalo km"
-              className="font-data"
-              style={{ ...estiloInput, width: 120 }}
             />
             <label style={{ fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
               <input
@@ -335,6 +314,14 @@ function FilaTipo({
                 onChange={(e) => setRequiereRuedas(e.target.checked)}
               />
               Por rueda
+            </label>
+            <label style={{ fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
+              <input
+                type="checkbox"
+                checked={esMantenimiento}
+                onChange={(e) => setEsMantenimiento(e.target.checked)}
+              />
+              Mantenimiento
             </label>
             <button
               onClick={() => void guardar()}
@@ -370,9 +357,7 @@ function FilaTipo({
         {descripcionMonto(tipo)}
       </td>
       <td style={{ padding: 8 }}>{tipo.requiereRuedas ? 'Pide ruedas' : '—'}</td>
-      <td style={{ padding: 8 }} className="font-data">
-        {tipo.intervaloKm !== null ? `Cada ${gs(tipo.intervaloKm)} km` : '—'}
-      </td>
+      <td style={{ padding: 8 }}>{tipo.esMantenimiento ? 'Sí' : '—'}</td>
       <td style={{ padding: 8, textAlign: 'right' }}>
         <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
           <button onClick={empezarEdicion} style={estiloBotonSecundario}>

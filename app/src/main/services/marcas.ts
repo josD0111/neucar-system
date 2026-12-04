@@ -7,25 +7,24 @@ import { eq, sql } from "drizzle-orm";
 import type { Db } from "../api/server";
 import { marcas, productos } from "../db/schema";
 import type { Resultado } from "./clientes";
+import { hayNombreRepetido, limpiarNombre } from "./nombres";
 
 export type Marca = typeof marcas.$inferSelect;
 
 const MAX_NOMBRE = 80;
 
-// Devuelve el nombre sin espacios sobrantes, o null si no es válido.
+// Devuelve el nombre limpio (sin espacios sobrantes), o null si no es válido.
 function nombreValido(valor: unknown): string | null {
   if (typeof valor !== "string") return null;
-  const t = valor.trim();
+  const t = limpiarNombre(valor);
   return t !== "" && t.length <= MAX_NOMBRE ? t : null;
 }
 
-// ¿Ya hay otra marca con ese nombre? (sin distinguir mayúsculas)
+// ¿Ya hay otra marca con ese nombre? (sin distinguir mayúsculas). Se traen
+// todas y se comparan en JS: ver nombres.ts.
 async function existeNombre(db: Db, nombre: string, exceptoId?: number): Promise<boolean> {
-  const filas = await db
-    .select({ id: marcas.id })
-    .from(marcas)
-    .where(sql`lower(${marcas.nombre}) = ${nombre.toLowerCase()}`);
-  return filas.some((f) => f.id !== exceptoId);
+  const filas = await db.select({ id: marcas.id, nombre: marcas.nombre }).from(marcas);
+  return hayNombreRepetido(filas, nombre, exceptoId);
 }
 
 export async function listarMarcas(db: Db): Promise<Marca[]> {

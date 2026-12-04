@@ -312,7 +312,7 @@ export interface TipoServicio {
   montoBase: string | null
   requiereRuedas: boolean
   activo: boolean
-  intervaloKm: number | null
+  esMantenimiento: boolean
 }
 
 export interface TipoServicioInput {
@@ -320,7 +320,7 @@ export interface TipoServicioInput {
   montoBase?: number | null
   requiereRuedas?: boolean
   activo?: boolean
-  intervaloKm?: number | null
+  esMantenimiento?: boolean
 
 }
 // Lo que se envía al registrar una orden. El monto total NO se manda: lo
@@ -335,6 +335,8 @@ export interface OrdenServicioInput {
   fechaPagoPrevista?: string | null
   tipoComprobante?: string | null
   kilometraje?: number | null
+  // Solo lo envía el Administrador y solo si la orden incluye un servicio de mantenimiento.
+  proximoMantenimientoKm?: number | null
   servicios: ServicioInput[]
   
 }

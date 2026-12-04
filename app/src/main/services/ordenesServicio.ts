@@ -59,7 +59,7 @@ export interface OrdenServicio {
   tipoComprobante: string | null;
   servicios: ServicioDetalle[];
   kilometraje: number | null;
-  // km de la visita + intervalo más corto de sus tipos; null si no se puede calcular (HU-41).
+  // Km del próximo mantenimiento, cargado a mano por el Administrador; null si no se cargó (HU-41).
   proximoMantenimientoKm: number | null;
   // Solo en la respuesta del alta: avisos que no bloquean (ej. el km bajó).
   aviso?: string | null;
@@ -84,6 +84,7 @@ export interface DatosOrden {
   tipoComprobante: string | null;
   servicios: DatosServicio[];
   kilometraje: number | null;
+  proximoMantenimientoKm: number | null;
 }
 
 // --- Utilidades de validación ---------------------------------------------
@@ -231,8 +232,21 @@ export function validarDatosOrden(body: unknown): Resultado<DatosOrden> {
     }
     kilometraje = k;
   }
-    return { ok: true, data: { clienteId, vehiculoId, tipoPago, fechaPagoPrevista, tipoComprobante, kilometraje, servicios: listaServicios } };
-}
+  // Próximo mantenimiento (HU-41): opcional y cargado a mano, nunca calculado. Entero entre 1 y
+  // MAX_KM y, si se anotó el km de la visita, mayor a ese km. Quién puede cargarlo y en qué
+  // órdenes se valida en crearOrden.
+  let proximoMantenimientoKm: number | null = null;
+  if (b.proximoMantenimientoKm !== undefined && b.proximoMantenimientoKm !== null && b.proximoMantenimientoKm !== "") {
+    const p = b.proximoMantenimientoKm;
+    if (typeof p !== "number" || !Number.isInteger(p) || p < 1 || p > MAX_KM) {
+      return { ok: false, status: 400, mensaje: `El próximo mantenimiento debe ser un entero entre 1 y ${MAX_KM} km` };
+    }
+    if (kilometraje !== null && p <= kilometraje) {
+      return { ok: false, status: 400, mensaje: "El próximo mantenimiento debe ser mayor al kilometraje de la visita" };
+    }
+    proximoMantenimientoKm = p;
+  }
+  return { ok: true, data: { clienteId, vehiculoId, tipoPago, fechaPagoPrevista, tipoComprobante, kilometraje, proximoMantenimientoKm, servicios: listaServicios } };}
 
 // --- Lectura ----------------------------------------------------------------
 
@@ -254,7 +268,7 @@ const columnas = {
   fechaPagoPrevista: ordenesServicio.fechaPagoPrevista,
   tipoComprobante: ordenesServicio.tipoComprobante,
   kilometraje: ordenesServicio.kilometraje,
-};
+  proximoMantenimientoKm: ordenesServicio.proximoMantenimientoKm,};
 
 // Carga órdenes (las más recientes primero) junto con sus servicios, usando solo
 // dos consultas sin importar cuántas órdenes se pidan.
@@ -264,7 +278,7 @@ async function cargarOrdenes(db: Db, condicion: SQL | undefined, limite: number)
   const filas = await db
     .select(columnas)
     .from(ordenesServicio)
-    .leftJoin(clientes, eq(ordenesServicio.clienteId, clientes.id))   
+    .leftJoin(clientes, eq(ordenesServicio.clienteId, clientes.id))
     .innerJoin(vehiculos, eq(ordenesServicio.vehiculoId, vehiculos.id))
     .innerJoin(usuarios, eq(ordenesServicio.usuarioId, usuarios.id))
     .where(condicion)
@@ -278,7 +292,7 @@ async function cargarOrdenes(db: Db, condicion: SQL | undefined, limite: number)
     .where(inArray(servicios.ordenId, filas.map((f) => f.id)))
     .orderBy(asc(servicios.id));
 
-    // Agrupa los servicios por orden.
+  // Agrupa los servicios por orden.
   const porOrden = new Map<number, ServicioDetalle[]>();
   for (const d of detalles) {
     const lista = porOrden.get(d.ordenId) ?? [];
@@ -286,29 +300,8 @@ async function cargarOrdenes(db: Db, condicion: SQL | undefined, limite: number)
     porOrden.set(d.ordenId, lista);
   }
 
-  // Intervalos (km) de los tipos usados, para calcular el próximo mantenimiento (HU-41).
-  const tipoIds = Array.from(
-    new Set(detalles.map((d) => d.tipoServicioId).filter((t): t is number => t !== null)),
-  );
-  const intervalos = new Map<number, number>();
-  if (tipoIds.length > 0) {
-    const ts = await db
-      .select({ id: tiposServicio.id, intervaloKm: tiposServicio.intervaloKm })
-      .from(tiposServicio)
-      .where(inArray(tiposServicio.id, tipoIds));
-    for (const t of ts) if (t.intervaloKm !== null) intervalos.set(t.id, t.intervaloKm);
-  }
-
-  return filas.map((f) => {
-    const lista = porOrden.get(f.id) ?? [];
-    // Intervalo más corto entre los tipos de esta orden; sin km o sin intervalo → null.
-    const cortos = lista
-      .map((s) => (s.tipoServicioId !== null ? intervalos.get(s.tipoServicioId) : undefined))
-      .filter((n): n is number => n !== undefined);
-    const proximoMantenimientoKm =
-      f.kilometraje !== null && cortos.length > 0 ? f.kilometraje + Math.min(...cortos) : null;
-    return { ...f, servicios: lista, proximoMantenimientoKm };
-  });
+  // proximoMantenimientoKm ya viene en las columnas de la orden: no se calcula nada.
+  return filas.map((f) => ({ ...f, servicios: porOrden.get(f.id) ?? [] }));
 }
 
 // Historial de órdenes (HU-26). Filtros opcionales: por cliente y/o por vehículo.
@@ -405,6 +398,21 @@ export async function crearOrden(db: Db, usuarioId: number, rol: Rol, body: unkn
   const tipos = await db.select().from(tiposServicio).where(inArray(tiposServicio.id, ids));
   const tipoPorId = new Map(tipos.map((t) => [t.id, t] as const));
 
+  
+  // Próximo mantenimiento (HU-41): lo carga solo el Administrador y solo si la orden incluye
+  // un servicio de mantenimiento. Es el valor que él escribe, sin ningún cálculo.
+  if (datos.proximoMantenimientoKm !== null) {
+    if (rol !== "Administrador") {
+      return { ok: false, status: 403, mensaje: "Solo el Administrador puede cargar el próximo mantenimiento" };
+    }
+    if (!tipos.some((t) => t.esMantenimiento)) {
+      return {
+        ok: false,
+        status: 400,
+        mensaje: "El próximo mantenimiento solo se carga si la orden incluye un servicio de mantenimiento",
+      };
+    }
+  }
   const lineas: LineaResuelta[] = [];
   let totalCentavos = 0;
   for (let i = 0; i < datos.servicios.length; i++) {
@@ -487,6 +495,7 @@ export async function crearOrden(db: Db, usuarioId: number, rol: Rol, body: unkn
         fechaPagoPrevista: datos.fechaPagoPrevista,
         tipoComprobante: datos.tipoComprobante,
         kilometraje: datos.kilometraje,
+        proximoMantenimientoKm: datos.proximoMantenimientoKm,
       })
       .returning({ id: ordenesServicio.id });
 

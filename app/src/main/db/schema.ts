@@ -220,8 +220,10 @@ export const ordenesServicio = pgTable('ordenes_servicio', {
   // Kilometraje del vehículo en esta visita (HU-41). Opcional: no siempre se
   // pide ni se anota. Con él se calcula el último km conocido del vehículo y
   // el próximo mantenimiento; el servidor valida que sea un entero >= 0.
-  kilometraje: integer('kilometraje')
-  // NOTA: se eliminó `garantiaDias` (presente en una versión anterior de este
+  kilometraje: integer('kilometraje'),
+  // Km del próximo mantenimiento, cargado a mano por el Administrador (HU-41, Sprint 4).
+  // Nunca se calcula. Solo aplica si la orden incluye un servicio de mantenimiento.
+  proximoMantenimientoKm: integer('proximo_mantenimiento_km')  // NOTA: se eliminó `garantiaDias` (presente en una versión anterior de este
   // esquema). El dueño confirmó en la entrevista del 10/09/2026 que no es
   // necesario registrar garantía sobre servicios — ver entidades-dominio.md,
   // sección 9, e historia HU-25 (descartada).
@@ -239,9 +241,9 @@ export const tiposServicio = pgTable('tipos_servicio', {
   // cantidad de ruedas (ej. balanceo). false = no se pide (ej. mantenimiento).
   requiereRuedas: boolean('requiere_ruedas').notNull().default(false),
   activo: boolean('activo').notNull().default(true),
-  // Cada cuántos km se repite este servicio (HU-41), ej. 5000 en mantenimiento.
-  // null = el tipo no genera aviso de próximo mantenimiento.
-  intervaloKm: integer('intervalo_km')
+  // true = es un servicio de mantenimiento: solo las órdenes que incluyen uno
+  // admiten cargar el "próximo mantenimiento" (HU-41, rehecha en el Sprint 4).
+  esMantenimiento: boolean('es_mantenimiento').notNull().default(false),
 })
 // 9.1 Servicio (detalle)
 export const servicios = pgTable('servicios', {

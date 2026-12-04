@@ -27,6 +27,7 @@
 import { useEffect, useState } from 'react'
 import { pagosApi } from '../api/pagos'
 import type { Pago } from '../api/types'
+import { InputMonto } from './InputMonto'
 
 const METODOS_PAGO_COBRO = ['Efectivo', 'Tarjeta', 'Transferencia', 'QR'] as const
 
@@ -131,7 +132,7 @@ export function CobroCredito({
   }, [token, credito.origen, id])
 
   const [formAbierto, setFormAbierto] = useState(false)
-  const [monto, setMonto] = useState('')
+  const [monto, setMonto] = useState<number | ''>('')
   const [metodoPago, setMetodoPago] = useState<(typeof METODOS_PAGO_COBRO)[number]>('Efectivo')
   const [fechaPagoPrevista, setFechaPagoPrevista] = useState(credito.fechaPagoPrevista ?? '')
   const [enviando, setEnviando] = useState(false)
@@ -147,15 +148,16 @@ export function CobroCredito({
     // completo (lo habitual es que sea la última).
     const sugerido =
       !pagos || pagos.length === 0 ? Math.round(credito.montoOriginal / 2) : credito.saldoPendiente
-    setMonto(String(Math.min(sugerido, credito.saldoPendiente)))
+    // Se redondea: en guaraníes no hay decimales y InputMonto solo maneja enteros.
+    setMonto(Math.round(Math.min(sugerido, credito.saldoPendiente)))
     setMetodoPago('Efectivo')
     setFechaPagoPrevista(credito.fechaPagoPrevista ?? '')
     setErrorForm(null)
     setFormAbierto(true)
   }
 
-  const montoNumero = Number(monto)
-  const montoValido = Number.isFinite(montoNumero) && montoNumero > 0
+  const montoNumero = monto === '' ? 0 : monto
+  const montoValido = montoNumero > 0
   // Mismo cálculo que hace el servidor (clamp al saldo — ver
   // services/pagos.ts, registrarPagoVenta/registrarPagoOrden).
   const saldoLuegoDelPago = montoValido
@@ -239,15 +241,14 @@ export function CobroCredito({
           >
             <div>
               <label style={estiloLabel}>Monto recibido</label>
-              <input
-                type="number"
-                min={1}
-                value={monto}
-                onChange={(e) => setMonto(e.target.value)}
+              <InputMonto
+                valor={monto}
+                onCambiar={setMonto}
                 onKeyDown={manejarEnterComoTab}
                 autoFocus
+                placeholder="0"
                 className="font-data"
-                style={{ ...estiloInput, width: 120 }}
+                style={{ ...estiloInput, width: 130 }}
               />
             </div>
 
