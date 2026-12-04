@@ -13,9 +13,17 @@
 //              y diálogo de éxito con acceso directo al comprobante PDF (HU-21).
 //
 // Soporte de roles:
-//   - Administrador: flujo completo con selección de lote, precio unitario negociable,
-//     garantía, condición de crédito y confirmación final de venta.
+//   - Administrador: flujo completo con reparto automático editable entre lotes,
+//     precio unitario negociable, garantía, condición de crédito y confirmación final.
 //   - Empleado: modo calculadora (HU-17), ve totales a precio base sin opción de confirmar.
+//
+// Actualizado en Sprint 4 (HU-40 actualizada — ver context/03-gestion-proyecto/
+// plan-tecnico-reparto-lotes.md, sección 7.3): FormularioItemEdicion.tsx ya no
+// confirma un único lote por línea sino un reparto (`ItemEdicion.lotes`, 1 o más
+// filas). `LineaVenta` (Franja C) NO cambia de forma — sigue siendo "una fila =
+// un lote" — lo que cambia es que varias filas pueden compartir `idLinea` (una
+// por cada lote del reparto de esa línea de producto). Ver handleConfirmarItem,
+// handleEditarItem y handleEliminarItem más abajo.
 
 import { useMemo, useRef, useState } from 'react'
 import { useAuth } from '../data/AuthContext'
@@ -26,7 +34,11 @@ import { useMarcas } from '../api/hooks'
 import type { Cliente, Producto, TipoPago, VentaInput } from '../api/types'
 import { BuscadorProductos } from '../components/BuscadorProductos'
 import { PanelClienteCondicion } from '../components/PanelClienteCondicion'
-import { FormularioItemEdicion, type ItemEdicion } from '../components/FormularioItemEdicion'
+import {
+  FormularioItemEdicion,
+  type ItemEdicion,
+  type AsignacionLoteItem
+} from '../components/FormularioItemEdicion'
 import { TablaDetalleVenta, type LineaVenta } from '../components/TablaDetalleVenta'
 import { FooterVenta, type MetodoPago } from '../components/FooterVenta'
 import {
@@ -100,26 +112,70 @@ export function VentaScreen(): React.JSX.Element {
     [items]
   )
 
-  // Selección de producto en A1 -> carga en Franja B como ítem nuevo
+  // Disponibilidad real de cada lote para la línea en edición (hallazgo del
+  // 03/12/2026, plan-tecnico-reparto-lotes.md sección 5.1): el servidor
+  // recién descuenta stock al registrar la Venta (POST /api/ventas), así que
+  // mientras se arma el detalle acá hay que descontar "a mano" lo que ya
+  // tomaron las OTRAS filas de `items` del mismo producto -si no, dos líneas
+  // separadas del mismo producto (ver sección 7.3: elegirlo de nuevo crea una
+  // línea nueva, no se fusiona) pueden terminar proponiendo el mismo lote dos
+  // veces. Se agrupa por `compraId` sumando `cantidad`, excluyendo las filas
+  // que pertenecen a la línea que se está editando (mismo `idLinea`) para no
+  // restarse contra sí misma al reabrirla (equivalente al `excludeItemId` del
+  // prototipo de referencia).
+  const cantidadesReservadas = useMemo<Map<number, number>>(() => {
+    const reservado = new Map<number, number>()
+    if (!itemEnEdicion) return reservado
+    const productoId = itemEnEdicion.producto.id
+    const idLineaActual = itemEnEdicion.idLinea
+    for (const it of items) {
+      if (it.producto.id !== productoId) continue
+      if (it.idLinea === idLineaActual) continue
+      if (it.compraId === '') continue
+      const previo = reservado.get(it.compraId) ?? 0
+      reservado.set(it.compraId, previo + it.cantidad)
+    }
+    return reservado
+  }, [items, itemEnEdicion])
+
+  // Selección de producto en A1 -> carga en Franja B como ítem nuevo.
+  // `lotes: []` (sin semilla): FormularioItemEdicion.tsx arma el reparto FIFO
+  // puro apenas carga los lotes del producto (ver plan-tecnico-reparto-lotes.md,
+  // sección 5).
   const handleSeleccionarProducto = (producto: Producto): void => {
     setItemEnEdicion({
       idLinea: null,
       producto,
-      compraId: '',
       cantidad: 1,
+      lotes: [],
       precioUnitario: Number(producto.precioBase),
       garantiaOfrecida: ''
     })
     setIdLineaEditando(null)
   }
 
-  // Clic en fila de C -> carga en Franja B para editar
+  // Clic en fila de C -> carga en Franja B para editar.
+  //
+  // Ajuste Sprint 4 (plan-tecnico-reparto-lotes.md, sección 7.3): como ahora
+  // una línea de producto puede ocupar VARIAS filas de `items` (una por lote
+  // del reparto), hay que juntar TODAS las filas que comparten `linea.idLinea`
+  // -no solo la que se clickeó- para reconstruir el `ItemEdicion` completo:
+  // `cantidad` = suma de esas filas y `lotes` = una `AsignacionLoteItem` por
+  // fila. Así Franja B vuelve a mostrar el reparto completo de la línea.
   const handleEditarItem = (linea: LineaVenta): void => {
+    const filasDeLaLinea = items.filter((it) => it.idLinea === linea.idLinea)
+    const cantidadTotal = filasDeLaLinea.reduce((acc, f) => acc + f.cantidad, 0)
+    const lotes: AsignacionLoteItem[] = filasDeLaLinea.map((f) => ({
+      compraId: Number(f.compraId),
+      cantidad: f.cantidad,
+      loteTexto: f.loteTexto ?? `Lote #${f.compraId}`
+    }))
+
     setItemEnEdicion({
       idLinea: linea.idLinea,
       producto: linea.producto,
-      compraId: linea.compraId,
-      cantidad: linea.cantidad,
+      cantidad: cantidadTotal,
+      lotes,
       precioUnitario: linea.precioUnitario,
       garantiaOfrecida: linea.garantiaOfrecida
     })
@@ -132,48 +188,59 @@ export function VentaScreen(): React.JSX.Element {
     setIdLineaEditando(null)
   }
 
-  // Confirmar ítem en Franja B (agregar o actualizar)
-  const handleConfirmarItem = (item: ItemEdicion, loteTexto: string | null): void => {
+  // Confirmar ítem en Franja B (agregar o actualizar).
+  //
+  // Ajuste Sprint 4 (plan-tecnico-reparto-lotes.md, sección 7.3): una línea
+  // con N asignaciones de lote (`item.lotes`) se traduce en N filas de
+  // `items`, todas con el mismo `idLinea`, repitiendo producto, precio y
+  // garantía en cada una -reemplazando TODAS las filas que ya compartían ese
+  // `idLinea` si se estaba editando una línea existente (0 filas si es
+  // nueva). El Empleado (modo calculadora, HU-17) no tiene reparto -`item.lotes`
+  // viene vacío- y se arma una única fila sin lote, igual que antes.
+  const handleConfirmarItem = (item: ItemEdicion): void => {
     const precio =
       typeof item.precioUnitario === 'number' && item.precioUnitario >= 0
         ? item.precioUnitario
         : Number(item.producto.precioBase)
 
-    if (item.idLinea !== null) {
-      // Actualizar fila existente
-      setItems((prev) =>
-        prev.map((linea) =>
-          linea.idLinea === item.idLinea
-            ? {
-                ...linea,
-                compraId: item.compraId,
-                loteTexto,
-                cantidad: item.cantidad,
-                precioUnitario: precio,
-                garantiaOfrecida: item.garantiaOfrecida
-              }
-            : linea
-        )
-      )
-    } else {
-      // Agregar nueva línea
-      const nuevaLinea: LineaVenta = {
-        idLinea: siguienteIdLinea.current++,
-        producto: item.producto,
-        compraId: item.compraId,
-        loteTexto,
-        cantidad: item.cantidad,
-        precioUnitario: precio,
-        garantiaOfrecida: item.garantiaOfrecida
-      }
-      setItems((prev) => [...prev, nuevaLinea])
-    }
+    const idLinea = item.idLinea ?? siguienteIdLinea.current++
+
+    const nuevasFilas: LineaVenta[] =
+      item.lotes.length > 0
+        ? item.lotes.map((asignacion) => ({
+            idLinea,
+            producto: item.producto,
+            compraId: asignacion.compraId,
+            loteTexto: asignacion.loteTexto,
+            cantidad: asignacion.cantidad,
+            precioUnitario: precio,
+            garantiaOfrecida: item.garantiaOfrecida
+          }))
+        : [
+            {
+              idLinea,
+              producto: item.producto,
+              compraId: '',
+              loteTexto: null,
+              cantidad: item.cantidad,
+              precioUnitario: precio,
+              garantiaOfrecida: item.garantiaOfrecida
+            }
+          ]
+
+    setItems((prev) => [...prev.filter((linea) => linea.idLinea !== idLinea), ...nuevasFilas])
 
     setItemEnEdicion(null)
     setIdLineaEditando(null)
   }
 
-  // Eliminar fila de Franja C
+  // Eliminar fila de Franja C.
+  //
+  // Nota Sprint 4 (plan-tecnico-reparto-lotes.md, sección 7.3, último punto):
+  // el filtro por igualdad de `idLinea` ya borra TODAS las filas que
+  // comparten esa línea (antes solo podía haber una por `idLinea`, así que el
+  // comportamiento no cambia en los hechos, pero ahora "eliminar" borra
+  // conceptualmente la línea completa del producto, no un lote suelto).
   const handleEliminarItem = (idLinea: number): void => {
     setItems((prev) => prev.filter((it) => it.idLinea !== idLinea))
     if (idLineaEditando === idLinea) {
@@ -197,6 +264,17 @@ export function VentaScreen(): React.JSX.Element {
 
   // Disparo al pulsar "Guardar venta"
   const handleIntentarGuardar = (): void => {
+    // Si hay un producto cargado en Franja B (nuevo o en edición) sin
+    // confirmar, se avisa en vez de guardar "a medias" o de dejar el botón
+    // deshabilitado sin explicación (antes `puedeGuardar` lo bloqueaba en
+    // silencio: apretar el botón no hacía nada).
+    if (itemEnEdicion !== null) {
+      setError(
+        'Terminá de agregar (o cancelá) el producto cargado en el formulario antes de guardar la venta.'
+      )
+      return
+    }
+
     if (items.length === 0) {
       setError('Agregá al menos un producto a la venta.')
       return
@@ -311,11 +389,15 @@ export function VentaScreen(): React.JSX.Element {
     }
   }
 
-  const puedeGuardar =
-    items.length > 0 &&
-    !guardando &&
-    itemEnEdicion === null &&
-    (tipoPago === 'Contado' || cliente !== null)
+  // `itemEnEdicion` y "Crédito sin cliente" NO entran acá a propósito:
+  // un botón disabled no dispara onClick, así que si cualquiera de esos
+  // dos casos bloqueara `puedeGuardar`, apretar "Guardar venta" no hacía
+  // nada (ni error, ni acción) — mismo problema en ambos casos. El botón
+  // queda habilitado siempre que haya ítems y no se esté guardando, y el
+  // aviso correspondiente se muestra adentro de `handleIntentarGuardar`
+  // (banner de error): sin ítems, producto sin confirmar en Franja B,
+  // crédito sin cliente.
+  const puedeGuardar = items.length > 0 && !guardando
 
   return (
     <div
@@ -361,20 +443,35 @@ export function VentaScreen(): React.JSX.Element {
         </div>
       </div>
 
-      {/* Banner de error */}
+      {/* Banner de error
+          Flotante (position: fixed) para que se vea sin importar el scroll:
+          los errores más frecuentes se disparan desde Franja D (al final del
+          flujo vertical), con la pantalla scrolleada hacia abajo, y antes
+          quedaban fuera de la vista sin ningún indicio visual.
+          z-index 50: por debajo de ModalConfirmarCredito (60) y del modal de
+          Venta exitosa (70), porque esos dos son interacciones que el
+          usuario tiene que resolver antes de ver cualquier otra cosa. */}
       {error && (
         <div
+          role="alert"
           style={{
+            position: 'fixed',
+            top: 16,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 50,
+            width: 'min(560px, 90vw)',
             padding: '7px 12px',
             background: 'var(--color-alert-bg)',
             color: 'var(--color-alert)',
             border: '1px solid var(--color-alert)',
             borderRadius: 'var(--radius)',
+            boxShadow: '0 4px 16px rgba(0,0,0,0.15)',
             fontSize: 13,
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            flexShrink: 0
+            gap: 'var(--space-2)'
           }}
         >
           <span>{error}</span>
@@ -387,7 +484,8 @@ export function VentaScreen(): React.JSX.Element {
               cursor: 'pointer',
               color: 'var(--color-alert)',
               fontWeight: 'bold',
-              fontSize: 14
+              fontSize: 14,
+              flexShrink: 0
             }}
           >
             ✕
@@ -436,6 +534,7 @@ export function VentaScreen(): React.JSX.Element {
           onConfirmar={handleConfirmarItem}
           onCancelarEdicion={handleCancelarEdicion}
           nombreMarca={nombreMarca}
+          cantidadesReservadas={cantidadesReservadas}
         />
       </section>
 
