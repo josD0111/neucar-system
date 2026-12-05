@@ -57,7 +57,10 @@ function AppAutenticada(): React.JSX.Element {
             height: '100%',
             overflowY: 'auto',
             overflowX: 'auto',
-            padding: 'var(--space-5)',
+            // Padding reducido a 10px (Sprint 4, punto 8 — ajuste puntual de
+            // este contenedor: no se tocó el token --space-5 porque también
+            // lo usan Sidebar.tsx y ClienteScreen.tsx).
+            padding: '10px',
             // Más aire abajo que en los otros lados (07/11/2026): en
             // pantallas largas (ej. Ficha de cliente con muchas deudas), al
             // scrollear hasta el final la última fila quedaba prácticamente
@@ -65,7 +68,8 @@ function AppAutenticada(): React.JSX.Element {
             // (se confirmó que el scroll sí llega hasta la última fila
             // real), pero daba la sensación visual de estar cortada. Con
             // más margen de respiro queda claro que se llegó al final.
-            paddingBottom: 'calc(var(--space-5) * 3)',
+            // Se mantiene la misma proporción (3x el padding) tras reducirlo.
+            paddingBottom: 'calc(10px * 3)',
             boxSizing: 'border-box'
           }}
         >

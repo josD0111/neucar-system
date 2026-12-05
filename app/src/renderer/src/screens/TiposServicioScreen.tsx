@@ -13,45 +13,24 @@ import { useTiposServicio } from '../api/hooks'
 import { tiposServicioApi } from '../api/tiposServicio'
 import type { TipoServicio } from '../api/types'
 import { InputLimpiable } from '../components/InputLimpiable'
+import { InputMonto } from '../components/InputMonto'
 import { useAuth } from '../data/AuthContext'
 
 // Formato de guaraníes: 150000 → "150.000".
 const gs = (n: number): string => n.toLocaleString('es-PY')
 
-// Interpreta el campo "Monto base":
-//   - vacío → null (el servicio no tiene precio fijo)
-//   - número mayor a cero con hasta 2 decimales → ese número
-//   - cualquier otra cosa → undefined (inválido)
-function leerMontoBase(texto: string): number | null | undefined {
-  const t = texto.trim()
-  if (t === '') return null
-  const n = Number(t)
-  if (!Number.isFinite(n) || n <= 0 || Math.abs(n * 100 - Math.round(n * 100)) > 1e-6) {
-    return undefined
-  }
-  return n
+// Interpreta el campo "Monto base" (ya validado por InputMonto como entero):
+//   - '' → null (el servicio no tiene precio fijo)
+//   - entero > 0 → ese número
+//   - 0 → undefined (inválido; InputMonto no deja escribir negativos, pero sí "0")
+function leerMontoBase(valor: number | ''): number | null | undefined {
+  if (valor === '') return null
+  return valor > 0 ? valor : undefined
 }
 
 const MENSAJE_MONTO_INVALIDO =
-  'El monto base debe ser un número mayor a cero (hasta 2 decimales) o quedar vacío.'
-// Monto base: el texto interno es "125000" o "125000.5"; en pantalla se ve "125.000" / "125.000,5"
-// (punto de miles, coma decimal). Se arma con una expresión regular y no con toLocaleString porque
-// este puede no agrupar los números de 4 cifras.
-function precioParaMostrar(interno: string): string {
-  if (interno === '') return ''
-  const [entero, decimales] = interno.split('.')
-  const miles = String(Number(entero === '' ? '0' : entero)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-  return decimales === undefined ? miles : `${miles},${decimales}`
-}
+  'El monto base debe ser un número entero mayor a cero, o quedar vacío.'
 
-// Lo que se escribe → texto interno: los puntos son separadores de miles (se ignoran), la coma es el
-// decimal (hasta 2 cifras) y cualquier otro carácter se descarta.
-function precioDesdeEscrito(escrito: string): string {
-  const limpio = escrito.replace(/\./g, '').replace(/[^\d,]/g, '')
-  const [entero, ...resto] = limpio.split(',')
-  if (resto.length === 0) return entero
-  return `${entero}.${resto.join('').slice(0, 2)}`
-}
 function descripcionMonto(t: TipoServicio): string {
   if (t.montoBase === null) return 'Sin precio fijo'
   const base = `Gs. ${gs(Number(t.montoBase))}`
@@ -129,7 +108,7 @@ function FormularioAlta({
   onCreado: () => void
 }): React.JSX.Element {
   const [nombre, setNombre] = useState('')
-  const [montoBase, setMontoBase] = useState('')
+  const [montoBase, setMontoBase] = useState<number | ''>('')
   const [requiereRuedas, setRequiereRuedas] = useState(false)
   const [esMantenimiento, setEsMantenimiento] = useState(false)
   const [guardando, setGuardando] = useState(false)
@@ -182,9 +161,9 @@ function FormularioAlta({
         </div>
         <div>
           <label style={estiloEtiqueta}>Monto base (Gs., opcional)</label>
-          <InputLimpiable
-            value={precioParaMostrar(montoBase)}
-            onChange={(v) => setMontoBase(precioDesdeEscrito(v))}
+          <InputMonto
+            valor={montoBase}
+            onCambiar={setMontoBase}
             maxLength={15}
             className="font-data"
             style={{ ...estiloInput, width: 140 }}
@@ -231,7 +210,7 @@ function FilaTipo({
 }): React.JSX.Element {
   const [editando, setEditando] = useState(false)
   const [nombre, setNombre] = useState(tipo.nombre)
-  const [montoBase, setMontoBase] = useState(tipo.montoBase === null ? '' : String(Number(tipo.montoBase)))
+  const [montoBase, setMontoBase] = useState<number | ''>(tipo.montoBase === null ? '' : Number(tipo.montoBase))
   const [requiereRuedas, setRequiereRuedas] = useState(tipo.requiereRuedas)
   const [esMantenimiento, setEsMantenimiento] = useState(tipo.esMantenimiento)
   const [guardando, setGuardando] = useState(false)
@@ -239,7 +218,7 @@ function FilaTipo({
 
   const empezarEdicion = (): void => {
     setNombre(tipo.nombre)
-    setMontoBase(tipo.montoBase === null ? '' : String(Number(tipo.montoBase)))
+    setMontoBase(tipo.montoBase === null ? '' : Number(tipo.montoBase))
     setRequiereRuedas(tipo.requiereRuedas)
     setEsMantenimiento(tipo.esMantenimiento)
     setError(null)
@@ -299,9 +278,9 @@ function FilaTipo({
               maxLength={100}
               style={{ ...estiloInput, width: 200 }}
             />
-            <InputLimpiable
-              value={precioParaMostrar(montoBase)}
-              onChange={(v) => setMontoBase(precioDesdeEscrito(v))}
+            <InputMonto
+              valor={montoBase}
+              onCambiar={setMontoBase}
               maxLength={15}
               placeholder="Sin precio fijo"
               className="font-data"

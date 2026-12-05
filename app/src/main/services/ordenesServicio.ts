@@ -118,11 +118,12 @@ function fechaValida(texto: string): boolean {
 }
 
 // Convierte un monto recibido (número) a centavos enteros. Devuelve null si no
-// es un número positivo, finito y con a lo sumo dos decimales.
+// es un entero positivo (el guaraní no usa decimales — Sprint 4, punto 8: antes
+// se toleraban hasta dos decimales, lo cual era un error, no una regla real del
+// negocio; ver la nota equivalente en OrdenServicioScreen.tsx del lado del cliente).
 export function aCentavos(monto: unknown): number | null {
-  if (typeof monto !== "number" || !Number.isFinite(monto) || monto <= 0) return null;
-  const centavos = Math.round(monto * 100);
-  if (Math.abs(monto * 100 - centavos) > 1e-6) return null; // más de 2 decimales
+  if (typeof monto !== "number" || !Number.isInteger(monto) || monto <= 0) return null;
+  const centavos = monto * 100;
   return centavos > MAX_CENTAVOS ? null : centavos;
 }
 
@@ -211,7 +212,7 @@ export function validarDatosOrden(body: unknown): Resultado<DatosOrden> {
         return {
           ok: false,
           status: 400,
-          mensaje: `Servicio ${n}: el monto debe ser un número mayor a cero, con hasta 2 decimales`,
+          mensaje: `Servicio ${n}: el monto debe ser un número entero mayor a cero`,
         };
       }
     }

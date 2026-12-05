@@ -33,6 +33,7 @@ import type { Cliente, OrdenServicio, TipoPago, TipoServicio, Vehiculo } from '.
 import { useAuth } from '../data/AuthContext'
 import { useNavegacionConEnter } from './useNavegacionConEnter'
 import { InputLimpiable } from '../components/InputLimpiable'
+import { InputMonto } from '../components/InputMonto'
 
 // Máximo de resultados que se muestran al buscar (para no llenar la pantalla).
 const MAX_RESULTADOS = 6
@@ -45,10 +46,11 @@ interface LineaServicio {
   id: number
   tipoServicioId: number | null // tipo elegido del catálogo
   cantidadRuedas: string // texto mientras se escribe; solo cuenta si el tipo requiere ruedas
-  // null = se usa el precio base del tipo; texto = precio editado a mano (por rueda, si el
-  // tipo pide ruedas). Solo el Administrador puede editarlo si el tipo tiene precio fijo;
-  // si no tiene precio fijo, es libre.
-  precioManual: string | null
+  // null = se usa el precio base del tipo (o queda vacío, si no hay precio fijo); número =
+  // precio editado a mano (por rueda, si el tipo pide ruedas), siempre entero (guaraní sin
+  // decimales — Sprint 4, punto 8: unificado con el resto de la app, ver InputMonto). Solo el
+  // Administrador puede editarlo si el tipo tiene precio fijo; si no tiene precio fijo, es libre.
+  precioManual: number | null
   detalle: string
 }
 
@@ -124,12 +126,11 @@ function fechaParaMostrar(iso: string): string {
   return `${d}/${m}/${a}`
 }
 
-// Un monto es válido si es un número mayor a cero con hasta 2 decimales
-// (el servidor aplica la misma regla).
-function montoValido(texto: string): boolean {
-  if (texto.trim() === '') return false
-  const n = Number(texto)
-  return Number.isFinite(n) && n > 0 && Math.abs(n * 100 - Math.round(n * 100)) < 1e-6
+// Un monto es válido si es un entero mayor a cero (el guaraní no usa decimales —
+// Sprint 4, punto 8: antes este campo aceptaba hasta 2 decimales por error, ver
+// InputMonto/formatoMoneda.ts, que ya se usa en el resto de la app).
+function montoValido(valor: number | ''): valor is number {
+  return valor !== '' && Number.isInteger(valor) && valor > 0
 }
 
 // ¿Es una cantidad de ruedas válida? (entero entre 1 y MAX_RUEDAS)
@@ -148,24 +149,6 @@ const soloDigitos = (texto: string): string => texto.replace(/\D/g, '')
 const formatearMiles = (digitos: string): string =>
   digitos === '' ? '' : String(Number(digitos)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 
-// Precios: el texto interno es "125000" o "125000.5" (el que usa el cálculo y se manda al servidor).
-// En pantalla se ve con punto de miles y coma decimal: "125.000" / "125.000,5".
-function precioParaMostrar(interno: string): string {
-  if (interno === '') return ''
-  const [entero, decimales] = interno.split('.')
-  const miles = formatearMiles(entero === '' ? '0' : entero)
-  return decimales === undefined ? miles : `${miles},${decimales}`
-}
-
-// Lo que se escribe → texto interno. Los puntos son separadores de miles (se ignoran), la coma
-// es el decimal (hasta 2 cifras) y cualquier otro carácter se descarta.
-function precioDesdeEscrito(escrito: string): string {
-  const limpio = escrito.replace(/\./g, '').replace(/[^\d,]/g, '')
-  const [entero, ...resto] = limpio.split(',')
-  if (resto.length === 0) return entero
-  return `${entero}.${resto.join('').slice(0, 2)}`
-}
-
 // Km hasta el próximo mantenimiento (opcional): vacío vale; si no, entero ≥ 1 y que, sumado al
 // km de la visita, no pase de 9.999.999. Sin el km de la visita no se puede calcular.
 function intervaloValido(intervalo: string, km: string): boolean {
@@ -181,10 +164,10 @@ function precioBaseDelTipo(tipo: TipoServicio | undefined): number | null {
 
 // Precio de una tarea tal como se muestra en el campo: el editado a mano o, si no hay,
 // el precio base del tipo ('' si no hay ninguno de los dos).
-function precioDeLinea(l: LineaServicio, tipo: TipoServicio | undefined): string {
+function precioDeLinea(l: LineaServicio, tipo: TipoServicio | undefined): number | '' {
   if (l.precioManual !== null) return l.precioManual
   const base = precioBaseDelTipo(tipo)
-  return base === null ? '' : String(base)
+  return base === null ? '' : base
 }
 
 // Cantidad por la que se multiplica el precio: las ruedas si el tipo las pide, o 1.
@@ -195,13 +178,13 @@ function cantidadDeLinea(l: LineaServicio, tipo: TipoServicio | undefined): numb
   return ruedasValidas(l.cantidadRuedas) ? Number(l.cantidadRuedas) : null
 }
 
-// Monto de la línea = precio × cantidad. Se calcula en centavos enteros para no
-// arrastrar errores de decimales. null si falta algún dato o el precio no es válido.
+// Monto de la línea = precio × cantidad (ambos enteros, el guaraní no usa decimales).
+// null si falta algún dato o el precio no es válido.
 function montoDeLinea(l: LineaServicio, tipo: TipoServicio | undefined): number | null {
   const precio = precioDeLinea(l, tipo)
   const cantidad = cantidadDeLinea(l, tipo)
   if (!montoValido(precio) || cantidad === null) return null
-  return (Math.round(Number(precio) * 100) * cantidad) / 100
+  return precio * cantidad
 }
 
 // Devuelve el valor con un retraso: evita pedir datos al servidor por cada
@@ -752,7 +735,7 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
                 baseTipo !== null &&
                 l.precioManual !== null &&
                 montoValido(l.precioManual) &&
-                Number(l.precioManual) !== baseTipo
+                l.precioManual !== baseTipo
 
               return (
                 <tr key={l.id} style={{ borderTop: '1px solid var(--color-border)', verticalAlign: 'top' }}>
@@ -798,17 +781,13 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
                   </td>
                   <td style={{ padding: 8 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <InputLimpiable
-                        value={precioParaMostrar(precio)}
+                      <InputMonto
+                        valor={precio}
                         disabled={!puedeEditarPrecio}
                         maxLength={15}
-                        // Con precio fijo, vaciar el campo vuelve al precio base.
-                        onChange={(v) => {
-                          const interno = precioDesdeEscrito(v)
-                          actualizarLinea(l.id, {
-                            precioManual: interno === '' && tienePrecioFijo ? null : interno
-                          })
-                        }}
+                        // Vaciar el campo vuelve al precio base (si el tipo tiene uno fijo) o
+                        // lo deja vacío (si no tiene).
+                        onCambiar={(v) => actualizarLinea(l.id, { precioManual: v === '' ? null : v })}
                         className="font-data"
                         style={{
                           ...estiloInput,

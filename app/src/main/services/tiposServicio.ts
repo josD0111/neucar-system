@@ -25,7 +25,7 @@ function nombreValido(valor: unknown): string | null {
 
 // Interpreta el monto base recibido:
 //   - ausente / null / "" → null (el servicio no tiene precio fijo)
-//   - número > 0 con hasta 2 decimales → ese monto como texto ("117600.00")
+//   - entero > 0 → ese monto como texto ("117600.00"; el guaraní no usa decimales)
 //   - cualquier otra cosa → undefined (inválido)
 function montoBaseOpcional(valor: unknown): string | null | undefined {
   if (valor === undefined || valor === null || valor === "") return null;
@@ -64,7 +64,7 @@ export async function crearTipoServicio(db: Db, body: unknown): Promise<Resultad
     return {
       ok: false,
       status: 400,
-      mensaje: "El monto base debe ser un número mayor a cero, con hasta 2 decimales, o quedar vacío",
+      mensaje: "El monto base debe ser un número entero mayor a cero, o quedar vacío",
     };
   }
 
@@ -117,7 +117,7 @@ export async function actualizarTipoServicio(db: Db, id: number, body: unknown):
       return {
         ok: false,
         status: 400,
-        mensaje: "El monto base debe ser un número mayor a cero, con hasta 2 decimales, o quedar vacío",
+        mensaje: "El monto base debe ser un número entero mayor a cero, o quedar vacío",
       };
     }
     cambios.montoBase = montoBase;
