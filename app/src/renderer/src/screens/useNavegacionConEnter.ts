@@ -63,12 +63,21 @@ export function useNavegacionConEnter(alUltimo?: () => void): {
       if (e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return
       if (e.nativeEvent.isComposing) return
 
-      // Solo se navega desde campos <input> de texto/número/fecha. En un
-      // botón, Enter debe seguir activándolo; en <textarea>, hacer salto de
-      // línea; en <select>, abrir/confirmar la opción.
+      // Se navega desde campos <input> de texto/número/fecha y desde
+      // <select>. En un botón, Enter debe seguir activándolo; en
+      // <textarea>, hacer salto de línea — ninguno de los dos navega.
+      //
+      // Corrección 05/12/2026 (reportado en el formulario de cobro de
+      // pagos, Sprint 4 punto 7): un <select> no entraba acá porque solo se
+      // aceptaba HTMLInputElement, así que Enter sobre un <select> no hacía
+      // nada (el navegador tampoco tiene una acción propia para Enter en un
+      // <select> fuera de un <form>) — quedaba "muerto" en ese campo igual
+      // que pasaba antes en el último campo de un formulario. Ahora navega
+      // igual que cualquier otro campo.
       const origen = e.target
-      if (!(origen instanceof HTMLInputElement)) return
-      if (TIPOS_SIN_NAVEGACION.includes(origen.type)) return
+      if (origen instanceof HTMLTextAreaElement) return
+      if (origen instanceof HTMLInputElement && TIPOS_SIN_NAVEGACION.includes(origen.type)) return
+      if (!(origen instanceof HTMLInputElement) && !(origen instanceof HTMLSelectElement)) return
 
       const campos = camposEnfocables(e.currentTarget)
       const indice = campos.indexOf(origen)

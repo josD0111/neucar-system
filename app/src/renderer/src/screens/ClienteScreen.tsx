@@ -12,7 +12,7 @@
 // (ver CobroCredito — componente compartido también con VentasScreen.tsx e
 // HistorialServiciosScreen.tsx).
 
-import { Fragment, useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { apiFetch } from '../api/client'
 import { creditosApi } from '../api/creditos'
 import type { CreditoVencido, SaldoCliente } from '../api/types'
@@ -549,10 +549,11 @@ export function ClienteScreen(): React.JSX.Element {
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, tableLayout: 'fixed' }}>
                   <thead>
                     <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
-                      <th style={{ paddingBottom: 8, width: '40%' }}>Origen</th>
-                      <th style={{ paddingBottom: 8, width: '18%' }}>Fecha</th>
-                      <th style={{ paddingBottom: 8, width: '20%' }}>Pago previsto</th>
-                      <th style={{ paddingBottom: 8, width: '22%' }}>Saldo (Gs.)</th>
+                      <th style={{ paddingBottom: 8, width: '27%' }}>Origen</th>
+                      <th style={{ paddingBottom: 8, width: '13%' }}>Fecha</th>
+                      <th style={{ paddingBottom: 8, width: '15%' }}>Pago previsto</th>
+                      <th style={{ paddingBottom: 8, width: '17%' }}>Saldo (Gs.)</th>
+                      <th style={{ paddingBottom: 8, width: '28%' }}>Cobro</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -561,63 +562,57 @@ export function ClienteScreen(): React.JSX.Element {
                         d.fechaPagoPrevista !== null && d.fechaPagoPrevista < new Date().toISOString().slice(0, 10)
                       const clave = `${d.tipo}-${d.tipo === 'venta' ? d.ventaId : d.ordenServicioId}`
                       return (
-                        // Dos filas por deuda, no una: el cobro (botón + formulario +
-                        // historial de pagos) necesita todo el ancho de la tabla para no
-                        // quedar apretado contra las demás columnas, así que va en una
-                        // fila propia debajo, con colSpan, en vez de en una quinta
-                        // columna angosta (eso era lo que se veía "encimado").
-                        <Fragment key={clave}>
-                          <tr style={{ borderTop: '1px solid var(--color-border)' }}>
-                            <td style={{ padding: 8, paddingBottom: 4, verticalAlign: 'top' }}>
-                              {d.tipo === 'venta'
-                                ? `Venta #${d.ventaId} — ${d.productos.join(', ')}`
-                                : `Orden de servicio #${d.ordenServicioId}`}
-                            </td>
-                            <td className="font-data" style={{ padding: 8, paddingBottom: 4, verticalAlign: 'top' }}>
-                              {d.fecha.slice(0, 10)}
-                            </td>
-                            <td
-                              className="font-data"
-                              style={{
-                                padding: 8,
-                                paddingBottom: 4,
-                                verticalAlign: 'top',
-                                color: vencido ? 'var(--color-alert)' : undefined,
-                                fontWeight: vencido ? 600 : undefined
-                              }}
-                            >
-                              {d.fechaPagoPrevista ?? '—'}
-                            </td>
-                            <td className="font-data" style={{ padding: 8, paddingBottom: 4, verticalAlign: 'top' }}>
-                              {d.saldoPendiente.toLocaleString('es-PY')}
-                            </td>
-                          </tr>
-                          <tr>
-                            <td colSpan={4} style={{ padding: '0 8px 12px' }}>
-                              <CobroCredito
-                                credito={
-                                  d.tipo === 'venta'
-                                    ? {
-                                        origen: 'venta',
-                                        ventaId: d.ventaId,
-                                        montoOriginal: d.montoTotal,
-                                        saldoPendiente: d.saldoPendiente,
-                                        fechaPagoPrevista: d.fechaPagoPrevista
-                                      }
-                                    : {
-                                        origen: 'orden',
-                                        ordenServicioId: d.ordenServicioId,
-                                        montoOriginal: d.montoTotal,
-                                        saldoPendiente: d.saldoPendiente,
-                                        fechaPagoPrevista: d.fechaPagoPrevista
-                                      }
-                                }
-                                token={token}
-                                onPagoRegistrado={() => recargarSaldo()}
-                              />
-                            </td>
-                          </tr>
-                        </Fragment>
+                        // Una sola fila por deuda (Sprint 4, punto 7): el cobro, ahora
+                        // un botón que abre un modal (no un formulario desplegado
+                        // inline), ya no necesita todo el ancho de la tabla, así que
+                        // entra en su propia columna como cualquier otra celda.
+                        <tr key={clave} style={{ borderTop: '1px solid var(--color-border)' }}>
+                          <td style={{ padding: 8, verticalAlign: 'top' }}>
+                            {d.tipo === 'venta'
+                              ? `Venta #${d.ventaId} — ${d.productos.join(', ')}`
+                              : `Orden de servicio #${d.ordenServicioId}`}
+                          </td>
+                          <td className="font-data" style={{ padding: 8, verticalAlign: 'top' }}>
+                            {d.fecha.slice(0, 10)}
+                          </td>
+                          <td
+                            className="font-data"
+                            style={{
+                              padding: 8,
+                              verticalAlign: 'top',
+                              color: vencido ? 'var(--color-alert)' : undefined,
+                              fontWeight: vencido ? 600 : undefined
+                            }}
+                          >
+                            {d.fechaPagoPrevista ?? '—'}
+                          </td>
+                          <td className="font-data" style={{ padding: 8, verticalAlign: 'top' }}>
+                            {d.saldoPendiente.toLocaleString('es-PY')}
+                          </td>
+                          <td style={{ padding: 8, verticalAlign: 'top' }}>
+                            <CobroCredito
+                              credito={
+                                d.tipo === 'venta'
+                                  ? {
+                                      origen: 'venta',
+                                      ventaId: d.ventaId,
+                                      montoOriginal: d.montoTotal,
+                                      saldoPendiente: d.saldoPendiente,
+                                      fechaPagoPrevista: d.fechaPagoPrevista
+                                    }
+                                  : {
+                                      origen: 'orden',
+                                      ordenServicioId: d.ordenServicioId,
+                                      montoOriginal: d.montoTotal,
+                                      saldoPendiente: d.saldoPendiente,
+                                      fechaPagoPrevista: d.fechaPagoPrevista
+                                    }
+                              }
+                              token={token}
+                              onPagoRegistrado={() => recargarSaldo()}
+                            />
+                          </td>
+                        </tr>
                       )
                     })}
                   </tbody>

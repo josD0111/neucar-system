@@ -23,13 +23,23 @@
 // - ClienteScreen.tsx, dentro de la tabla de "Saldo pendiente": origen 'venta'
 //   u 'orden' según la fila.
 // - HistorialServiciosScreen.tsx (DetalleOrden), origen 'orden'.
+//
+// Cambio Sprint 4, punto 7: el registro de cobro (el formulario en sí) se
+// movió a un modal (`FormularioCobroPago.tsx` dentro de `Modal.tsx`), mismo
+// criterio de simplificación visual ya aplicado a Productos/Compras (puntos
+// 2 y 3). Este componente sigue siendo el punto de entrada único desde los
+// 3 lugares de arriba — su firma pública (`credito`, `token`,
+// `onPagoRegistrado`) no cambió, así que ninguno de los 3 llamadores
+// necesitó modificarse. Lo que antes era un <form> desplegado inline debajo
+// del botón "Cobrar" (`formAbierto`) ahora es un modal (`modalAbierto`); el
+// historial de pagos ya registrados se sigue mostrando inline, sin cambios,
+// porque es solo lectura, no el "registro de cobro" en sí.
 
 import { useEffect, useState } from 'react'
 import { pagosApi } from '../api/pagos'
 import type { Pago } from '../api/types'
-import { InputMonto } from './InputMonto'
-
-const METODOS_PAGO_COBRO = ['Efectivo', 'Tarjeta', 'Transferencia', 'QR'] as const
+import { FormularioCobroPago } from './FormularioCobroPago'
+import { Modal } from './Modal'
 
 function gs(valor: number | string): string {
   return Number(valor).toLocaleString('es-PY')
@@ -39,36 +49,6 @@ function formatearFechaCorta(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
   return d.toLocaleDateString('es-PY', { day: '2-digit', month: '2-digit', year: 'numeric' })
-}
-
-// Mismo criterio de usabilidad ya aplicado en VentaScreen.tsx: Enter mueve el
-// foco al siguiente campo en vez de intentar enviar el formulario.
-function manejarEnterComoTab(e: React.KeyboardEvent<HTMLInputElement | HTMLSelectElement>): void {
-  if (e.key !== 'Enter') return
-  e.preventDefault()
-  const form = e.currentTarget.form
-  if (!form) return
-  const focosables = Array.from(
-    form.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
-      'input:not([disabled]), select:not([disabled])'
-    )
-  )
-  const idx = focosables.indexOf(e.currentTarget)
-  if (idx >= 0 && idx < focosables.length - 1) focosables[idx + 1].focus()
-}
-
-const estiloInput: React.CSSProperties = {
-  padding: 'var(--space-2)',
-  border: '1px solid var(--color-border)',
-  borderRadius: 'var(--radius)'
-}
-
-const estiloLabel: React.CSSProperties = {
-  display: 'block',
-  fontSize: 12,
-  fontWeight: 500,
-  color: 'var(--color-text-muted)',
-  marginBottom: 4
 }
 
 const estiloBotonSecundario: React.CSSProperties = {
@@ -131,65 +111,26 @@ export function CobroCredito({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, credito.origen, id])
 
-  const [formAbierto, setFormAbierto] = useState(false)
-  const [monto, setMonto] = useState<number | ''>('')
-  const [metodoPago, setMetodoPago] = useState<(typeof METODOS_PAGO_COBRO)[number]>('Efectivo')
-  const [fechaPagoPrevista, setFechaPagoPrevista] = useState(credito.fechaPagoPrevista ?? '')
-  const [enviando, setEnviando] = useState(false)
-  const [errorForm, setErrorForm] = useState<string | null>(null)
+  const [modalAbierto, setModalAbierto] = useState(false)
 
-  const abrirForm = (): void => {
-    // Monto sugerido (acordado con el dueño): los créditos se pagan
-    // mensualmente, como máximo en 2 cuotas, y cada cobro debería ser el
-    // total que corresponde a esa cuota — no hay una entidad "Cuota" en el
-    // modelo (ver entidades-dominio.md, 12.1), así que esto es una
-    // SUGERENCIA editable, no un monto fijo: primera cuota = mitad del
-    // total; de la segunda en adelante, se sugiere el saldo restante
-    // completo (lo habitual es que sea la última).
-    const sugerido =
-      !pagos || pagos.length === 0 ? Math.round(credito.montoOriginal / 2) : credito.saldoPendiente
-    // Se redondea: en guaraníes no hay decimales y InputMonto solo maneja enteros.
-    setMonto(Math.round(Math.min(sugerido, credito.saldoPendiente)))
-    setMetodoPago('Efectivo')
-    setFechaPagoPrevista(credito.fechaPagoPrevista ?? '')
-    setErrorForm(null)
-    setFormAbierto(true)
-  }
+  // Monto sugerido (acordado con el dueño): los créditos se pagan
+  // mensualmente, como máximo en 2 cuotas, y cada cobro debería ser el
+  // total que corresponde a esa cuota — no hay una entidad "Cuota" en el
+  // modelo (ver entidades-dominio.md, 12.1), así que esto es una
+  // SUGERENCIA editable, no un monto fijo: primera cuota = mitad del
+  // total; de la segunda en adelante, se sugiere el saldo restante
+  // completo (lo habitual es que sea la última).
+  // Se redondea: en guaraníes no hay decimales y FormularioCobroPago/
+  // InputMonto solo manejan enteros.
+  const montoSugerido =
+    !pagos || pagos.length === 0
+      ? Math.round(Math.min(credito.montoOriginal / 2, credito.saldoPendiente))
+      : Math.round(credito.saldoPendiente)
 
-  const montoNumero = monto === '' ? 0 : monto
-  const montoValido = montoNumero > 0
-  // Mismo cálculo que hace el servidor (clamp al saldo — ver
-  // services/pagos.ts, registrarPagoVenta/registrarPagoOrden).
-  const saldoLuegoDelPago = montoValido
-    ? Math.max(credito.saldoPendiente - montoNumero, 0)
-    : credito.saldoPendiente
-  const vuelto = montoValido ? Math.max(montoNumero - credito.saldoPendiente, 0) : 0
-
-  const confirmar = (): void => {
-    if (!montoValido) {
-      setErrorForm('Ingresá un monto mayor a 0.')
-      return
-    }
-    setEnviando(true)
-    setErrorForm(null)
-    const registrar =
-      credito.origen === 'venta' ? pagosApi.registrarPorVenta : pagosApi.registrarPorOrden
-    registrar(token, id, {
-      monto: montoNumero,
-      metodoPago,
-      // Si con este pago queda saldado, no tiene sentido pedir una fecha
-      // para una cuota que ya no va a existir.
-      fechaPagoPrevista: saldoLuegoDelPago > 0 ? fechaPagoPrevista || null : undefined
-    }).then((r) => {
-      setEnviando(false)
-      if (!r.ok) {
-        setErrorForm(r.error.message)
-        return
-      }
-      setFormAbierto(false)
-      setPagos((prev) => [r.data, ...(prev ?? [])])
-      onPagoRegistrado(r.data)
-    })
+  const manejarConfirmar = (pago: Pago): void => {
+    setModalAbierto(false)
+    setPagos((prev) => [pago, ...(prev ?? [])])
+    onPagoRegistrado(pago)
   }
 
   return (
@@ -206,125 +147,46 @@ export function CobroCredito({
         >
           <span style={{ color: 'var(--color-text-muted)', fontWeight: 500 }}>Pagos registrados:</span>
           {pagos.map((p) => (
-            <div key={p.id} className="font-data" style={{ display: 'flex', gap: 8, color: 'var(--color-text)' }}>
-              <span>{formatearFechaCorta(p.fecha)}</span>
-              <span style={{ fontWeight: 600 }}>Gs. {gs(p.monto)}</span>
+            // Un solo bloque de texto, no un flex row de 3 ítems (Sprint 4,
+            // punto 7, corrección post-modal): en la columna "Cobro" de
+            // ClienteScreen.tsx, angosta, un flex row sin wrap hacía que
+            // "Gs. {monto}" se partiera entre "Gs." y el número al no entrar
+            // en el ancho disponible. Como texto normal, con un espacio
+            // irrompible entre "Gs." y el monto, el navegador puede wrapear
+            // la línea donde haga falta sin partir nunca el monto en dos.
+            <div key={p.id} className="font-data" style={{ color: 'var(--color-text)' }}>
+              {formatearFechaCorta(p.fecha)}{' '}
+              <strong style={{ fontWeight: 600 }}>Gs.&nbsp;{gs(p.monto)}</strong>{' '}
               <span style={{ color: 'var(--color-text-muted)' }}>({p.metodoPago})</span>
             </div>
           ))}
         </div>
       )}
 
-      {credito.saldoPendiente > 0 &&
-        (!formAbierto ? (
-          <button
-            type="button"
-            onClick={abrirForm}
-            style={{ ...estiloBotonSecundario, fontSize: 13, fontWeight: 600 }}
-          >
-            Cobrar
-          </button>
-        ) : (
-          <form
-            onSubmit={(e) => e.preventDefault()}
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: 'var(--space-2)',
-              alignItems: 'flex-end',
-              padding: 'var(--space-2)',
-              border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius)',
-              background: 'var(--color-surface)',
-              minWidth: 320
-            }}
-          >
-            <div>
-              <label style={estiloLabel}>Monto recibido</label>
-              <InputMonto
-                valor={monto}
-                onCambiar={setMonto}
-                onKeyDown={manejarEnterComoTab}
-                autoFocus
-                placeholder="0"
-                className="font-data"
-                style={{ ...estiloInput, width: 130 }}
-              />
-            </div>
+      {credito.saldoPendiente > 0 && (
+        <button
+          type="button"
+          onClick={() => setModalAbierto(true)}
+          style={{ ...estiloBotonSecundario, fontSize: 13, fontWeight: 600 }}
+        >
+          Cobrar
+        </button>
+      )}
 
-            <div>
-              <label style={estiloLabel}>Método</label>
-              <select
-                value={metodoPago}
-                onChange={(e) => setMetodoPago(e.target.value as (typeof METODOS_PAGO_COBRO)[number])}
-                onKeyDown={manejarEnterComoTab}
-                style={estiloInput}
-              >
-                {METODOS_PAGO_COBRO.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {saldoLuegoDelPago > 0 && (
-              <div>
-                <label style={estiloLabel}>Próxima cuota</label>
-                <input
-                  type="date"
-                  value={fechaPagoPrevista}
-                  onChange={(e) => setFechaPagoPrevista(e.target.value)}
-                  onKeyDown={manejarEnterComoTab}
-                  className="font-data"
-                  style={estiloInput}
-                />
-              </div>
-            )}
-
-            <div className="font-data" style={{ fontSize: 13, color: 'var(--color-text)', paddingBottom: 6 }}>
-              {vuelto > 0 ? (
-                <span>
-                  Se aplican Gs. {gs(credito.saldoPendiente)} al saldo.
-                  <br />
-                  <strong style={{ color: 'var(--color-ok)' }}>Vuelto: Gs. {gs(vuelto)}</strong>
-                </span>
-              ) : (
-                saldoLuegoDelPago > 0 && <span>Queda Gs. {gs(saldoLuegoDelPago)} pendiente.</span>
-              )}
-            </div>
-
-            <div style={{ display: 'flex', gap: 6 }}>
-              <button
-                type="button"
-                onClick={confirmar}
-                disabled={enviando}
-                style={{
-                  ...estiloBotonSecundario,
-                  fontSize: 13,
-                  fontWeight: 600,
-                  background: 'var(--color-ok)',
-                  color: '#fff',
-                  borderColor: 'var(--color-ok)'
-                }}
-              >
-                {enviando ? 'Guardando…' : 'Confirmar'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setFormAbierto(false)}
-                disabled={enviando}
-                style={{ ...estiloBotonSecundario, fontSize: 13 }}
-              >
-                Cancelar
-              </button>
-            </div>
-
-            {errorForm && (
-              <div style={{ width: '100%', fontSize: 13, color: 'var(--color-alert)' }}>{errorForm}</div>
-            )}
-          </form>
-        ))}
+      {/* Se monta solo al abrir, así FormularioCobroPago toma el foco
+          inicial y arranca siempre con los valores sugeridos del momento
+          (sin necesitar un useEffect de reseteo — ver Modal.tsx). */}
+      {modalAbierto && (
+        <Modal titulo="Registrar cobro" ancho={420} onCerrar={() => setModalAbierto(false)}>
+          <FormularioCobroPago
+            credito={credito}
+            montoSugerido={montoSugerido}
+            token={token}
+            onConfirmar={manejarConfirmar}
+            onCancelar={() => setModalAbierto(false)}
+          />
+        </Modal>
+      )}
     </div>
   )
 }

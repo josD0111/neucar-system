@@ -268,12 +268,14 @@ function DetalleOrden({
             </span>
           </div>
 
-          {/* Fuera de la fila de arriba, en su propio bloque: así el historial de
-              pagos y el formulario de cobro de CobroCredito ocupan todo el ancho
-              disponible en vez de aparecer como un tercer elemento de ese flex row
-              (bug encontrado el 18/11/2026 — se veía corrido hacia el centro de la
-              tarjeta, mismo problema que ya se había resuelto en ClienteScreen.tsx
-              poniéndolo en una fila propia). */}
+          {/* Bloque propio, debajo de la fila de arriba (Sprint 4, punto 7,
+              ajuste 05/12/2026): CobroCredito puede contener varias líneas
+              (historial de pagos + botón), así que meterlo como un ítem más
+              del flex row de arriba se veía mal — el `alignItems: 'center'`
+              centraba todo el bloque contra el texto corto de al lado,
+              descolgando "Saldo pendiente" hacia abajo (ver captura del
+              reporte). Mismo criterio que ya usa VentasScreen.tsx: la
+              condición de pago va en su fila, el cobro en la suya. */}
           <CobroCredito
             credito={{
               origen: 'orden',

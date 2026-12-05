@@ -89,7 +89,20 @@ Cerrar los puntos del Sprint 3 que quedaron abiertos (restricciones de lectura d
 
 ## 7. Ficha del cliente — cobro de pagos vía modales
 
-- [ ] Convertir el registro de cobro de pagos en la ficha del cliente (hoy, a confirmar si es inline o ya modal parcial) en un modal, siguiendo el mismo criterio de simplificación visual que los puntos 2 y 3.
+*Pedido concreto de `planificacion-sprint04.md` ("Registrar el cobro de pagos a través de modales"), con el mismo criterio de simplificación visual que los puntos 2 y 3. El formulario de cobro (`CobroCredito.tsx`, unificado en el Sprint 2 — ver `sprint-2-backlog.md`, actualización 17/11/2026) vivía inline en los 3 lugares donde se usa, no solo en la ficha del cliente.*
+
+- [x] Extraer el formulario de cobro que vivía inline dentro de `CobroCredito.tsx` a un componente propio, `FormularioCobroPago.tsx`.
+- [x] Refactorizar `CobroCredito.tsx` para abrir `FormularioCobroPago.tsx` dentro de `Modal.tsx` (componente genérico ya existente) en vez de desplegarlo inline, manteniendo el botón "Cobrar" en el mismo lugar.
+- [x] **Alcance ampliado (decisión del equipo, no solo "la ficha del cliente" como decía literal el punto del backlog):** aplicar la conversión a modal en los 3 lugares donde se usa `CobroCredito` — `ClienteScreen.tsx`, `VentasScreen.tsx` (detalle de venta) y `HistorialServiciosScreen.tsx` (detalle de orden de servicio) —, ya que es un único componente compartido y dejar uno inline y los otros en modal hubiera sido inconsistente.
+- [x] Simplificar los layouts que existían solo para darle ancho completo al formulario inline, ya innecesarios con el modal:
+  - `ClienteScreen.tsx`: la tabla de "Saldo pendiente" pasó de dos filas por deuda (con `colSpan`) a una sola fila, con una 5ª columna "Cobro".
+  - `HistorialServiciosScreen.tsx`: se dejó el botón de cobro como bloque propio debajo de la fila de datos de la orden, mismo criterio ya usado en `VentasScreen.tsx` (se había probado primero integrarlo en la misma franja flex que "Pago previsto"/"Saldo pendiente", pero se veía mal y se revirtió).
+- [x] **Defecto de usabilidad detectado y corregido al implementar este punto:** en `FormularioCobroPago.tsx`, presionar Enter en el último campo ("Próxima cuota") no confirmaba el formulario. Se encontró que el formulario había reimplementado a mano un patrón de navegación con Enter que ya existía como hook compartido, `useNavegacionConEnter.ts` (usado por `FormularioEdicionLote`, `FormularioEdicionProducto`, `FormularioProductoNuevo`, `FormularioCompra`, `OrdenServicioScreen`) — se refactorizó para usar el hook en vez de mantener una tercera copia del mismo patrón.
+- [x] **Mejora de alcance en el hook compartido, surgida al adoptarlo:** `useNavegacionConEnter.ts` tenía una limitación preexistente, no navegaba desde campos `<select>` (solo desde `<input>`). Se corrigió en el hook mismo — esto también mejora, como efecto colateral, a `OrdenServicioScreen.tsx`, que tiene dos `<select>` propios y nunca se había probado/reportado ese detalle ahí.
+
+**Archivos creados:** `app/src/renderer/src/components/FormularioCobroPago.tsx`.
+
+**Archivos modificados:** `app/src/renderer/src/components/CobroCredito.tsx`, `app/src/renderer/src/screens/ClienteScreen.tsx`, `app/src/renderer/src/screens/HistorialServiciosScreen.tsx`, `app/src/renderer/src/screens/useNavegacionConEnter.ts`.
 
 ## 8. Sistema general — ajustes transversales
 

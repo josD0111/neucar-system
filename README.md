@@ -5,17 +5,17 @@ control de stock por lotes de compra, clientes, proveedores, ventas,
 órdenes de servicio y crédito/pagos. Reemplaza el cuaderno en papel que
 se usaba hasta ahora.
 
-> **Estado actual (26/11/2026):** Sprint 3 cerrado — ver
-> [`context/03-gestion-proyecto/sprint-3-backlog.md`](context/03-gestion-proyecto/sprint-3-backlog.md).
-> Ventas tiene su flujo definitivo (búsqueda de producto, carga de ítems,
-> pago inicial obligatorio en crédito), Compras y Marcas quedaron en
-> secciones propias del sidebar, y Órdenes de Servicio/Vehículos siguen
-> conectados a la base real desde el Sprint 2. Sprint 4 está en
-> planificación — ver
-> [`docs/02-planificacion/planificacion-sprint04.md`](docs/02-planificacion/planificacion-sprint04.md) —
-> e incluye, entre otros puntos, rehacer el modelo de kilometraje/próximo
-> mantenimiento y pasar la selección de lote en Ventas a un reparto
-> automático editable entre lotes.
+> **Estado actual (03/12/2026):** Sprint 4 en curso (rama `dev/sprint04`) — ver
+> [`context/03-gestion-proyecto/sprint-4-backlog.md`](context/03-gestion-proyecto/sprint-4-backlog.md).
+> Ya cerrados: el reparto automático editable entre lotes en Ventas (punto 1,
+> reemplaza la selección manual del Sprint 3), la conversión a modales de
+> Productos/Compras/cobro de pagos (puntos 2, 3 y 7), ajustes de Historial de
+> compras (punto 4) y la mayor parte del rediseño de kilometraje/próximo
+> mantenimiento (punto 6, salvo la migración de datos de prueba). Quedan
+> pendientes: ajustes transversales (punto 8), restricciones de lectura del
+> rol Empleado (punto 9, arrastrado del Sprint 3), el cierre formal de la
+> separación Compras/Stock (punto 10) y la propuesta visual (punto 11,
+> bloqueada hasta validar con el dueño).
 
 ## Estructura del repositorio
 
