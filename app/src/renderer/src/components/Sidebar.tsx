@@ -31,14 +31,20 @@ interface SidebarProps {
 
 const items: { id: Pantalla; label: string; soloAdmin?: boolean }[] = [
   { id: 'stock', label: 'Control de stock' },
-  { id: 'categorias', label: 'Categorías' },
+  // Categorías de producto: las gestiona solo el Administrador (HU-01.1) —
+  // mismo criterio que Marcas. El Empleado igual las consulta desde Stock
+  // (filtro "por categoría"), pero eso no pasa por esta pantalla.
+  { id: 'categorias', label: 'Categorías', soloAdmin: true },
   // Marcas de producto: las gestiona solo el Administrador.
   { id: 'marcas', label: 'Marcas', soloAdmin: true },
-  { id: 'proveedores', label: 'Proveedores' },
+  // Proveedores: los gestiona solo el Administrador (HU-14/HU-15) — mismo
+  // criterio que Categorías y Marcas. El Empleado igual ve el nombre del
+  // proveedor de un lote desde Stock y desde Ventas, pero no por acá.
+  { id: 'proveedores', label: 'Proveedores', soloAdmin: true },
   { id: 'compra', label: 'Nueva compra', soloAdmin: true },
   { id: 'historialCompras', label: 'Historial de compras', soloAdmin: true },
   { id: 'venta', label: 'Nueva venta' },
-  { id: 'ventas', label: 'Historial de ventas' },
+  { id: 'ventas', label: 'Historial de ventas', soloAdmin: true },
   { id: 'servicio', label: 'Orden de servicio' },
   { id: 'historialServicios', label: 'Historial de servicios' },
   // Catálogo de tipos de servicio: lo gestiona solo el Administrador.

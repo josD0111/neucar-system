@@ -47,7 +47,9 @@ Representa a quien opera el sistema (dueño, esposa o empleado).
 
 *Nota: un cliente "casual" (sin registrar) puede realizar una Venta sin estar asociado a esta entidad, salvo que la operación sea a crédito (ver HU-10), donde el registro es obligatorio.*
 
-*Nota — baja lógica (`activo`, agregada durante la implementación del Sprint 1, sin HU propia): un Cliente nunca se borra físicamente, porque eso rompería el historial de Ventas y Órdenes de Servicio que lo referencian. En cambio, se marca como `activo = false` ("deshabilitado"): deja de aparecer en los listados normales, pero conserva su historial completo y puede volver a habilitarse. Deshabilitar/habilitar queda restringido al rol Administrador (ver `src/main/api/routes/clientes.ts`); el resto del CRUD de Cliente (HU-09) está disponible para ambos roles. Este campo no estaba contemplado en el análisis original (`historias-usuario.md`/`desiciones-alcance.md`) — conviene sumarle una historia de usuario explícita si todavía no la tiene, para dejar registrada la regla de negocio en vez de que solo viva en el código.*
+*Nota — baja lógica (`activo`, agregada durante la implementación del Sprint 1, sin HU propia): un Cliente nunca se borra físicamente, porque eso rompería el historial de Ventas y Órdenes de Servicio que lo referencian. En cambio, se marca como `activo = false` ("deshabilitado"): deja de aparecer en los listados normales, pero conserva su historial completo y puede volver a habilitarse. Deshabilitar/habilitar queda restringido al rol Administrador (ver `src/main/api/routes/clientes.ts`). Este campo no estaba contemplado en el análisis original (`historias-usuario.md`/`desiciones-alcance.md`) — conviene sumarle una historia de usuario explícita si todavía no la tiene, para dejar registrada la regla de negocio en vez de que solo viva en el código.*
+
+*Nota — permisos de escritura (corregida 06/12/2026, ver `desiciones-alcance.md`, sección 7.14): el resto del CRUD de Cliente (crear, editar) también queda reservado a Administrador, igual que deshabilitar/habilitar — **no** disponible para ambos roles como decía esta misma nota hasta esta corrección. HU-09 ("Como Administrador o Empleado, quiero registrar los datos de un cliente...") es anterior a HU-36 (20/11/2026), que acota al Empleado a solo lectura de la ficha de clientes; esa redacción de HU-09 quedó desactualizada por HU-36 y convendría ajustarla en `historias-usuario.md` para que no siga sugiriendo que el Empleado puede registrar clientes. El Empleado conserva acceso de solo lectura (listar, ver, saldo, saldo en PDF, créditos vencidos) — eso no cambió.*
 
 ## 3. Proveedor
 
@@ -59,6 +61,8 @@ Representa a quien opera el sistema (dueño, esposa o empleado).
 
 **Relaciones:**
 - Un Proveedor **provee** muchos Productos, y un Producto puede tener muchos Proveedores → relación **muchos-a-muchos**, resuelta mediante la entidad **Compra**.
+
+*Nota — permisos (corregida 06/12/2026, ver `desiciones-alcance.md`, sección 7.15): gestionar Proveedores (crear, editar) es tarea exclusiva del Administrador, como piden HU-14/HU-15. El Empleado no tiene acceso a la pantalla de gestión, pero sí consulta el nombre del proveedor de un lote desde Stock y desde Ventas — esa lectura (`GET /api/proveedores`) sigue habilitada para ambos roles.*
 
 ## 4. Categoría
 
@@ -73,6 +77,8 @@ Se modela como entidad propia (y no como texto libre dentro de Producto) pensand
 
 **Relaciones:**
 - Una Categoría **clasifica** muchos Productos.
+
+*Nota — permisos (corregida 06/12/2026, ver `desiciones-alcance.md`, sección 7.15): gestionar categorías (crear, editar, eliminar) es tarea exclusiva del Administrador, tal como dice HU-01.1 arriba — el Empleado no tiene acceso a la pantalla de gestión. El Empleado sí consulta el listado de categorías para el filtro "por categoría" en Stock (HU-02) — esa lectura (`GET /api/categorias`) sigue habilitada para ambos roles.*
 
 ## 4.1 Marca
 
@@ -106,6 +112,8 @@ Se modela como entidad propia (y no como texto libre dentro de Producto) pensand
 - Un Producto es **comprado** a través de muchas Compras (lotes), a distintos Proveedores.
 - Un Producto es **vendido** a través de muchos ítems de Venta.
 
+*Nota (06/12/2026 — corrección de seguridad, ver `desiciones-alcance.md`, sección 7.13): editar un Producto es una acción exclusiva de Usuario con rol Administrador, igual que la regla ya documentada para Compra en la sección 6. Antes de esta fecha, esa restricción no existía ni en el servidor ni en la interfaz — defecto corregido, no era la regla de negocio prevista. El alta de un Producto nuevo ya estaba protegida (ocurre junto a su primer lote, vía `POST /api/compras` — ver sección 6); lo que faltaba corregir era la edición.*
+
 ## 6. Compra
 
 Registra la adquisición de uno o más unidades de un Producto a un Proveedor, en una fecha determinada. Funciona como un **lote de stock**: cada Compra mantiene su propia cantidad disponible, de forma que sea posible saber, al momento de una venta, de qué lote específico proviene la unidad vendida, y por lo tanto qué garantía de proveedor le corresponde (ver corrección detallada en la sección 14).
@@ -126,6 +134,8 @@ Registra la adquisición de uno o más unidades de un Producto a un Proveedor, e
 - Una Compra **pertenece** a un Producto.
 - Una Compra **pertenece** a un Proveedor.
 - Una Compra (como lote de origen) es referenciada por muchos **Ítems de Venta**.
+
+*Nota (06/12/2026 — corrección de seguridad, ver `desiciones-alcance.md`, sección 7.12): registrar, editar o eliminar un lote de Compra es una acción exclusiva de Usuario con rol Administrador, igual que la regla ya documentada para Venta en la sección 1. Antes de esta fecha, esa restricción solo existía para la lectura del historial (`GET /api/compras`); la escritura no la exigía en el servidor ni en la interfaz — defecto corregido, no era la regla de negocio prevista.*
 
 ## 7. Venta
 

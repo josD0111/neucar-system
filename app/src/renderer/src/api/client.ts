@@ -83,19 +83,40 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body.data
 }
 
+// Header Authorization si viene token, objeto vacío si no — se spreadea en
+// los headers de `request()` sin pisar el Content-Type que ya pone esa función.
+function headerToken(token?: string | null): Record<string, string> {
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
 export const api = {
-  get: <T>(path: string): Promise<T> => request<T>(path),
-  post: <T>(path: string, data?: unknown): Promise<T> =>
+  // `token` opcional (segundo argumento): se agregó al corregir
+  // categorias.ts/proveedores.ts (ver desiciones-alcance.md, sección 7.15),
+  // que pasaron a exigir sesión también en el GET — a diferencia de
+  // productos/compras, donde el listado seguía sin exigirla. Los recursos
+  // que todavía no exigen sesión en su GET lo omiten y siguen funcionando
+  // igual que antes.
+  get: <T>(path: string, token?: string | null): Promise<T> =>
+    request<T>(path, { headers: headerToken(token) }),
+  // `token` es opcional (tercer argumento): los recursos que todavía no
+  // exigen sesión lo omiten y siguen funcionando igual que antes. Se agregó
+  // para compras (Sprint 4, punto 9 — ver routes/compras.ts), que pasó a
+  // exigir sesión y rol Administrador en escritura; mismo criterio que ya
+  // se usó en productosApi.obtener con el cliente apiFetch.
+  post: <T>(path: string, data?: unknown, token?: string | null): Promise<T> =>
     request<T>(path, {
       method: 'POST',
-      body: data !== undefined ? JSON.stringify(data) : undefined
+      body: data !== undefined ? JSON.stringify(data) : undefined,
+      headers: headerToken(token)
     }),
-  patch: <T>(path: string, data?: unknown): Promise<T> =>
+  patch: <T>(path: string, data?: unknown, token?: string | null): Promise<T> =>
     request<T>(path, {
       method: 'PATCH',
+      headers: headerToken(token),
       body: data !== undefined ? JSON.stringify(data) : undefined
     }),
-  delete: <T>(path: string): Promise<T> => request<T>(path, { method: 'DELETE' })
+  delete: <T>(path: string, token?: string | null): Promise<T> =>
+    request<T>(path, { method: 'DELETE', headers: headerToken(token) })
 }
 
 // Filtros que acepta el PDF del listado de stock: son los mismos que tiene

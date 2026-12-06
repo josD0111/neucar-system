@@ -5,11 +5,17 @@
 // tareas-ventas-creditopagos-deudatecnica.md. Montadas bajo /api/pagos (ver
 // server.ts).
 //
-// Permisos: a diferencia del registro de una Venta (HU-17.1, solo
-// Administrador), el dueño no pidió restringir quién cobra una cuota —
-// alcanza con sesión iniciada (Administrador o Empleado). Si eso cambia,
-// alcanza con agregar requireRole acá. Mismo criterio para las dos rutas
-// (venta y orden de servicio): es el mismo tipo de operación.
+// Permisos (corregido 06/12/2026, ver desiciones-alcance.md, sección 7.14):
+// el comentario original de este archivo afirmaba que "el dueño no pidió
+// restringir quién cobra una cuota", citando una decisión registrada en
+// tareas-ventas-creditopagos-deudatecnica.md — documento que no existe en
+// el proyecto, no se pudo verificar esa decisión. HU-36 (20/11/2026, pedido
+// explícito del dueño, posterior a este router) acota al Empleado a solo
+// lectura de la ficha de clientes, que incluye el saldo — cobrar una cuota
+// es exactamente el tipo de "modificar datos" que HU-36 excluye. Los GET
+// (listar pagos) siguen abiertos a ambos roles, es lectura; los POST
+// (registrar un pago) exigen Administrador. Mismo criterio para las dos
+// rutas (venta y orden de servicio): es el mismo tipo de operación.
 //
 // Cambio de alcance (22/11/2026 — ver entidades-dominio.md, sección 12): la
 // ruta de pagos sobre un Ítem de Venta puntual (`/item/:itemVentaId`) pasa a
@@ -23,7 +29,7 @@
 
 import { Router, type Response } from 'express'
 import type { Db } from '../server'
-import { requireAuth } from '../middleware/auth'
+import { requireAuth, requireRole } from '../middleware/auth'
 import { sendBadRequest, sendError, sendOk } from '../response'
 import {
   listarPagosVenta,
@@ -58,7 +64,7 @@ export function pagosRouter(db: Db): Router {
     }
   })
 
-  router.post('/venta/:ventaId', async (req, res, next) => {
+  router.post('/venta/:ventaId', requireRole('Administrador'), async (req, res, next) => {
     try {
       const id = leerId(req.params.ventaId)
       if (id === null) return sendBadRequest(res, 'Id de venta no válido')
@@ -78,7 +84,7 @@ export function pagosRouter(db: Db): Router {
     }
   })
 
-  router.post('/orden/:ordenServicioId', async (req, res, next) => {
+  router.post('/orden/:ordenServicioId', requireRole('Administrador'), async (req, res, next) => {
     try {
       const id = leerId(req.params.ordenServicioId)
       if (id === null) return sendBadRequest(res, 'Id de orden de servicio no válido')

@@ -37,7 +37,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react'
 import { productosApi } from '../api/productos'
 import { proveedoresApi } from '../api/proveedores'
-import type { Compra, Producto, Proveedor } from '../api/types'
+import type { LoteDeProducto, Producto, Proveedor } from '../api/types'
+import { useAuth } from '../data/AuthContext'
 import { gs, posicionTrasNDigitos } from './formatoMoneda'
 import {
   aplicarCambioDeLote,
@@ -120,7 +121,8 @@ export function FormularioItemEdicion({
   nombreMarca,
   cantidadesReservadas
 }: FormularioItemEdicionProps): React.JSX.Element {
-  const [lotesDisponibles, setLotesDisponibles] = useState<Compra[]>([])
+  const { token } = useAuth()
+  const [lotesDisponibles, setLotesDisponibles] = useState<LoteDeProducto[]>([])
   const [cargandoLotes, setCargandoLotes] = useState(false)
 
   // Proveedores, para mostrar su nombre en cada fila de lote (en vez de
@@ -130,13 +132,15 @@ export function FormularioItemEdicion({
   const [proveedores, setProveedores] = useState<Proveedor[]>([])
   useEffect(() => {
     let cancelado = false
-    proveedoresApi.listar().then((lista) => {
+    // GET /api/proveedores exige sesión desde la corrección de la sección
+    // 7.15 (desiciones-alcance.md) — se le pasa el token también acá.
+    proveedoresApi.listar(token).then((lista) => {
       if (!cancelado) setProveedores(lista)
     })
     return () => {
       cancelado = true
     }
-  }, [])
+  }, [token])
   const nombreProveedor = useMemo(() => {
     const mapa = new Map(proveedores.map((p) => [p.id, p.nombre]))
     return (proveedorId: number): string => mapa.get(proveedorId) ?? `Proveedor #${proveedorId}`
@@ -221,9 +225,10 @@ export function FormularioItemEdicion({
     let cancelado = false
     setCargandoLotes(true)
     productosApi
-      .obtener(itemEnEdicion.producto.id)
-      .then((p) => {
-        if (cancelado) return
+      .obtener(token, itemEnEdicion.producto.id)
+      .then((r) => {
+        if (cancelado || !r.ok) return
+        const p = r.data
         // Orden por antigüedad (fecha de compra ascendente): el algoritmo
         // FIFO también ordena internamente, pero se mantiene acá además
         // para que las filas se muestren siempre en el mismo orden.

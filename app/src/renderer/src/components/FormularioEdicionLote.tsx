@@ -8,7 +8,8 @@ import { useState } from 'react'
 import { proveedoresApi } from '../api/proveedores'
 import { comprasApi } from '../api/compras'
 import { ApiClientError } from '../api/client'
-import type { Compra, Proveedor } from '../api/types'
+import { useAuth } from '../data/AuthContext'
+import type { LoteDeProducto, Proveedor } from '../api/types'
 import { InputMonto } from './InputMonto'
 import { useNavegacionConEnter } from '../screens/useNavegacionConEnter'
 import {
@@ -27,19 +28,23 @@ export function FormularioEdicionLote({
   onCerrar,
   onGuardado
 }: {
-  lote: Compra
+  lote: LoteDeProducto
   proveedores: Proveedor[]
   onProveedorCreado: () => void
   onCerrar: () => void
   onGuardado: () => void
 }): React.JSX.Element {
+  const { token } = useAuth()
   const [proveedorId, setProveedorId] = useState<number | ''>(lote.proveedorId)
   const [fecha, setFecha] = useState(lote.fecha)
   const [cantidad, setCantidad] = useState(lote.cantidad)
   // La API manda el precio como string ("150000.00"); se redondea porque en
-  // guaraníes no hay decimales.
+  // guaraníes no hay decimales. precioCompra puede no venir (HU-36, Sprint 4,
+  // punto 9: el Empleado no lo recibe) — no debería llegar a abrir este
+  // formulario en la práctica, pero si pasara, el campo queda vacío en vez
+  // de mostrar NaN.
   const [precioCompra, setPrecioCompra] = useState<number | ''>(
-    Math.round(Number(lote.precioCompra))
+    lote.precioCompra === undefined ? '' : Math.round(Number(lote.precioCompra))
   )
   const [garantia, setGarantia] = useState<number | ''>(lote.garantiaProveedor ?? '')
   const [factura, setFactura] = useState(lote.factura ?? '')
@@ -62,7 +67,7 @@ export function FormularioEdicionLote({
     setGuardando(true)
     setError(null)
     try {
-      await comprasApi.editar(lote.id, {
+      await comprasApi.editar(token, lote.id, {
         proveedorId,
         fecha,
         cantidad,
@@ -100,7 +105,7 @@ export function FormularioEdicionLote({
           items={proveedores}
           valor={proveedorId}
           onCambiar={setProveedorId}
-          onCrear={(nombre) => proveedoresApi.crear(nombre)}
+          onCrear={(nombre) => proveedoresApi.crear(nombre, undefined, token)}
           onCreado={onProveedorCreado}
           etiquetaCampo="Proveedor"
           etiquetaBotonNuevo="+ Nuevo proveedor"

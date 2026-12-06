@@ -66,7 +66,11 @@ function Panel({ children, title }: { children: React.ReactNode; title?: string 
 
 export function ClienteScreen(): React.JSX.Element {
   const { usuario, token } = useAuth()
-  const esAdmin = usuario?.rol === 'Administrador' // solo el Administrador deshabilita
+  // Defensa en el cliente (el servidor ya exige rol Administrador en POST/PUT
+  // /api/clientes y POST /api/pagos, Sprint 4 punto 9 — ver
+  // desiciones-alcance.md, sección 7.14): el Empleado solo tiene lectura de
+  // la ficha de clientes (HU-36), no puede crear, editar ni deshabilitar.
+  const esAdmin = usuario?.rol === 'Administrador'
 
   // --- Estado de la lista ---
   const [clientes, setClientes] = useState<Cliente[]>([])
@@ -329,20 +333,22 @@ export function ClienteScreen(): React.JSX.Element {
             <input type="checkbox" checked={verInactivos} onChange={(e) => setVerInactivos(e.target.checked)} />
             Mostrar deshabilitados
           </label>
-          <button
-            onClick={abrirNuevo}
-            style={{
-              marginLeft: 'auto',
-              padding: 'var(--space-2) var(--space-3)',
-              border: 'none',
-              borderRadius: 'var(--radius)',
-              background: 'var(--color-accent)',
-              color: '#fff',
-              fontWeight: 600
-            }}
-          >
-            Nuevo cliente
-          </button>
+          {esAdmin && (
+            <button
+              onClick={abrirNuevo}
+              style={{
+                marginLeft: 'auto',
+                padding: 'var(--space-2) var(--space-3)',
+                border: 'none',
+                borderRadius: 'var(--radius)',
+                background: 'var(--color-accent)',
+                color: '#fff',
+                fontWeight: 600
+              }}
+            >
+              Nuevo cliente
+            </button>
+          )}
         </div>
 
         {errorLista && (
@@ -383,15 +389,17 @@ export function ClienteScreen(): React.JSX.Element {
                   <td className="font-data" style={{ padding: 8 }}>{c.ruc ?? '—'}</td>
                   <td style={{ padding: 8 }}>{c.activo ? 'Activo' : 'Deshabilitado'}</td>
                   <td style={{ padding: 8, whiteSpace: 'nowrap' }}>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation() // evita que el clic también seleccione la fila
-                        abrirEditar(c)
-                      }}
-                      style={{ padding: '4px 10px', fontSize: 12, border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', background: 'var(--color-bg)', marginRight: 4 }}
-                    >
-                      Editar
-                    </button>
+                    {esAdmin && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation() // evita que el clic también seleccione la fila
+                          abrirEditar(c)
+                        }}
+                        style={{ padding: '4px 10px', fontSize: 12, border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', background: 'var(--color-bg)', marginRight: 4 }}
+                      >
+                        Editar
+                      </button>
+                    )}
                     {esAdmin && (
                       <button
                         onClick={(e) => {
@@ -411,8 +419,11 @@ export function ClienteScreen(): React.JSX.Element {
         )}
       </Panel>
 
-      {/* Formulario de alta / edición (solo visible cuando se abre) */}
-      {editando !== null && (
+      {/* Formulario de alta / edición (solo visible cuando se abre).
+          `esAdmin` es una segunda barrera: sin los botones de arriba el
+          Empleado no debería llegar a `editando !== null`, pero el servidor
+          igual rechazaría el guardado — ver nota de `esAdmin` más arriba. */}
+      {editando !== null && esAdmin && (
         <Panel title={editando === 'nuevo' ? 'Nuevo cliente' : 'Editar cliente'}>
           <form onSubmit={guardar} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', maxWidth: 420 }}>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>

@@ -19,7 +19,7 @@ import { comprasApi } from '../api/compras'
 import { useAuth } from '../data/AuthContext'
 import { urlPdfListadoStock, ApiClientError } from '../api/client'
 import { useStockAlert } from '../data/StockAlertContext'
-import type { Compra, Proveedor, Producto } from '../api/types'
+import type { LoteDeProducto, Proveedor, Producto } from '../api/types'
 import { Modal } from '../components/Modal'
 import { FormularioEdicionLote } from '../components/FormularioEdicionLote'
 import { FormularioEdicionProducto } from '../components/FormularioEdicionProducto'
@@ -47,11 +47,17 @@ function DetalleLotes({
   onProveedorCreado: () => void
   onCambioStock: () => void
 }) {
-  const [lotes, setLotes] = useState<Compra[] | null>(null)
+  const { token, usuario } = useAuth()
+  // Defensa adicional en el cliente (el servidor ya exige rol Administrador
+  // en POST/PATCH/DELETE /api/compras, ver routes/compras.ts): el Empleado
+  // no debería ni ver los botones de Editar/Eliminar lote, mismo criterio ya
+  // aplicado a precioCompra más abajo (HU-36, Sprint 4, punto 9).
+  const esAdmin = usuario?.rol === 'Administrador'
+  const [lotes, setLotes] = useState<LoteDeProducto[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [recarga, setRecarga] = useState(0)
   // Lote que se está editando en el modal (null = modal cerrado).
-  const [loteEditando, setLoteEditando] = useState<Compra | null>(null)
+  const [loteEditando, setLoteEditando] = useState<LoteDeProducto | null>(null)
   // Confirmación de borrado (ej. lote cargado con el producto equivocado).
   // `errorAccion` es independiente de `error` porque ese gatea el render de
   // toda la tabla; un error al eliminar un lote puntual no debe taparla.
@@ -63,7 +69,7 @@ function DetalleLotes({
     setEliminando(true)
     setErrorAccion(null)
     try {
-      await comprasApi.eliminar(id)
+      await comprasApi.eliminar(token, id)
       setConfirmandoBajaId(null)
       setRecarga((n) => n + 1)
       onCambioStock()
@@ -76,18 +82,15 @@ function DetalleLotes({
 
   useEffect(() => {
     let cancelado = false
-    productosApi
-      .obtener(productoId)
-      .then((p) => !cancelado && setLotes(p.lotes))
-      .catch(
-        (err) =>
-          !cancelado &&
-          setError(err instanceof ApiClientError ? err.message : 'No se pudo cargar el detalle.')
-      )
+    productosApi.obtener(token, productoId).then((r) => {
+      if (cancelado) return
+      if (r.ok) setLotes(r.data.lotes)
+      else setError(r.error.message)
+    })
     return () => {
       cancelado = true
     }
-  }, [productoId, recarga])
+  }, [productoId, recarga, token])
 
   const nombreProveedor = (id: number) => proveedores.find((p) => p.id === id)?.nombre ?? `#${id}`
 
@@ -129,14 +132,20 @@ function DetalleLotes({
                   {lote.cantidadDisponible}
                 </td>
                 <td className="font-data" style={{ padding: 4 }}>
-                  {Number(lote.precioCompra).toLocaleString('es-PY')}
+                  {/* precioCompra solo llega si quien pregunta es Administrador
+                      (HU-36, Sprint 4, punto 9) — ver routes/productos.ts. */}
+                  {lote.precioCompra === undefined
+                    ? '—'
+                    : Number(lote.precioCompra).toLocaleString('es-PY')}
                 </td>
                 <td style={{ padding: 4 }}>
                   {lote.garantiaProveedor ? `${lote.garantiaProveedor} meses` : '—'}
                 </td>
                 <td style={{ padding: 4 }}>{lote.factura ?? '—'}</td>
                 <td style={{ padding: 4, textAlign: 'right' }}>
-                  {confirmandoBajaId === lote.id ? (
+                  {!esAdmin ? (
+                    <span style={{ color: 'var(--color-text-muted)' }}>—</span>
+                  ) : confirmandoBajaId === lote.id ? (
                     <div
                       style={{
                         display: 'flex',
@@ -201,8 +210,10 @@ function DetalleLotes({
         </tbody>
       </table>
 
-      {/* Se monta solo al abrir, así el formulario toma el foco inicial. */}
-      {loteEditando && (
+      {/* Se monta solo al abrir, así el formulario toma el foco inicial.
+          `esAdmin` es una segunda barrera: sin botón visible no debería
+          llegar a setearse loteEditando, pero no cuesta nada reforzarlo. */}
+      {esAdmin && loteEditando && (
         <Modal titulo="Editar lote de compra" ancho={760} onCerrar={() => setLoteEditando(null)}>
           <FormularioEdicionLote
             lote={loteEditando}
@@ -289,10 +300,19 @@ export function StockScreen() {
   const [productoEditando, setProductoEditando] = useState<Producto | null>(null)
   const [altaAbierta, setAltaAbierta] = useState(false)
 
-  const categorias = useCategorias()
-  const proveedores = useProveedores()
   const [marcaFiltro, setMarcaFiltro] = useState<number | ''>('')
-  const { token } = useAuth()
+  const { token, usuario } = useAuth()
+  // Defensa en el cliente (el servidor ya exige rol Administrador en PATCH
+  // /api/productos/:id, Sprint 4 punto 9): el Empleado no debería ni ver
+  // "+ Nuevo producto" ni "Editar" (producto), mismo criterio ya aplicado a
+  // los botones de lote en DetalleLotes más arriba.
+  const esAdmin = usuario?.rol === 'Administrador'
+  // categorias/proveedores ahora exigen sesión también en el GET (ver
+  // desiciones-alcance.md, sección 7.15) — se les pasa el token para ambos
+  // roles, es lectura habilitada para Empleado (filtro de categoría acá,
+  // nombre de proveedor en DetalleLotes).
+  const categorias = useCategorias(token)
+  const proveedores = useProveedores(token)
   const marcas = useMarcas(token)
   const { refrescar: refrescarStockBajo } = useStockAlert()
   // "Solo stock bajo" es un filtro más del mismo listado paginado (ver
@@ -396,9 +416,11 @@ export function StockScreen() {
             {/* El texto avisa que el PDF respeta los filtros activos. */}
             {hayFiltrosActivos ? 'Descargar listado filtrado (PDF)' : 'Descargar listado (PDF)'}
           </a>
-          <button onClick={() => setAltaAbierta(true)} style={estiloBotonPrincipal}>
-            + Nuevo producto
-          </button>
+          {esAdmin && (
+            <button onClick={() => setAltaAbierta(true)} style={estiloBotonPrincipal}>
+              + Nuevo producto
+            </button>
+          )}
         </div>
       </div>
 
@@ -598,12 +620,16 @@ export function StockScreen() {
                         )}
                       </td>
                       <td style={{ padding: 8, textAlign: 'right' }}>
-                        <button
-                          onClick={() => setProductoEditando(p)}
-                          style={{ ...estiloBotonSecundario, padding: '4px 10px', fontSize: 12 }}
-                        >
-                          Editar
-                        </button>
+                        {esAdmin ? (
+                          <button
+                            onClick={() => setProductoEditando(p)}
+                            style={{ ...estiloBotonSecundario, padding: '4px 10px', fontSize: 12 }}
+                          >
+                            Editar
+                          </button>
+                        ) : (
+                          <span style={{ color: 'var(--color-text-muted)' }}>—</span>
+                        )}
                       </td>
                     </tr>
 
@@ -696,7 +722,7 @@ export function StockScreen() {
 
       {/* Modales: se montan solo al abrirse, así cada formulario toma el foco
           inicial en su primer campo (ver useNavegacionConEnter). */}
-      {altaAbierta && (
+      {altaAbierta && esAdmin && (
         <Modal
           titulo="Nuevo producto (con su primer lote de compra)"
           ancho={900}
@@ -714,7 +740,7 @@ export function StockScreen() {
         </Modal>
       )}
 
-      {productoEditando && (
+      {productoEditando && esAdmin && (
         <Modal
           titulo={`Editar producto — ${productoEditando.nombre}`}
           ancho={760}

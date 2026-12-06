@@ -4,11 +4,22 @@
 // categorías; no existe una lista fija. Se usan para filtrar productos.
 // Los nombres no se pueden repetir, sin distinguir mayúsculas (regla del
 // dueño, ver services/nombres.ts).
+//
+// Permisos (corregido 06/12/2026, ver desiciones-alcance.md, sección 7.15):
+// este router no exigía sesión en ninguna ruta, ni siquiera en las de
+// escritura. Mismo criterio ya aplicado en marcas.ts, que gestiona el mismo
+// tipo de catálogo libre: todas las rutas exigen sesión; listar queda
+// abierto a ambos roles (StockScreen.tsx lo usa para el filtro "por
+// categoría" del listado de productos, HU-02, disponible para Empleado);
+// crear, editar y eliminar quedan reservados a Administrador, como pide
+// HU-01.1 ("Como Administrador, quiero crear, editar y eliminar las
+// categorías...").
 
 import { Router } from "express";
 import { eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import type { Db } from "../server";
+import { requireAuth, requireRole } from "../middleware/auth";
 import { sendOk, sendBadRequest, sendNotFound } from "../response";
 import { hayNombreRepetido, limpiarNombre } from "../../services/nombres";
 
@@ -38,12 +49,14 @@ function leerNombre(valor: unknown): string | null {
 export function categoriasRouter(db: Db): Router {
   const router = Router();
 
+  router.use(requireAuth);
+
   router.get("/", async (_req, res) => {
     const rows = await db.select().from(schema.categorias);
     sendOk(res, rows);
   });
 
-  router.post("/", async (req, res) => {
+  router.post("/", requireRole("Administrador"), async (req, res) => {
     const nombre = leerNombre((req.body ?? {}).nombre);
     if (nombre === null) {
       sendBadRequest(
@@ -61,7 +74,7 @@ export function categoriasRouter(db: Db): Router {
     sendOk(res, row, 201);
   });
 
-  router.patch("/:id", async (req, res) => {
+  router.patch("/:id", requireRole("Administrador"), async (req, res) => {
     const id = Number(req.params.id);
     const nombre = leerNombre((req.body ?? {}).nombre);
     if (nombre === null) {
@@ -88,7 +101,7 @@ export function categoriasRouter(db: Db): Router {
     sendOk(res, row);
   });
 
-  router.delete("/:id", async (req, res) => {
+  router.delete("/:id", requireRole("Administrador"), async (req, res) => {
     const id = Number(req.params.id);
     try {
       const [row] = await db

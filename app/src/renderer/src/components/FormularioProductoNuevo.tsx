@@ -15,6 +15,7 @@ import { categoriasApi } from '../api/categorias'
 import { proveedoresApi } from '../api/proveedores'
 import { comprasApi } from '../api/compras'
 import { ApiClientError } from '../api/client'
+import { useAuth } from '../data/AuthContext'
 import type { Proveedor } from '../api/types'
 import { useNavegacionConEnter } from '../screens/useNavegacionConEnter'
 import { InputMonto } from './InputMonto'
@@ -45,6 +46,7 @@ export function FormularioProductoNuevo({
   onGuardado: () => void
   enModal?: boolean
 }): React.JSX.Element {
+  const { token } = useAuth()
   const [nombre, setNombre] = useState('')
   const [categoriaId, setCategoriaId] = useState<number | ''>('')
   const [marcaId, setMarcaId] = useState<number | ''>('')
@@ -84,7 +86,7 @@ export function FormularioProductoNuevo({
     setGuardando(true)
     setError(null)
     try {
-      await comprasApi.registrar({
+      await comprasApi.registrar(token, {
         productoNuevo: {
           nombre: nombre.trim(),
           categoriaId,
@@ -145,7 +147,7 @@ export function FormularioProductoNuevo({
           items={categorias}
           valor={categoriaId}
           onCambiar={setCategoriaId}
-          onCrear={(nombre) => categoriasApi.crear(nombre)}
+          onCrear={(nombre) => categoriasApi.crear(nombre, token)}
           onCreado={onCategoriaCreada}
           etiquetaCampo="Categoría"
           etiquetaBotonNuevo="+ Nueva categoría"
@@ -174,7 +176,7 @@ export function FormularioProductoNuevo({
             items={proveedores}
             valor={proveedorId}
             onCambiar={setProveedorId}
-            onCrear={(nombre) => proveedoresApi.crear(nombre)}
+            onCrear={(nombre) => proveedoresApi.crear(nombre, undefined, token)}
             onCreado={onProveedorCreado}
             etiquetaCampo="Proveedor"
             etiquetaBotonNuevo="+ Nuevo proveedor"

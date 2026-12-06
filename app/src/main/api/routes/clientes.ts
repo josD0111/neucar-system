@@ -2,9 +2,16 @@
 //
 // Rutas de clientes, montadas bajo /api/clientes (ver server.ts).
 // Todas exigen sesión iniciada. Permisos por rol:
-//   - Listar, ver, crear y editar: Administrador y Empleado (HU-09).
-//   - Deshabilitar / habilitar:    solo Administrador.
-//   - Saldo / créditos vencidos:   Administrador y Empleado (igual que ver).
+//   - Listar, ver, saldo, créditos vencidos: Administrador y Empleado (lectura).
+//   - Crear, editar, deshabilitar / habilitar: solo Administrador.
+//
+// Corrección de seguridad (06/12/2026, ver desiciones-alcance.md, sección
+// 7.14): HU-09 ("Como Administrador o Empleado, quiero registrar los datos
+// de un cliente...") es anterior a HU-36 (20/11/2026, pedido explícito del
+// dueño), que acota al Empleado a solo lectura de la ficha de clientes — el
+// propio criterio de aceptación de HU-36 dice "no puede... cargar ni
+// modificar ningún dato". Crear y editar cliente quedan reservados a
+// Administrador, igual que ya estaba Deshabilitar/Habilitar.
 //
 //   GET   /api/clientes?q=texto&inactivos=true   → lista (con búsqueda opcional)
 //   GET   /api/clientes/creditos-vencidos        → listado global de créditos vencidos (HU-10.2)
@@ -214,8 +221,9 @@ export function clientesRouter(db: Db): Router {
     }
   });
 
-  // Alta de cliente. Responde 201 (creado).
-  router.post("/", async (req, res, next) => {
+  // Alta de cliente. Responde 201 (creado). Solo Administrador (ver nota de
+  // seguridad al principio del archivo).
+  router.post("/", requireRole("Administrador"), async (req, res, next) => {
     try {
       responder(res, await crearCliente(db, req.body), 201);
     } catch (err) {
@@ -223,8 +231,9 @@ export function clientesRouter(db: Db): Router {
     }
   });
 
-  // Edición de los datos de un cliente.
-  router.put("/:id", async (req, res, next) => {
+  // Edición de los datos de un cliente. Solo Administrador (ver nota de
+  // seguridad al principio del archivo).
+  router.put("/:id", requireRole("Administrador"), async (req, res, next) => {
     try {
       const id = leerId(req.params.id);
       if (id === null) return sendBadRequest(res, "Id de cliente no válido");

@@ -11,6 +11,7 @@ import { useState } from 'react'
 import { useCategorias } from '../api/hooks'
 import { categoriasApi } from '../api/categorias'
 import { ApiClientError } from '../api/client'
+import { useAuth } from '../data/AuthContext'
 import type { Categoria } from '../api/types'
 
 function Panel({
@@ -78,7 +79,13 @@ function MensajeError({ mensaje }: { mensaje: string | null }): React.JSX.Elemen
   )
 }
 
-function FormularioAlta({ onCreada }: { onCreada: () => void }): React.JSX.Element {
+function FormularioAlta({
+  token,
+  onCreada
+}: {
+  token: string | null
+  onCreada: () => void
+}): React.JSX.Element {
   const [nombre, setNombre] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -91,7 +98,7 @@ function FormularioAlta({ onCreada }: { onCreada: () => void }): React.JSX.Eleme
     setGuardando(true)
     setError(null)
     try {
-      await categoriasApi.crear(nombre.trim())
+      await categoriasApi.crear(nombre.trim(), token)
       setNombre('')
       onCreada()
     } catch (err) {
@@ -126,9 +133,11 @@ function FormularioAlta({ onCreada }: { onCreada: () => void }): React.JSX.Eleme
 
 function FilaCategoria({
   categoria,
+  token,
   onCambio
 }: {
   categoria: Categoria
+  token: string | null
   onCambio: () => void
 }): React.JSX.Element {
   const [editando, setEditando] = useState(false)
@@ -145,7 +154,7 @@ function FilaCategoria({
     setGuardando(true)
     setError(null)
     try {
-      await categoriasApi.editar(categoria.id, nombre.trim())
+      await categoriasApi.editar(categoria.id, nombre.trim(), token)
       setEditando(false)
       onCambio()
     } catch (err) {
@@ -159,7 +168,7 @@ function FilaCategoria({
     setGuardando(true)
     setError(null)
     try {
-      await categoriasApi.eliminar(categoria.id)
+      await categoriasApi.eliminar(categoria.id, token)
       onCambio()
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'No se pudo eliminar.')
@@ -245,7 +254,25 @@ function FilaCategoria({
 }
 
 export function CategoriaScreen(): React.JSX.Element {
-  const categorias = useCategorias()
+  const { token, usuario } = useAuth()
+  const esAdmin = usuario?.rol === 'Administrador'
+  // Segunda barrera (además de que el ítem de menú ya está oculto para
+  // Empleado en Sidebar.tsx, y de que el servidor ya exige rol Administrador
+  // en escritura — ver desiciones-alcance.md, sección 7.15): sin permiso no
+  // se pide nada, el servidor igual lo rechazaría en caso de llegar acá por
+  // otra vía (por ejemplo, un enlace directo).
+  const categorias = useCategorias(esAdmin ? token : null)
+
+  if (!esAdmin) {
+    return (
+      <div>
+        <h2 style={{ marginTop: 0 }}>Categorías</h2>
+        <p style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>
+          Solo el Administrador puede gestionar las categorías.
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div>
@@ -255,7 +282,7 @@ export function CategoriaScreen(): React.JSX.Element {
         define según el catálogo del taller.
       </p>
 
-      <FormularioAlta onCreada={categorias.refrescar} />
+      <FormularioAlta token={token} onCreada={categorias.refrescar} />
 
       <Panel>
         {categorias.cargando ? (
@@ -276,7 +303,12 @@ export function CategoriaScreen(): React.JSX.Element {
             </thead>
             <tbody>
               {categorias.datos.map((c) => (
-                <FilaCategoria key={c.id} categoria={c} onCambio={categorias.refrescar} />
+                <FilaCategoria
+                  key={c.id}
+                  categoria={c}
+                  token={token}
+                  onCambio={categorias.refrescar}
+                />
               ))}
             </tbody>
           </table>

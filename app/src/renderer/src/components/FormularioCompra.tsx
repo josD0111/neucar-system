@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { proveedoresApi } from '../api/proveedores'
 import { comprasApi } from '../api/compras'
 import { ApiClientError } from '../api/client'
+import { useAuth } from '../data/AuthContext'
 import type { Proveedor } from '../api/types'
 import { useNavegacionConEnter } from '../screens/useNavegacionConEnter'
 import { InputMonto } from './InputMonto'
@@ -34,6 +35,7 @@ export function FormularioCompra({
   onCerrar: () => void
   onGuardado: () => void
 }): React.JSX.Element {
+  const { token } = useAuth()
   const [proveedorId, setProveedorId] = useState<number | ''>('')
   const [fecha, setFecha] = useState(new Date().toISOString().slice(0, 10))
   const [cantidad, setCantidad] = useState<number | ''>('')
@@ -59,7 +61,7 @@ export function FormularioCompra({
     setGuardando(true)
     setError(null)
     try {
-      await comprasApi.registrar({
+      await comprasApi.registrar(token, {
         productoId,
         proveedorId,
         fecha,
@@ -98,7 +100,7 @@ export function FormularioCompra({
           items={proveedores}
           valor={proveedorId}
           onCambiar={setProveedorId}
-          onCrear={(nombre) => proveedoresApi.crear(nombre)}
+          onCrear={(nombre) => proveedoresApi.crear(nombre, undefined, token)}
           onCreado={onProveedorCreado}
           etiquetaCampo="Proveedor"
           etiquetaBotonNuevo="+ Nuevo proveedor"

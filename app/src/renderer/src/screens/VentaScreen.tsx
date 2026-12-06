@@ -358,13 +358,12 @@ export function VentaScreen(): React.JSX.Element {
       const productosStockBajo: { nombre: string; stock: number }[] = []
       await Promise.all(
         productosUnicos.map(async (p) => {
-          try {
-            const actualizado = await productosApi.obtener(p.id)
-            if (actualizado.stockMinimo != null && actualizado.stock <= actualizado.stockMinimo) {
-              productosStockBajo.push({ nombre: actualizado.nombre, stock: actualizado.stock })
-            }
-          } catch {
-            // Ver comentario arriba: no interrumpe el flujo de éxito.
+          const r = await productosApi.obtener(token, p.id)
+          // Ver comentario arriba: si falla, no interrumpe el flujo de éxito.
+          if (!r.ok) return
+          const actualizado = r.data
+          if (actualizado.stockMinimo != null && actualizado.stock <= actualizado.stockMinimo) {
+            productosStockBajo.push({ nombre: actualizado.nombre, stock: actualizado.stock })
           }
         })
       )

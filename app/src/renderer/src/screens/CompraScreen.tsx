@@ -56,8 +56,8 @@ export function CompraScreen(): React.JSX.Element {
     return () => clearTimeout(id)
   }, [texto])
 
-  const proveedores = useProveedores()
-  const categorias = useCategorias()
+  const proveedores = useProveedores(token)
+  const categorias = useCategorias(token)
   const marcas = useMarcas(token)
   const resultados = useProductos({ q: q || undefined, pagina: 1, porPagina: 8 })
 

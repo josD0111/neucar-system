@@ -63,7 +63,7 @@ interface GrupoDia {
 
 export function HistorialComprasScreen(): React.JSX.Element {
   const { token } = useAuth()
-  const proveedores = useProveedores()
+  const proveedores = useProveedores(token)
 
   // `texto` es lo que se escribe; `busqueda` es ese texto ya "asentado"
   // (300 ms sin teclear) y es el que viaja al servidor.

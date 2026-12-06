@@ -6,7 +6,11 @@
 // rutas quedan protegidas desde el inicio (ver sprint-2-backlog.md, punto 5).
 //
 // Permisos por rol:
-//   - Listar / ver el detalle de una venta: Administrador y Empleado.
+//   - Listar / ver el detalle de una venta, y su comprobante: solo
+//     Administrador (HU-36, Sprint 4 — antes de esta corrección, estos tres
+//     GET quedaban abiertos a Empleado también, igual que en Sprint 2; HU-36
+//     pidió explícitamente cerrar ese acceso de lectura, ver
+//     historias-usuario.md).
 //   - Registrar una venta (POST):           solo Administrador (HU-17.1).
 //     El Empleado usa la pantalla como calculadora en el cliente (HU-17),
 //     sin llamar nunca a este endpoint; aun así, también se valida el rol
@@ -28,11 +32,7 @@
 // Nota sobre el comprobante (HU-21, 06/11/2026): se implementa recién ahora
 // porque se decidió (ver sprint-2-backlog.md, punto 1) dejarlo para después
 // de tener las bases del módulo (servicio + endpoint de registro +
-// pantallas) terminadas. No exige `requireRole('Administrador')` como el
-// registro de la venta (HU-17.1): es solo una reimpresión de una venta que
-// ya existe, y un Empleado puede necesitar reimprimir un comprobante para
-// un cliente sin tener que llamar al Administrador — mismo criterio que
-// GET /api/ventas/:id, que tampoco restringe por rol.
+// pantallas) terminadas.
 
 import { Router, type Response } from 'express'
 import PDFDocument from 'pdfkit'
@@ -56,7 +56,7 @@ export function ventasRouter(db: Db): Router {
 
   router.use(requireAuth)
 
-  router.get('/', async (req, res, next) => {
+  router.get('/', requireRole('Administrador'), async (req, res, next) => {
     try {
       const {
         clienteId,
@@ -91,7 +91,7 @@ export function ventasRouter(db: Db): Router {
     }
   })
 
-  router.get('/:id', async (req, res, next) => {
+  router.get('/:id', requireRole('Administrador'), async (req, res, next) => {
     try {
       const id = leerId(req.params.id)
       if (id === null) return sendBadRequest(res, 'Id de venta no válido')
@@ -105,7 +105,7 @@ export function ventasRouter(db: Db): Router {
   // rutas de este router, la respuesta no sigue la convención { ok, data }:
   // el cuerpo es el PDF en sí (mismo criterio que
   // GET /api/productos/listado-pdf y GET /api/clientes/:id/saldo-pdf).
-  router.get('/:id/comprobante-pdf', async (req, res, next) => {
+  router.get('/:id/comprobante-pdf', requireRole('Administrador'), async (req, res, next) => {
     try {
       const id = leerId(req.params.id)
       if (id === null) return sendBadRequest(res, 'Id de venta no válido')

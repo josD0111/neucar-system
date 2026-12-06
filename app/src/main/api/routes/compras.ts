@@ -32,6 +32,15 @@
 // se resuelve igual que en categorias.ts: se intenta el DELETE y se detecta
 // la violación de clave foránea (23503) en vez de consultar antes "¿tiene
 // ventas asociadas?" (evita una condición de carrera entre ambas consultas).
+//
+// Corrección de seguridad (Sprint 4, punto 9 — detectada al revisar HU-36):
+// POST/PATCH/DELETE no tenían ningún middleware de autenticación ni de rol,
+// a diferencia de GET / (que ya exigía Administrador). Cualquiera con acceso
+// a la API podía registrar, editar o eliminar un lote sin iniciar sesión.
+// Se agrega `router.use(requireAuth)` (mismo patrón que marcas.ts) y
+// `requireRole('Administrador')` a los tres verbos de escritura — el alta,
+// edición y baja de lotes es una acción exclusiva del Administrador, igual
+// que ya lo es la lectura del historial (GET /).
 
 import { Router } from 'express'
 import { eq, sql } from 'drizzle-orm'
@@ -68,9 +77,13 @@ function esViolacionFk(err: unknown): boolean {
 export function comprasRouter(db: Db): Router {
   const router = Router()
 
+  // Exige sesión para todas las rutas de este router (ver corrección de
+  // seguridad en el comentario de cabecera del archivo).
+  router.use(requireAuth)
+
     // Historial de compras (HU-38). Muestra precioCompra, por eso es solo del
   // Administrador. Sigue aceptando productoId como filtro opcional.
-  router.get('/', requireAuth, requireRole('Administrador'), async (req, res) => {
+  router.get('/', requireRole('Administrador'), async (req, res) => {
     const { proveedorId, productoId, fechaDesde, fechaHasta, antesDe, dias, q } = req.query
     const texto = (v: unknown): string | undefined =>
       typeof v === 'string' && v.trim() ? v.trim() : undefined
@@ -91,7 +104,7 @@ export function comprasRouter(db: Db): Router {
     else sendError(res, r.status, r.mensaje)
   })
 
-  router.post('/', async (req, res) => {
+  router.post('/', requireRole('Administrador'), async (req, res) => {
     const {
       productoId,
       productoNuevo,
@@ -194,7 +207,7 @@ export function comprasRouter(db: Db): Router {
     }
   })
 
-  router.patch('/:id', async (req, res) => {
+  router.patch('/:id', requireRole('Administrador'), async (req, res) => {
     const id = Number(req.params.id)
     const { proveedorId, fecha, cantidad, precioCompra, garantiaProveedor, factura } =
       req.body ?? {}
@@ -257,7 +270,7 @@ export function comprasRouter(db: Db): Router {
     sendOk(res, lote)
   })
 
-  router.delete('/:id', async (req, res) => {
+  router.delete('/:id', requireRole('Administrador'), async (req, res) => {
     const id = Number(req.params.id)
 
     const [compraActual] = await db.select().from(schema.compras).where(eq(schema.compras.id, id))

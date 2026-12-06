@@ -1,5 +1,5 @@
 // src/renderer/src/api/productos.ts
-import { api } from './client'
+import { api, apiFetch, type ApiOk, type ApiFail } from './client'
 import type { ListadoPaginado, Producto, ProductoConLotes } from './types'
 
 export interface FiltrosProductos {
@@ -35,8 +35,19 @@ export const productosApi = {
   listar: (filtros: FiltrosProductos = {}): Promise<ListadoPaginado<Producto>> =>
     api.get(`/productos${queryString(filtros)}`),
   stockBajo: (): Promise<Producto[]> => api.get('/productos/stock-bajo'),
-  obtener: (id: number): Promise<ProductoConLotes> => api.get(`/productos/${id}`),
+  // A diferencia del resto de este módulo (cliente `api`, sin sesión), este
+  // endpoint sí la exige (HU-36, Sprint 4, punto 9 — ver routes/productos.ts):
+  // el servidor decide si manda precioCompra de cada lote según el rol, así
+  // que necesita el token. Mismo criterio que historialComprasApi/ventasApi.
+  obtener: (token: string | null, id: number): Promise<ApiOk<ProductoConLotes> | ApiFail> =>
+    apiFetch<ProductoConLotes>(`/api/productos/${id}`, { token }),
+  // A partir de Sprint 4, punto 9, el servidor exige sesión de Administrador
+  // en PATCH /api/productos/:id (ver routes/productos.ts). Sigue en el
+  // cliente `api` (no se migra a `apiFetch` como `obtener`): acá el token
+  // solo sirve para autorizar la escritura, no cambia la forma de la
+  // respuesta según el rol. Mismo criterio ya aplicado en compras.ts.
   editar: (
+    token: string | null,
     id: number,
     cambios: Partial<{
       nombre: string
@@ -45,5 +56,5 @@ export const productosApi = {
       precioBase: number
       stockMinimo: number | null
     }>
-  ): Promise<Producto> => api.patch(`/productos/${id}`, cambios)
+  ): Promise<Producto> => api.patch(`/productos/${id}`, cambios, token)
 }

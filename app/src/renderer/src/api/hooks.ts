@@ -82,12 +82,22 @@ function useRecursoAsync<T>(
   return { datos, cargando, error, refrescar: () => setTick((t) => t + 1) }
 }
 
-export function useCategorias(): RecursoAsync<Categoria[]> {
-  return useRecursoAsync<Categoria[]>([], () => categoriasApi.listar(), [])
+// `token` opcional (corregido 06/12/2026, ver desiciones-alcance.md, sección
+// 7.15): el GET de categorías/proveedores pasó a exigir sesión. Si se llama
+// sin token (p. ej. `esAdmin ? token : null` en una pantalla reservada a
+// Administrador) no se pide nada, mismo criterio que useMarcas/
+// useTiposServicio: el servidor lo rechazaría igual, y evita un 401 de
+// paso al entrar como Empleado.
+export function useCategorias(token?: string | null): RecursoAsync<Categoria[]> {
+  return useRecursoAsync<Categoria[]>([], () => (token ? categoriasApi.listar(token) : []), [
+    token
+  ])
 }
 
-export function useProveedores(): RecursoAsync<Proveedor[]> {
-  return useRecursoAsync<Proveedor[]>([], () => proveedoresApi.listar(), [])
+export function useProveedores(token?: string | null): RecursoAsync<Proveedor[]> {
+  return useRecursoAsync<Proveedor[]>([], () => (token ? proveedoresApi.listar(token) : []), [
+    token
+  ])
 }
 
 // Valor inicial de la respuesta paginada, antes de que llegue la primera

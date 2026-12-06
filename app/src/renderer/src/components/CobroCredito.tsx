@@ -38,6 +38,7 @@
 import { useEffect, useState } from 'react'
 import { pagosApi } from '../api/pagos'
 import type { Pago } from '../api/types'
+import { useAuth } from '../data/AuthContext'
 import { FormularioCobroPago } from './FormularioCobroPago'
 import { Modal } from './Modal'
 
@@ -91,6 +92,18 @@ export function CobroCredito({
   // venta puntual, o el saldoPendiente de una fila del historial.
   onPagoRegistrado: (pago: Pago) => void
 }): React.JSX.Element {
+  // Corrección de seguridad (ver desiciones-alcance.md, sección 7.14): cobrar
+  // una cuota es "modificar datos" en el sentido de HU-36, así que queda
+  // reservado a Administrador — mismo criterio ya aplicado en
+  // routes/pagos.ts (backend) y en ClienteScreen.tsx (Nuevo/Editar cliente).
+  // Se centraliza acá, en vez de en los 3 llamadores (ClienteScreen.tsx,
+  // VentasScreen.tsx, HistorialServiciosScreen.tsx), porque los tres montan
+  // este mismo componente para cobrar. En VentasScreen.tsx el menú ya lo
+  // oculta para Empleado (soloAdmin: true en Sidebar.tsx), así que ahí este
+  // chequeo es defensa adicional, no corrige un agujero nuevo.
+  const { usuario } = useAuth()
+  const esAdmin = usuario?.rol === 'Administrador'
+
   const id = credito.origen === 'venta' ? credito.ventaId : credito.ordenServicioId
 
   // Historial de pagos ya registrados: se pide siempre (acá solo se llega
@@ -163,7 +176,7 @@ export function CobroCredito({
         </div>
       )}
 
-      {credito.saldoPendiente > 0 && (
+      {esAdmin && credito.saldoPendiente > 0 && (
         <button
           type="button"
           onClick={() => setModalAbierto(true)}
@@ -175,8 +188,12 @@ export function CobroCredito({
 
       {/* Se monta solo al abrir, así FormularioCobroPago toma el foco
           inicial y arranca siempre con los valores sugeridos del momento
-          (sin necesitar un useEffect de reseteo — ver Modal.tsx). */}
-      {modalAbierto && (
+          (sin necesitar un useEffect de reseteo — ver Modal.tsx). esAdmin
+          es una segunda barrera: sin el botón de arriba no debería poder
+          llegar a abrirse, pero si modalAbierto quedara en true por algún
+          otro camino, el backend (routes/pagos.ts) igual rechazaría el
+          registro del cobro — mismo criterio que en ClienteScreen.tsx. */}
+      {esAdmin && modalAbierto && (
         <Modal titulo="Registrar cobro" ancho={420} onCerrar={() => setModalAbierto(false)}>
           <FormularioCobroPago
             credito={credito}

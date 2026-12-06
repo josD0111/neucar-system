@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { categoriasApi } from '../api/categorias'
 import { productosApi } from '../api/productos'
 import { ApiClientError } from '../api/client'
+import { useAuth } from '../data/AuthContext'
 import type { Producto } from '../api/types'
 import { InputMonto } from './InputMonto'
 import { useNavegacionConEnter } from '../screens/useNavegacionConEnter'
@@ -33,6 +34,7 @@ export function FormularioEdicionProducto({
   onCerrar: () => void
   onGuardado: () => void
 }): React.JSX.Element {
+  const { token } = useAuth()
   const [nombre, setNombre] = useState(producto.nombre)
   const [categoriaId, setCategoriaId] = useState<number | ''>(producto.categoriaId)
   const [marcaId, setMarcaId] = useState<number | ''>(producto.marcaId ?? '')
@@ -56,7 +58,7 @@ export function FormularioEdicionProducto({
     setGuardando(true)
     setError(null)
     try {
-      await productosApi.editar(producto.id, {
+      await productosApi.editar(token, producto.id, {
         nombre: nombre.trim(),
         categoriaId,
         marcaId: marcaId === '' ? null : marcaId,
@@ -100,7 +102,7 @@ export function FormularioEdicionProducto({
           items={categorias}
           valor={categoriaId}
           onCambiar={setCategoriaId}
-          onCrear={(nombre) => categoriasApi.crear(nombre)}
+          onCrear={(nombre) => categoriasApi.crear(nombre, token)}
           onCreado={onCategoriaCreada}
           etiquetaCampo="Categoría"
           etiquetaBotonNuevo="+ Nueva categoría"

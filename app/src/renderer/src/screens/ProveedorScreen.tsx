@@ -11,6 +11,7 @@ import { useState } from 'react'
 import { useProveedores } from '../api/hooks'
 import { proveedoresApi } from '../api/proveedores'
 import { ApiClientError } from '../api/client'
+import { useAuth } from '../data/AuthContext'
 import type { Proveedor } from '../api/types'
 
 function Panel({
@@ -69,7 +70,13 @@ function MensajeError({ mensaje }: { mensaje: string | null }): React.JSX.Elemen
   )
 }
 
-function FormularioAlta({ onCreado }: { onCreado: () => void }): React.JSX.Element {
+function FormularioAlta({
+  token,
+  onCreado
+}: {
+  token: string | null
+  onCreado: () => void
+}): React.JSX.Element {
   const [nombre, setNombre] = useState('')
   const [contacto, setContacto] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -83,7 +90,7 @@ function FormularioAlta({ onCreado }: { onCreado: () => void }): React.JSX.Eleme
     setGuardando(true)
     setError(null)
     try {
-      await proveedoresApi.crear(nombre.trim(), contacto.trim() || null)
+      await proveedoresApi.crear(nombre.trim(), contacto.trim() || null, token)
       setNombre('')
       setContacto('')
       onCreado()
@@ -130,9 +137,11 @@ function FormularioAlta({ onCreado }: { onCreado: () => void }): React.JSX.Eleme
 
 function FilaProveedor({
   proveedor,
+  token,
   onCambio
 }: {
   proveedor: Proveedor
+  token: string | null
   onCambio: () => void
 }): React.JSX.Element {
   const [editando, setEditando] = useState(false)
@@ -149,10 +158,14 @@ function FilaProveedor({
     setGuardando(true)
     setError(null)
     try {
-      await proveedoresApi.editar(proveedor.id, {
-        nombre: nombre.trim(),
-        contacto: contacto.trim() || null
-      })
+      await proveedoresApi.editar(
+        proveedor.id,
+        {
+          nombre: nombre.trim(),
+          contacto: contacto.trim() || null
+        },
+        token
+      )
       setEditando(false)
       onCambio()
     } catch (err) {
@@ -228,7 +241,25 @@ function FilaProveedor({
 }
 
 export function ProveedorScreen(): React.JSX.Element {
-  const proveedores = useProveedores()
+  const { token, usuario } = useAuth()
+  const esAdmin = usuario?.rol === 'Administrador'
+  // Segunda barrera (además de que el ítem de menú ya está oculto para
+  // Empleado en Sidebar.tsx, y de que el servidor ya exige rol Administrador
+  // en escritura — ver desiciones-alcance.md, sección 7.15): sin permiso no
+  // se pide nada, el servidor igual lo rechazaría en caso de llegar acá por
+  // otra vía (por ejemplo, un enlace directo).
+  const proveedores = useProveedores(esAdmin ? token : null)
+
+  if (!esAdmin) {
+    return (
+      <div>
+        <h2 style={{ marginTop: 0 }}>Proveedores</h2>
+        <p style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>
+          Solo el Administrador puede gestionar los proveedores.
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div>
@@ -238,7 +269,7 @@ export function ProveedorScreen(): React.JSX.Element {
         cada compra.
       </p>
 
-      <FormularioAlta onCreado={proveedores.refrescar} />
+      <FormularioAlta token={token} onCreado={proveedores.refrescar} />
 
       <Panel>
         {proveedores.cargando ? (
@@ -260,7 +291,12 @@ export function ProveedorScreen(): React.JSX.Element {
             </thead>
             <tbody>
               {proveedores.datos.map((p) => (
-                <FilaProveedor key={p.id} proveedor={p} onCambio={proveedores.refrescar} />
+                <FilaProveedor
+                  key={p.id}
+                  proveedor={p}
+                  token={token}
+                  onCambio={proveedores.refrescar}
+                />
               ))}
             </tbody>
           </table>

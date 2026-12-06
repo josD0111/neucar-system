@@ -41,8 +41,17 @@ export interface Compra {
   factura: string | null
 }
 
+// Lote de un producto tal como lo devuelve GET /api/productos/:id.
+// precioCompra queda OPCIONAL a propósito (HU-36, Sprint 4, punto 9): el
+// servidor solo lo incluye si quien pregunta es Administrador — un Empleado
+// autenticado recibe el resto de los campos (para el reparto de lotes al
+// armar una Venta), pero no el precio de costo. El historial de compras
+// (GET /api/compras, solo Administrador) sigue devolviendo el objeto Compra
+// completo, siempre con precioCompra.
+export type LoteDeProducto = Omit<Compra, 'precioCompra'> & { precioCompra?: string }
+
 export interface ProductoConLotes extends Producto {
-  lotes: Compra[]
+  lotes: LoteDeProducto[]
 }
 
 // Respuesta paginada genérica (ver GET /api/productos, paginación procesada
