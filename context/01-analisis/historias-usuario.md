@@ -46,6 +46,17 @@ Roles considerados: **Administrador** (dueño / esposa) y **Empleado** (Rey).
 **Criterio de aceptación agregado:**
 - El listado en pantalla ya admite filtrar por categoría (`categoriaId`) y por stock bajo (`soloStockBajo`) desde Sprint 1. La generación del PDF (`GET /api/productos/listado-pdf`) debe aceptar los mismos filtros y aplicarlos al contenido impreso, no solo al listado en pantalla.
 
+**Adenda 06/12/2026** *(Sprint 4, punto 10 — decisión del equipo, no feedback directo del dueño; amplía HU-05)*
+> Al imprimir el listado de existencias, quiero ver la marca de cada producto, para identificar rápidamente cada ítem al verificarlo físicamente en el depósito.
+
+**Criterios de aceptación agregados:**
+- El PDF del listado de existencias incluye una columna "Marca" con el nombre de la marca de cada producto. Si el producto no tiene marca, muestra "—".
+- El PDF acepta el filtro por marca (`marcaId`), igual que el listado en pantalla, y lo declara en la línea de filtros del encabezado ("Marca: X").
+- Los nombres de producto y de marca que no entran en su columna se cortan con "…" en una sola línea, para no pisar la fila siguiente.
+- La generación del PDF vive en el servidor (`routes/productos.ts`), no en `StockScreen.tsx`; la pantalla solo dispara la descarga con los filtros activos.
+
+*Pendiente de confirmar con el dueño en la próxima reunión: si la marca debe ser obligatoria en el producto (hoy es opcional, por eso el "—").*
+
 **HU-06**
 > Como Administrador, quiero registrar la garantía de un producto (por ejemplo, la fecha de garantía del proveedor para baterías), para poder calcular la garantía que ofrezco al cliente al momento de la venta.
 

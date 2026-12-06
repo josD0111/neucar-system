@@ -126,9 +126,9 @@ Cerrar los puntos del Sprint 3 que quedaron abiertos (restricciones de lectura d
 
 *Nota: la tarea concreta de sacar el formulario duplicado ya está listada en el punto 2 de este backlog (simplificación de Productos), para no duplicarla. Este ítem queda como recordatorio de cierre del punto del Sprint 3.*
 
-- [ ] Confirmar, al cerrar el punto 2 de este backlog, que `StockScreen.tsx` ya no tiene ningún camino para registrar una Compra fuera de `CompraScreen.tsx`.
-- [ ] Evaluar si corresponde agregar la Marca a la impresión de listado de existencias (HU-05, adenda) — sigue sin resolverse desde el Sprint 3 porque no se encontró ninguna función de impresión implementada en `StockScreen.tsx`; confirmar con el compañero si existe en otro lado antes de dar este punto por no aplicable.
-
+- [x] Confirmar, al cerrar el punto 2 de este backlog, que `StockScreen.tsx` ya no tiene ningún camino para registrar una Compra fuera de `CompraScreen.tsx`.
+- [x] Evaluar si corresponde agregar la Marca a la impresión de listado de existencias (HU-05, adenda) — sigue sin resolverse desde el Sprint 3 porque no se encontró ninguna función de impresión implementada en `StockScreen.tsx`; confirmar con el compañero si existe en otro lado antes de dar este punto por no aplicable.
+- [x] La impresión del listado de existencias sí existe (`GET /listado-pdf` en `routes/productos.ts`, no en `StockScreen.tsx`). Se agregó la columna Marca al PDF.
 ## 11. Visual — propuesta a validar con el dueño *(arrastrado de Sprint 3, punto 5, sin cambios — sigue bloqueado)*
 
 - [ ] **Bloqueado**: armar una propuesta visual concreta (paleta de colores, contraste de botones/sidebar/desplegables) y validarla con el dueño antes de aplicarla a toda la app.

@@ -203,7 +203,11 @@ export function productosRouter(db: Db): Router {
     const filtros = leidos.filtros
 
     const productos = await db
-      .select(getTableColumns(schema.productos))
+      .select({
+        ...getTableColumns(schema.productos),
+        // Nombre de la marca para la columna del PDF (null si el producto no tiene).
+        marcaNombre: schema.marcas.nombre
+      })
       .from(schema.productos)
       .leftJoin(schema.marcas, eq(schema.productos.marcaId, schema.marcas.id))
       .where(condicionDeFiltros(filtros))
@@ -266,11 +270,13 @@ export function productosRouter(db: Db): Router {
 
     const xIzq = doc.page.margins.left
     const anchoPagina = doc.page.width - doc.page.margins.left - doc.page.margins.right
-    const anchoStock = 60
-    const anchoMinimo = 60
-    const anchoEstado = 90
-    const anchoNombre = anchoPagina - anchoStock - anchoMinimo - anchoEstado
-    const xStock = xIzq + anchoNombre
+    const anchoMarca = 110
+    const anchoStock = 50
+    const anchoMinimo = 55
+    const anchoEstado = 80
+    const anchoNombre = anchoPagina - anchoMarca - anchoStock - anchoMinimo - anchoEstado
+    const xMarca = xIzq + anchoNombre
+    const xStock = xMarca + anchoMarca
     const xMinimo = xStock + anchoStock
     const xEstado = xMinimo + anchoMinimo
     const altoFila = 18
@@ -279,6 +285,7 @@ export function productosRouter(db: Db): Router {
       const y = doc.y
       doc.font('Helvetica-Bold').fontSize(9).fillColor(COLOR_TEXTO_MUTED)
       doc.text('Producto', xIzq, y, { width: anchoNombre })
+      doc.text('Marca', xMarca + 4, y, { width: anchoMarca - 8 })
       doc.text('Stock', xStock, y, { width: anchoStock, align: 'right' })
       doc.text('Mínimo', xMinimo, y, { width: anchoMinimo, align: 'right' })
       doc.text('Estado', xEstado, y, { width: anchoEstado, align: 'right' })
@@ -384,7 +391,16 @@ export function productosRouter(db: Db): Router {
             .font('Helvetica')
             .fontSize(10)
             .fillColor(COLOR_TEXTO)
-            .text(p.nombre, xIzq + 4, y, { width: anchoNombre - 8 })
+            .text(p.nombre, xIzq + 4, y, {
+              width: anchoNombre - 8,
+              height: altoFila - 4,
+              ellipsis: true
+            })
+            .text(p.marcaNombre ?? '—', xMarca + 4, y, {
+              width: anchoMarca - 8,
+              height: altoFila - 4,
+              ellipsis: true
+            })
 
           doc
             .font('Helvetica-Bold')
