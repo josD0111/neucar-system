@@ -82,10 +82,12 @@ Cerrar los puntos del Sprint 3 que quedaron abiertos (restricciones de lectura d
 - [x] Mantener sin cambios `ordenesServicio.kilometraje` (kilometraje de la visita, ya implementado en Sprint 3).
 - [x] Actualizar `OrdenServicioScreen.tsx` para que el campo de próximo mantenimiento solo aparezca cuando la orden incluye un Servicio de tipo mantenimiento, como campo editable por el Administrador (no de solo lectura ni calculado).
 - [x] Quitar de `TiposServicioScreen.tsx` el campo `intervaloKm` que se había agregado en el Sprint 3.
-- [ ] Migración de datos: decidir qué hacer con los valores de `proximoMantenimientoKm` que puedan haberse generado automáticamente durante el Sprint 3 (si los hay en datos de prueba) — no debería haber datos reales de producción todavía, a confirmar antes de correr la migración.
+- [x] Migración de datos: verificado con `scripts/check-proximo-mantenimiento.mjs` (query directa sobre `ordenes_servicio` buscando filas con `proximo_mantenimiento_km` cargado sin servicio de mantenimiento asociado, imposible bajo la UI actual) en ambas bases locales de desarrollo — 0 órdenes afectadas en los dos casos. No había datos de prueba generados por el modelo descartado del Sprint 3. No se necesitó ninguna migración real.
 - [x] HU-42 (nueva) — Historial de servicios por vehículo: implementar la búsqueda por chapa del vehículo o por nombre del cliente, que liste las Órdenes de Servicio de ese vehículo con `fecha` y `kilometraje` de cada visita (consulta sobre el modelo ya existente Vehículo → Órdenes de Servicio, sin entidad nueva — ver `entidades-dominio.md`, sección 10).
-- [ ] Actualizar `entidades-dominio.md`, sección 10, dejando asentado el modelo final implementado (reemplazando la referencia al modelo descartado del Sprint 3 por el estado "implementado").
-- [ ] Actualizar `historias-usuario.md`: reescribir HU-41 con los criterios de aceptación de la regla real (intervalo por vehículo, carga manual) y agregar HU-42 con los criterios del historial por vehículo.
+- [x] Actualizar `entidades-dominio.md`, sección 10, dejando asentado el modelo final implementado (reemplazando la referencia al modelo descartado del Sprint 3 por el estado "implementado"). *(11/12/2026: reescrita, incluyendo la precisión de que `proximoMantenimientoKm` se calcula como `kilometraje + intervalo` escrito por el Administrador en cada orden, no como campo de carga directa ni con valores "sugeridos" — corrige una imprecisión que tenía el texto anterior respecto al código real. De paso se corrigió la fila `intervaloKm` de la sección 9.2, que seguía diciendo "a eliminar" cuando ya está eliminada del esquema.)*
+- [x] Actualizar `historias-usuario.md`: reescribir HU-41 con los criterios de aceptación de la regla real (intervalo por vehículo, carga manual) y agregar HU-42 con los criterios del historial por vehículo. *(11/12/2026: HU-41 corregida con la mecánica real (intervalo tipeado por el Administrador + suma automática, sin "valores sugeridos"); HU-42 ampliada para incluir `proximoMantenimientoKm` en el listado del historial y referenciar el endpoint real, `GET /api/ordenes-servicio/historial`.)*
+
+**Hallazgo adicional durante esta revisión (11/12/2026):** se detectó y corrigió código muerto en `OrdenServicioScreen.tsx` (resto de un refactor a medias: una expresión duplicada de `puedeRegistrar`, sin usar, que había quedado suelta tras agregar la condición de `pideProximoKm`). Confirmado que no afectaba el comportamiento antes de eliminarlo.
 
 ## 7. Ficha del cliente — cobro de pagos vía modales
 
@@ -155,10 +157,12 @@ Cerrar los puntos del Sprint 3 que quedaron abiertos (restricciones de lectura d
 - [x] Confirmar, al cerrar el punto 2 de este backlog, que `StockScreen.tsx` ya no tiene ningún camino para registrar una Compra fuera de `CompraScreen.tsx`.
 - [x] Evaluar si corresponde agregar la Marca a la impresión de listado de existencias (HU-05, adenda) — sigue sin resolverse desde el Sprint 3 porque no se encontró ninguna función de impresión implementada en `StockScreen.tsx`; confirmar con el compañero si existe en otro lado antes de dar este punto por no aplicable.
 - [x] La impresión del listado de existencias sí existe (`GET /listado-pdf` en `routes/productos.ts`, no en `StockScreen.tsx`). Se agregó la columna Marca al PDF.
-## 11. Visual — propuesta a validar con el dueño *(arrastrado de Sprint 3, punto 5, sin cambios — sigue bloqueado)*
+## 11. Visual — propuesta de paleta de colores a validar con el dueño *(arrastrado de Sprint 3, punto 5, sin cambios — sigue bloqueado)*
 
-- [ ] **Bloqueado**: armar una propuesta visual concreta (paleta de colores, contraste de botones/sidebar/desplegables) y validarla con el dueño antes de aplicarla a toda la app.
-- [ ] Una vez validada, aplicar los cambios a nivel de tokens de diseño (`design/tokens.css`).
+*Aclaración agregada el 11/12/2026, al planificar el Sprint 5, para que este punto no se confunda con ajustes de experiencia de interacción: este punto es específicamente sobre reemplazar la paleta de colores vigente (`design/tokens.css`) por una nueva, propuesta en `prototipos/propuesta_visual_neucar.html`. Mejoras puntuales de interacción sobre la paleta ya vigente (área de click, hover, altura de modales, confirmaciones de borrado) no están bloqueadas por este punto — se resuelven en `sprint-5-backlog.md` reusando tokens de color ya existentes y aprobados, sin definir paleta nueva.*
+
+- [ ] **Bloqueado**: mostrarle al dueño la propuesta de paleta de colores (`prototipos/propuesta_visual_neucar.html`) y conseguir su aprobación explícita antes de aplicarla a toda la app.
+- [ ] Una vez aprobada, aplicar los cambios a nivel de tokens de diseño (`design/tokens.css`).
 
 ## Fuera de este sprint
 

@@ -295,11 +295,6 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
     kmValido(kilometraje) &&
     (!pideProximoKm || intervaloValido(intervaloKm, kilometraje)) &&
     !guardando
-    vehiculoListo &&
-    lineasValidas &&
-    !faltaClienteCredito &&
-    kmValido(kilometraje) &&
-    !guardando
   // --- Acciones: cliente y vehículo ---
   const elegirCliente = (c: { id: number; nombre: string }): void => {
     setCliente(c)
