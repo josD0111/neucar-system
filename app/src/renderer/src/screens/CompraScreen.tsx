@@ -98,8 +98,10 @@ export function CompraScreen(): React.JSX.Element {
       {modo === 'nuevo' ? (
         <FormularioProductoNuevo
           categorias={categorias.datos}
+          marcas={marcas.datos}
           proveedores={proveedores.datos}
           onCategoriaCreada={categorias.refrescar}
+          onMarcaCreada={marcas.refrescar}
           onProveedorCreado={proveedores.refrescar}
           onCerrar={() => setModo('existente')}
           onGuardado={() => setAviso('Producto y primer lote registrados.')}
@@ -135,7 +137,12 @@ export function CompraScreen(): React.JSX.Element {
             }}
           />
           <div
-            style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 'var(--space-3)' }}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 4,
+              marginTop: 'var(--space-3)'
+            }}
           >
             {resultados.datos.items.length === 0 && !resultados.cargando && (
               <span style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>

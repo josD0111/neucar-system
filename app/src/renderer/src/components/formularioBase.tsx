@@ -38,9 +38,7 @@ export function Campo({
 }): React.JSX.Element {
   return (
     <div>
-      <label style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'block' }}>
-        {label}
-      </label>
+      <label style={{ fontSize: 11, color: 'var(--color-text)', display: 'block' }}>{label}</label>
       {children}
     </div>
   )

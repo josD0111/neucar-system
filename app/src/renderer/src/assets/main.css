@@ -32,6 +32,22 @@ body {
   user-select: none;
 }
 
+/* Sprint 5, punto 1: hover + cursor para filas de listado que se pueden
+ * clickear para expandir detalle (ver StockScreen.tsx). Se usa una clase
+ * CSS porque el resto de los estilos de la fila son inline, y un :hover no
+ * se puede expresar con `style={{...}}`. Reutiliza --color-border (ya
+ * existente) en vez de --color-bg, porque --color-bg ya se usa para marcar
+ * la fila actualmente expandida — con el mismo color no se podría
+ * distinguir "mouse encima" de "ya abierta". No se agrega ningún color
+ * nuevo a tokens.css. */
+.fila-clickeable {
+  cursor: pointer;
+}
+
+.fila-clickeable:hover {
+  background: var(--color-border);
+}
+
 code {
   font-weight: 600;
   padding: 3px 5px;

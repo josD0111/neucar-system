@@ -58,9 +58,10 @@ function DetalleLotes({
   const [recarga, setRecarga] = useState(0)
   // Lote que se está editando en el modal (null = modal cerrado).
   const [loteEditando, setLoteEditando] = useState<LoteDeProducto | null>(null)
-  // Confirmación de borrado (ej. lote cargado con el producto equivocado).
-  // `errorAccion` es independiente de `error` porque ese gatea el render de
-  // toda la tabla; un error al eliminar un lote puntual no debe taparla.
+  // Lote cuyo borrado se está confirmando en el modal (null = modal
+  // cerrado). `errorAccion` es independiente de `error` porque ese gatea el
+  // render de toda la tabla; un error al eliminar un lote puntual no debe
+  // taparla.
   const [confirmandoBajaId, setConfirmandoBajaId] = useState<number | null>(null)
   const [eliminando, setEliminando] = useState(false)
   const [errorAccion, setErrorAccion] = useState<string | null>(null)
@@ -145,42 +146,10 @@ function DetalleLotes({
                 <td style={{ padding: 4, textAlign: 'right' }}>
                   {!esAdmin ? (
                     <span style={{ color: 'var(--color-text-muted)' }}>—</span>
-                  ) : confirmandoBajaId === lote.id ? (
-                    <div
-                      style={{
-                        display: 'flex',
-                        gap: 4,
-                        justifyContent: 'flex-end',
-                        alignItems: 'center'
-                      }}
-                    >
-                      <span style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>
-                        ¿Eliminar este lote?
-                      </span>
-                      <button
-                        onClick={() => eliminarLote(lote.id)}
-                        disabled={eliminando}
-                        style={estiloBotonPeligro}
-                      >
-                        Sí, eliminar
-                      </button>
-                      <button
-                        onClick={() => {
-                          setConfirmandoBajaId(null)
-                          setErrorAccion(null)
-                        }}
-                        style={{ ...estiloBotonSecundario, padding: '2px 8px', fontSize: 11 }}
-                      >
-                        Cancelar
-                      </button>
-                    </div>
                   ) : (
                     <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
                       <button
-                        onClick={() => {
-                          setLoteEditando(lote)
-                          setConfirmandoBajaId(null)
-                        }}
+                        onClick={() => setLoteEditando(lote)}
                         style={{ ...estiloBotonSecundario, padding: '2px 8px', fontSize: 11 }}
                       >
                         Editar
@@ -198,13 +167,6 @@ function DetalleLotes({
                   )}
                 </td>
               </tr>
-              {confirmandoBajaId === lote.id && errorAccion && (
-                <tr>
-                  <td colSpan={7} style={{ padding: '0 0 4px 0' }}>
-                    <MensajeError mensaje={errorAccion} />
-                  </td>
-                </tr>
-              )}
             </Fragment>
           ))}
         </tbody>
@@ -225,6 +187,51 @@ function DetalleLotes({
               onCambioStock()
             }}
           />
+        </Modal>
+      )}
+      {/* Mismo refuerzo que el modal de edición de arriba: `esAdmin` además
+          del botón oculto. Sprint 5, punto 1: antes era una confirmación
+          inline en la fila; se reemplaza por un modal (reutilizando
+          `Modal.tsx`) para no poder confirmar un clic sin querer y para
+          bloquear el resto de la pantalla mientras se decide. */}
+      {esAdmin && confirmandoBajaId !== null && (
+        <Modal
+          titulo="Eliminar lote"
+          ancho={420}
+          onCerrar={() => {
+            setConfirmandoBajaId(null)
+            setErrorAccion(null)
+          }}
+        >
+          <p style={{ margin: 0, fontSize: 13 }}>
+            ¿Eliminar este lote de compra? Esta acción no se puede deshacer.
+          </p>
+          {errorAccion && <MensajeError mensaje={errorAccion} />}
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'flex-end',
+              gap: 'var(--space-2)',
+              marginTop: 'var(--space-3)'
+            }}
+          >
+            <button
+              onClick={() => {
+                setConfirmandoBajaId(null)
+                setErrorAccion(null)
+              }}
+              style={estiloBotonSecundario}
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={() => eliminarLote(confirmandoBajaId)}
+              disabled={eliminando}
+              style={estiloBotonPeligro}
+            >
+              {eliminando ? 'Eliminando...' : 'Sí, eliminar'}
+            </button>
+          </div>
         </Modal>
       )}
     </>
@@ -540,6 +547,8 @@ export function StockScreen() {
                 return (
                   <Fragment key={p.id}>
                     <tr
+                      className="fila-clickeable"
+                      onClick={() => setExpandido(abierto ? null : p.id)}
                       style={{
                         borderTop: '1px solid var(--color-border)',
                         // Resalta la fila cuyos lotes están desplegados.
@@ -556,7 +565,6 @@ export function StockScreen() {
                         }}
                       >
                         <button
-                          onClick={() => setExpandido(abierto ? null : p.id)}
                           style={{ border: 'none', background: 'none', fontSize: 14 }}
                           aria-label="Ver lotes"
                         >
@@ -622,7 +630,10 @@ export function StockScreen() {
                       <td style={{ padding: 8, textAlign: 'right' }}>
                         {esAdmin ? (
                           <button
-                            onClick={() => setProductoEditando(p)}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setProductoEditando(p)
+                            }}
                             style={{ ...estiloBotonSecundario, padding: '4px 10px', fontSize: 12 }}
                           >
                             Editar
@@ -731,8 +742,10 @@ export function StockScreen() {
           <FormularioProductoNuevo
             enModal
             categorias={categorias.datos}
+            marcas={marcas.datos}
             proveedores={proveedores.datos}
             onCategoriaCreada={categorias.refrescar}
+            onMarcaCreada={marcas.refrescar}
             onProveedorCreado={proveedores.refrescar}
             onCerrar={() => setAltaAbierta(false)}
             onGuardado={refrescarListado}
@@ -749,7 +762,9 @@ export function StockScreen() {
           <FormularioEdicionProducto
             producto={productoEditando}
             categorias={categorias.datos}
+            marcas={marcas.datos}
             onCategoriaCreada={categorias.refrescar}
+            onMarcaCreada={marcas.refrescar}
             onCerrar={() => setProductoEditando(null)}
             onGuardado={refrescarListado}
           />

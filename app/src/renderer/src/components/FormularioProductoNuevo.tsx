@@ -12,11 +12,12 @@
 
 import { useState } from 'react'
 import { categoriasApi } from '../api/categorias'
+import { marcasApi } from '../api/marcas'
 import { proveedoresApi } from '../api/proveedores'
 import { comprasApi } from '../api/compras'
 import { ApiClientError } from '../api/client'
 import { useAuth } from '../data/AuthContext'
-import type { Proveedor } from '../api/types'
+import type { Marca, Proveedor } from '../api/types'
 import { useNavegacionConEnter } from '../screens/useNavegacionConEnter'
 import { InputMonto } from './InputMonto'
 import {
@@ -27,20 +28,29 @@ import {
   estiloBotonSecundario,
   estiloInput
 } from './formularioBase'
-import { SelectorBuscable, useMarcasSelector } from './SelectorBuscable'
+import { SelectorBuscable } from './SelectorBuscable'
 
 export function FormularioProductoNuevo({
   categorias,
+  marcas,
   proveedores,
   onCategoriaCreada,
+  onMarcaCreada,
   onProveedorCreado,
   onCerrar,
   onGuardado,
   enModal = false
 }: {
   categorias: { id: number; nombre: string }[]
+  // Recibidas del padre (StockScreen/CompraScreen ya las cargan arriba) en
+  // vez de pedirlas de nuevo acá con useMarcasSelector(): acá no había bug
+  // visible (marcaId arranca vacío en un alta), pero igual duplicaba el
+  // fetch en cada apertura del formulario — se saca por consistencia con el
+  // mismo arreglo en FormularioEdicionProducto.tsx.
+  marcas: { id: number; nombre: string }[]
   proveedores: Proveedor[]
   onCategoriaCreada: () => void
+  onMarcaCreada: () => void
   onProveedorCreado: () => void
   onCerrar: () => void
   onGuardado: () => void
@@ -50,7 +60,12 @@ export function FormularioProductoNuevo({
   const [nombre, setNombre] = useState('')
   const [categoriaId, setCategoriaId] = useState<number | ''>('')
   const [marcaId, setMarcaId] = useState<number | ''>('')
-  const { marcas, crearMarca } = useMarcasSelector()
+
+  const crearMarca = async (nombre: string): Promise<Marca> => {
+    const r = await marcasApi.crear(token ?? '', nombre)
+    if (!r.ok) throw new ApiClientError(r.error.message)
+    return r.data
+  }
   const [proveedorId, setProveedorId] = useState<number | ''>('')
   const [fecha, setFecha] = useState(new Date().toISOString().slice(0, 10))
   const [cantidad, setCantidad] = useState<number | ''>('')
@@ -156,11 +171,11 @@ export function FormularioProductoNuevo({
           placeholderNuevo="Nombre de la categoría"
         />
         <SelectorBuscable
-          items={marcas.datos}
+          items={marcas}
           valor={marcaId}
           onCambiar={setMarcaId}
           onCrear={crearMarca}
-          onCreado={marcas.refrescar}
+          onCreado={onMarcaCreada}
           etiquetaCampo="Marca (opcional)"
           etiquetaBotonNuevo="+ Nueva marca"
           tituloAlta="Nueva marca"

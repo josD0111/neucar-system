@@ -89,15 +89,19 @@ function useRecursoAsync<T>(
 // useTiposServicio: el servidor lo rechazaría igual, y evita un 401 de
 // paso al entrar como Empleado.
 export function useCategorias(token?: string | null): RecursoAsync<Categoria[]> {
-  return useRecursoAsync<Categoria[]>([], () => (token ? categoriasApi.listar(token) : []), [
-    token
-  ])
+  return useRecursoAsync<Categoria[]>(
+    [],
+    () => (token ? categoriasApi.listar(token) : Promise.resolve([])),
+    [token]
+  )
 }
 
 export function useProveedores(token?: string | null): RecursoAsync<Proveedor[]> {
-  return useRecursoAsync<Proveedor[]>([], () => (token ? proveedoresApi.listar(token) : []), [
-    token
-  ])
+  return useRecursoAsync<Proveedor[]>(
+    [],
+    () => (token ? proveedoresApi.listar(token) : Promise.resolve([])),
+    [token]
+  )
 }
 
 // Valor inicial de la respuesta paginada, antes de que llegue la primera

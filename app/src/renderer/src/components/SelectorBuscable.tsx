@@ -13,6 +13,7 @@
 // abiertos a la vez choquen por el mismo id de lista.
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useMarcas } from '../api/hooks'
 import { marcasApi } from '../api/marcas'
 import { useAuth } from '../data/AuthContext'
@@ -77,10 +78,41 @@ export function SelectorBuscable<T extends ItemConNombre>({
 }) {
   const listboxId = useId()
   const contenedorRef = useRef<HTMLDivElement>(null)
+  // La lista se dibuja en un portal (ver más abajo), así que ya no es
+  // descendiente de `contenedorRef` en el DOM. Se necesita su propia ref
+  // para que el cierre por clic afuera (`manejarClicFuera`) no la trate
+  // como "afuera" cuando en realidad el clic fue sobre una opción.
+  const listaPortalRef = useRef<HTMLUListElement>(null)
+  // Caja que envuelve el input: de acá se mide la posición de la lista.
+  const cajaRef = useRef<HTMLDivElement>(null)
+  // Posición en pantalla de la lista (coordenadas de viewport, por eso la
+  // lista usa `position: fixed`). null mientras no se calculó todavía.
+  const [posicionLista, setPosicionLista] = useState<{
+    top: number
+    left: number
+    width: number
+  } | null>(null)
   // Para devolver el foco al selector al cerrar el modal de alta.
   const inputRef = useRef<HTMLInputElement>(null)
   // Evita que ese foco programático abra la lista desplegable.
-  const omitirAperturaAlEnfocar = useRef(false)
+  // Arranca en `true` porque, si este selector es el PRIMER campo del
+  // formulario, useNavegacionConEnter le da foco automáticamente al
+  // montarse el formulario; ese foco programático no debe abrir la lista
+  // (ver efecto de abajo, que la vuelve a `false` apenas termina el montaje
+  // inicial). Para cualquier foco posterior (clic o tab del usuario), ya
+  // está en `false` y la apertura al enfocar funciona como siempre.
+  const omitirAperturaAlEnfocar = useRef(true)
+
+  // Al montar, deja pasar un ciclo antes de reactivar la apertura al
+  // enfocar. React corre los efectos de los hijos (este) antes que los del
+  // padre, así que en el instante del foco automático de
+  // useNavegacionConEnter la bandera todavía está en `true`.
+  useEffect(() => {
+    const id = setTimeout(() => {
+      omitirAperturaAlEnfocar.current = false
+    }, 0)
+    return () => clearTimeout(id)
+  }, [])
 
   const [alta, setAlta] = useState(false)
   const [nombreNuevo, setNombreNuevo] = useState('')
@@ -91,7 +123,8 @@ export function SelectorBuscable<T extends ItemConNombre>({
   const [texto, setTexto] = useState(seleccionado?.nombre ?? '')
   const [abierto, setAbierto] = useState(false)
   const [tecleando, setTecleando] = useState(false)
-  const [indiceActivo, setIndiceActivo] = useState(0)
+  // -1 = ninguna opción resaltada (campo vacío al abrir la lista).
+  const [indiceActivo, setIndiceActivo] = useState(-1)
 
   // Último valor que ESTE selector le pidió al padre a través de
   // `onCambiar`. El efecto de sincronización de abajo lo usa para distinguir
@@ -115,16 +148,48 @@ export function SelectorBuscable<T extends ItemConNombre>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [valor])
 
-  // Cierra la lista al hacer clic fuera del selector.
+  // Cierra la lista al hacer clic fuera del selector. Comprueba también
+  // `listaPortalRef`: la lista vive en un portal en document.body (ver más
+  // abajo), así que un clic sobre una opción no está "contenido" dentro de
+  // `contenedorRef` aunque visualmente esté pegado al selector.
   useEffect(() => {
     if (!abierto) return
     const manejarClicFuera = (e: MouseEvent): void => {
-      if (contenedorRef.current && !contenedorRef.current.contains(e.target as Node)) {
+      const objetivo = e.target as Node
+      const dentroDelSelector = contenedorRef.current?.contains(objetivo) ?? false
+      const dentroDeLaLista = listaPortalRef.current?.contains(objetivo) ?? false
+      if (!dentroDelSelector && !dentroDeLaLista) {
         setAbierto(false)
       }
     }
     document.addEventListener('mousedown', manejarClicFuera)
     return () => document.removeEventListener('mousedown', manejarClicFuera)
+  }, [abierto])
+
+  // Calcula dónde debe dibujarse la lista en pantalla, a partir de la
+  // posición real de `cajaRef` (coordenadas de viewport, por eso funciona
+  // con `position: fixed` sin depender del `overflow` de ningún ancestro).
+  const actualizarPosicionLista = (): void => {
+    const rect = cajaRef.current?.getBoundingClientRect()
+    if (!rect) return
+    setPosicionLista({ top: rect.bottom + 2, left: rect.left, width: rect.width })
+  }
+
+  // Mientras la lista está abierta, recalcula su posición si el modal (o la
+  // ventana) scrollea o cambia de tamaño — si no, al sacar la lista del
+  // flujo normal del DOM (portal), quedaría "pegada" en el lugar viejo.
+  // `capture: true` en el scroll: el contenedor que scrollea es un
+  // ancestro (el `overflowY: auto` del Modal), y el evento `scroll` no
+  // burbujea, así que hay que escucharlo en la fase de captura para
+  // enterarse igual.
+  useEffect(() => {
+    if (!abierto) return
+    window.addEventListener('scroll', actualizarPosicionLista, true)
+    window.addEventListener('resize', actualizarPosicionLista)
+    return () => {
+      window.removeEventListener('scroll', actualizarPosicionLista, true)
+      window.removeEventListener('resize', actualizarPosicionLista)
+    }
   }, [abierto])
 
   const filtrados =
@@ -133,9 +198,14 @@ export function SelectorBuscable<T extends ItemConNombre>({
       : items
 
   const abrir = (): void => {
+    actualizarPosicionLista()
     setAbierto(true)
     setTecleando(false)
-    setIndiceActivo(0)
+    // Si ya hay un valor cargado, se resalta esa misma opción (así, si el
+    // usuario no cambia nada, Enter no "elige" otra cosa). Si el campo
+    // está vacío, no se resalta nada: Enter sin tocar la lista no debe
+    // seleccionar la primera opción porque sí.
+    setIndiceActivo(seleccionado ? items.findIndex((i) => i.id === seleccionado.id) : -1)
   }
 
   const elegir = (item: T): void => {
@@ -160,6 +230,11 @@ export function SelectorBuscable<T extends ItemConNombre>({
   const manejarCambioTexto = (nuevoTexto: string): void => {
     setTexto(nuevoTexto)
     setTecleando(true)
+    // Calcula la posición acá también (no solo en `abrir()`): si el usuario
+    // empieza tipeando sin haber hecho antes click ni usado las flechas
+    // (ej. foco automático al montar el formulario), `posicionLista` nunca
+    // se calculó y la lista no se renderiza aunque `abierto` sea true.
+    actualizarPosicionLista()
     setAbierto(true)
     setIndiceActivo(0)
     // Si lo tipeado coincide exacto con una opción (ej. se pegó el nombre
@@ -204,9 +279,18 @@ export function SelectorBuscable<T extends ItemConNombre>({
       e.preventDefault()
       setIndiceActivo((i) => Math.max(i - 1, 0))
     } else if (e.key === 'Enter') {
+      const item = indiceActivo >= 0 ? filtrados[indiceActivo] : undefined
+      // Nada resaltado (campo vacío, recién abierto) o resaltado el mismo
+      // valor que ya estaba cargado: este Enter no cambia nada, así que se
+      // deja pasar sin `preventDefault` para que la navegación del
+      // formulario avance al siguiente campo en el mismo Enter, en vez de
+      // "gastarlo" reseleccionando lo mismo.
+      if (!item || item.id === valor) {
+        setAbierto(false)
+        return
+      }
       e.preventDefault()
-      const item = filtrados[indiceActivo]
-      if (item) elegir(item)
+      elegir(item)
     }
   }
 
@@ -271,7 +355,7 @@ export function SelectorBuscable<T extends ItemConNombre>({
     <>
       <Campo label={etiquetaCampo}>
         <div ref={contenedorRef} style={{ display: 'flex', gap: 4 }}>
-          <div style={{ position: 'relative', width: 220 }}>
+          <div ref={cajaRef} style={{ position: 'relative', width: 220 }}>
             <input
               ref={inputRef}
               role="combobox"
@@ -319,61 +403,78 @@ export function SelectorBuscable<T extends ItemConNombre>({
                 ×
               </button>
             )}
-            {abierto && (
-              <ul
-                id={listboxId}
-                role="listbox"
-                style={{
-                  position: 'absolute',
-                  top: 'calc(100% + 2px)',
-                  left: 0,
-                  right: 0,
-                  margin: 0,
-                  padding: 4,
-                  listStyle: 'none',
-                  background: 'var(--color-surface)',
-                  border: '1px solid var(--color-border)',
-                  borderRadius: 'var(--radius)',
-                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-                  maxHeight: ALTO_MAXIMO_LISTA,
-                  overflowY: 'auto',
-                  zIndex: 20
-                }}
-              >
-                {filtrados.length === 0 ? (
-                  <li
-                    style={{ padding: '6px 8px', fontSize: 12, color: 'var(--color-text-muted)' }}
-                  >
-                    Sin resultados.
-                  </li>
-                ) : (
-                  filtrados.map((item, i) => (
+            {abierto &&
+              posicionLista &&
+              createPortal(
+                // Portal a document.body: `Modal.tsx` tiene `overflowY: auto`
+                // en su contenedor, y un `position: absolute` normal queda
+                // recortado por ese scroll aunque esté "por encima" en
+                // z-index. Al vivir en document.body, la lista ya no es
+                // descendiente del contenedor que recorta. `position: fixed`
+                // + coordenadas de `getBoundingClientRect()` en vez de
+                // `absolute`, porque ahora se posiciona respecto al viewport,
+                // no respecto a un ancestro. zIndex 70: por encima del Modal
+                // (zIndex 60 en Modal.tsx), para no quedar tapada por él.
+                <ul
+                  ref={listaPortalRef}
+                  id={listboxId}
+                  role="listbox"
+                  style={{
+                    position: 'fixed',
+                    top: posicionLista.top,
+                    left: posicionLista.left,
+                    width: posicionLista.width,
+                    margin: 0,
+                    padding: 4,
+                    listStyle: 'none',
+                    background: 'var(--color-surface)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: 'var(--radius)',
+                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+                    maxHeight: ALTO_MAXIMO_LISTA,
+                    overflowY: 'auto',
+                    zIndex: 70
+                  }}
+                >
+                  {filtrados.length === 0 ? (
                     <li
-                      key={item.id}
-                      role="option"
-                      aria-selected={item.id === valor}
-                      // onMouseDown (no onClick) + preventDefault: la opción se
-                      // elige ANTES de que el input pierda el foco.
-                      onMouseDown={(e) => {
-                        e.preventDefault()
-                        elegir(item)
-                      }}
-                      onMouseEnter={() => setIndiceActivo(i)}
                       style={{
                         padding: '6px 8px',
-                        borderRadius: 'var(--radius)',
-                        fontSize: 13,
-                        cursor: 'pointer',
-                        background: i === indiceActivo ? 'var(--color-bg)' : 'transparent',
-                        fontWeight: item.id === valor ? 600 : 400
+                        fontSize: 12,
+                        color: 'var(--color-text-muted)'
                       }}
                     >
-                      {item.nombre}
+                      Sin resultados.
                     </li>
-                  ))
-                )}
-              </ul>
-            )}
+                  ) : (
+                    filtrados.map((item, i) => (
+                      <li
+                        key={item.id}
+                        role="option"
+                        aria-selected={item.id === valor}
+                        // onMouseDown (no onClick) + preventDefault: la opción se
+                        // elige ANTES de que el input pierda el foco.
+                        onMouseDown={(e) => {
+                          e.preventDefault()
+                          elegir(item)
+                        }}
+                        onMouseEnter={() => setIndiceActivo(i)}
+                        style={{
+                          padding: '6px 8px',
+                          borderRadius: 'var(--radius)',
+                          fontSize: 13,
+                          cursor: 'pointer',
+                          background: i === indiceActivo ? 'var(--color-bg)' : 'transparent',
+                          fontWeight: item.id === valor ? 600 : 400
+                        }}
+                      >
+                        {item.nombre}
+                      </li>
+                    ))
+                  )}
+                </ul>,
+                document.body
+              )}
           </div>
           <button
             type="button"

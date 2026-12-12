@@ -6,10 +6,11 @@
 
 import { useState } from 'react'
 import { categoriasApi } from '../api/categorias'
+import { marcasApi } from '../api/marcas'
 import { productosApi } from '../api/productos'
 import { ApiClientError } from '../api/client'
 import { useAuth } from '../data/AuthContext'
-import type { Producto } from '../api/types'
+import type { Marca, Producto } from '../api/types'
 import { InputMonto } from './InputMonto'
 import { useNavegacionConEnter } from '../screens/useNavegacionConEnter'
 import {
@@ -19,18 +20,27 @@ import {
   estiloBotonSecundario,
   estiloInput
 } from './formularioBase'
-import { SelectorBuscable, useMarcasSelector } from './SelectorBuscable'
+import { SelectorBuscable } from './SelectorBuscable'
 
 export function FormularioEdicionProducto({
   producto,
   categorias,
+  marcas,
   onCategoriaCreada,
+  onMarcaCreada,
   onCerrar,
   onGuardado
 }: {
   producto: Producto
   categorias: { id: number; nombre: string }[]
+  // Recibidas del padre (StockScreen ya las carga arriba, se usan en el
+  // filtro de la tabla) en vez de pedirlas de nuevo acá con
+  // useMarcasSelector(): ese fetch propio arrancaba en `[]` y tardaba en
+  // responder, así que la marca del producto no se veía precargada al abrir
+  // el modal, aunque el valor interno (`marcaId`) sí fuera correcto.
+  marcas: { id: number; nombre: string }[]
   onCategoriaCreada: () => void
+  onMarcaCreada: () => void
   onCerrar: () => void
   onGuardado: () => void
 }): React.JSX.Element {
@@ -38,8 +48,16 @@ export function FormularioEdicionProducto({
   const [nombre, setNombre] = useState(producto.nombre)
   const [categoriaId, setCategoriaId] = useState<number | ''>(producto.categoriaId)
   const [marcaId, setMarcaId] = useState<number | ''>(producto.marcaId ?? '')
-  const { marcas, crearMarca } = useMarcasSelector()
-    // La API manda el precio como string ("150000.00"); se redondea porque en
+
+  // Misma lógica que tenía useMarcasSelector (ver SelectorBuscable.tsx), acá
+  // porque `marcas` ahora la pasa el padre y el fetch ya no es cosa de este
+  // componente.
+  const crearMarca = async (nombre: string): Promise<Marca> => {
+    const r = await marcasApi.crear(token ?? '', nombre)
+    if (!r.ok) throw new ApiClientError(r.error.message)
+    return r.data
+  }
+  // La API manda el precio como string ("150000.00"); se redondea porque en
   // guaraníes no hay decimales.
   const [precioBase, setPrecioBase] = useState<number | ''>(Math.round(Number(producto.precioBase)))
   const [stockMinimo, setStockMinimo] = useState<number | ''>(producto.stockMinimo ?? '')
@@ -111,11 +129,11 @@ export function FormularioEdicionProducto({
           placeholderNuevo="Nombre de la categoría"
         />
         <SelectorBuscable
-          items={marcas.datos}
+          items={marcas}
           valor={marcaId}
           onCambiar={setMarcaId}
           onCrear={crearMarca}
-          onCreado={marcas.refrescar}
+          onCreado={onMarcaCreada}
           etiquetaCampo="Marca (opcional)"
           etiquetaBotonNuevo="+ Nueva marca"
           tituloAlta="Nueva marca"
