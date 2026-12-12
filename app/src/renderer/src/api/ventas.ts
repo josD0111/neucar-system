@@ -5,7 +5,7 @@
 // sprint-2-backlog.md, punto 5), así que usa `apiFetch` con token — mismo
 // cliente que `clientes`/`auth` (ver api/client.ts).
 
-import { abrirPdfAutenticado, apiFetch } from './client'
+import { API_URL, visualizarPdf, apiFetch } from './client'
 import type { FiltrosVentas, PaginaVentas, VentaConItems, VentaDetalle, VentaInput } from './types'
 
 export const ventasApi = {
@@ -32,9 +32,12 @@ export const ventasApi = {
   // middleware/servicio (ver routes/ventas.ts, services/ventas.ts).
   registrar: (token: string | null, input: VentaInput) =>
     apiFetch<VentaConItems>('/api/ventas', { method: 'POST', body: input, token }),
-  // Abre el comprobante de venta en PDF con el lector del sistema (HU-21),
-  // mismo mecanismo que creditosApi.abrirComprobanteSaldo (ver
-  // api/client.ts, abrirPdfAutenticado, y api/creditos.ts).
+  // Muestra el comprobante de venta en PDF con el visor integrado de
+  // Electron (HU-21). Migrado en Sprint 5, punto 1, desde el mecanismo de
+  // archivo temporal + lector externo (ver visualizarPdf en api/client.ts
+  // para el porqué). creditosApi.abrirComprobanteSaldo (saldo de cliente)
+  // todavía usa el mecanismo viejo — se migra después, por separado, por
+  // ser un comprobante que se firma en papel (ver nota ahí).
   abrirComprobante: (token: string | null, id: number) =>
-    abrirPdfAutenticado(`/api/ventas/${id}/comprobante-pdf`, token, `venta-${id}.pdf`)
+    visualizarPdf(`${API_URL}/api/ventas/${id}/comprobante-pdf`, `Comprobante de venta #${id}`, token)
 }

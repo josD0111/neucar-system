@@ -204,12 +204,12 @@ function DetalleVenta({
   token: string | null
   onPagoRegistrado: () => void
 }): React.JSX.Element {
-  // Comprobante de venta en PDF (HU-21). Mismo patrón que
-  // ClienteScreen.tsx/descargarComprobante: deshabilitar el botón mientras
-  // se arma el PDF (fetch + conversión a base64 + viaje por IPC), no
-  // mientras el usuario lo tiene abierto en su lector — ver la nota larga
-  // en main/index.ts (ipcMain.handle('pdf:abrir')) sobre por qué no hay que
-  // esperar a que el usuario cierre el visor para esto.
+  // Comprobante de venta en PDF (HU-21). Deshabilitar el botón mientras se
+  // arma el PDF (fetch + conversión a base64 + viaje por IPC). Desde
+  // Sprint 5, punto 1, se muestra con el visor integrado de Electron
+  // (ventasApi.abrirComprobante → visualizarPdf en api/client.ts) en vez
+  // del lector externo del sistema; ClienteScreen.tsx/descargarComprobante
+  // (saldo de cliente) todavía usa el mecanismo viejo.
   const [generandoComprobante, setGenerandoComprobante] = useState(false)
   const [errorComprobante, setErrorComprobante] = useState<string | null>(null)
 

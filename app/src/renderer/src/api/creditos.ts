@@ -4,7 +4,7 @@
 // src/main/api/routes/clientes.ts, rutas /:id/saldo, /:id/saldo-pdf y
 // /creditos-vencidos — HU-10.2, HU-11, HU-12).
 
-import { abrirPdfAutenticado, apiFetch } from './client'
+import { API_URL, visualizarPdf, apiFetch } from './client'
 import type { CreditoVencido, SaldoCliente } from './types'
 
 export const creditosApi = {
@@ -16,13 +16,16 @@ export const creditosApi = {
   creditosVencidos: (token: string | null) =>
     apiFetch<CreditoVencido[]>('/api/clientes/creditos-vencidos', { token }),
 
-  // Abre el comprobante de saldo en PDF con el lector del sistema (HU-12).
-  // El nombre de archivo se arma acá porque coincide con el que ya usa el
-  // servidor en el header Content-Disposition (ver routes/clientes.ts).
+  // Muestra el comprobante de saldo en PDF con el visor integrado de
+  // Electron (HU-12). Migrado en Sprint 5, punto 1, desde el mecanismo de
+  // archivo temporal + lector externo (ver visualizarPdf en api/client.ts).
+  // Este PDF es el más sensible de los tres migrados: el dueño lo imprime
+  // para que el cliente lo firme como constancia de deuda — se migró
+  // último, después de validar comprobante de venta (ventasApi), por eso.
   abrirComprobanteSaldo: (token: string | null, clienteId: number) =>
-    abrirPdfAutenticado(
-      `/api/clientes/${clienteId}/saldo-pdf`,
-      token,
-      `saldo-cliente-${clienteId}.pdf`
+    visualizarPdf(
+      `${API_URL}/api/clientes/${clienteId}/saldo-pdf`,
+      `Comprobante de saldo — cliente #${clienteId}`,
+      token
     )
 }

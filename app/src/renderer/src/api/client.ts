@@ -248,28 +248,32 @@ export async function abrirPdfAutenticado(
   }
 }
 
-// Muestra un PDF que NO exige sesión (ej.: listado de stock) con el visor
-// de PDF integrado de Electron, en vez de descargarlo con un <a href>
-// (Sprint 5, punto 1).
+// Muestra un PDF con el visor de PDF integrado de Electron, en vez de
+// delegar al lector externo del sistema (Sprint 5, punto 1 — probado
+// primero con el listado de stock, que no exige sesión; `token` se agrega
+// después para poder migrar también comprobante de venta y saldo de
+// cliente, que sí la exigen).
 //
-// Por qué no reutiliza abrirPdfAutenticado: esa función manda el PDF al
-// proceso principal para que lo escriba a un archivo temporal y lo abra
-// con el lector externo del sistema (shell.openPath) — mecanismo pensado
-// para PDFs con sesión (comprobante de venta, saldo de cliente, HU-12).
-// Acá se prueba un enfoque distinto: visualizarPdf (ver preload/index.ts
-// y main/index.ts, ipcMain.handle('pdf:visualizar')) no escribe ningún
-// archivo ni depende de un lector externo instalado, porque usa el visor
-// de PDF que trae el propio Electron (Chromium). Si la prueba en Stock
-// funciona bien, se evalúa migrar también los otros dos.
+// Por qué no reutiliza abrirPdfAutenticado para escribirlo a disco: esa
+// función manda el PDF al proceso principal para que lo escriba a un
+// archivo temporal y lo abra con el lector externo del sistema
+// (shell.openPath). Acá se usa un enfoque distinto: visualizarPdf (ver
+// preload/index.ts y main/index.ts, ipcMain.handle('pdf:visualizar')) no
+// escribe ningún archivo ni depende de un lector externo instalado, porque
+// usa el visor de PDF que trae el propio Electron (Chromium).
 //
-// `url` ya viene completa (ver urlPdfListadoStock) porque este PDF no
-// necesita token ni armar el path a mano como hace abrirPdfAutenticado.
+// `url` viene completa (armada por el llamador, con o sin querystring de
+// filtros) en vez de un `path` relativo como hace abrirPdfAutenticado,
+// porque el primer uso (urlPdfListadoStock) ya arma la URL completa.
 export async function visualizarPdf(
   url: string,
-  titulo = 'Documento'
+  titulo = 'Documento',
+  token?: string | null
 ): Promise<{ ok: true } | { ok: false; mensaje: string }> {
   try {
-    const res = await fetch(url)
+    const res = await fetch(url, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    })
     const contentType = res.headers.get('content-type') ?? ''
     if (!contentType.includes('application/pdf')) {
       // No vino el PDF: el cuerpo es el error de la API ({ ok:false, error }).
