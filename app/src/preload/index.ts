@@ -8,9 +8,15 @@ import { electronAPI } from '@electron-toolkit/preload'
 // con el lector de PDF del sistema operativo — ver la nota larga en
 // main/index.ts (ipcMain.handle('pdf:abrir', ...)) sobre por qué hace falta
 // este viaje por IPC en vez de window.open(blob:...).
+// visualizarPdf (Sprint 5, punto 1): puente para mostrar un PDF generado en
+// memoria con el visor de PDF integrado de Chromium (sin pasar por el
+// lector externo del sistema ni por un archivo temporal) — ver la nota
+// larga en main/index.ts (ipcMain.handle('pdf:visualizar', ...)).
 const api = {
   abrirPdf: (base64: string, nombreArchivo: string): Promise<void> =>
-    ipcRenderer.invoke('pdf:abrir', base64, nombreArchivo)
+    ipcRenderer.invoke('pdf:abrir', base64, nombreArchivo),
+  visualizarPdf: (base64: string, titulo: string): Promise<void> =>
+    ipcRenderer.invoke('pdf:visualizar', base64, titulo)
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to

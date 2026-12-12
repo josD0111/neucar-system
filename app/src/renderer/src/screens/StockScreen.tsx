@@ -17,7 +17,7 @@ import { useCategorias, useMarcas, useProductos, useProveedores } from '../api/h
 import { productosApi } from '../api/productos'
 import { comprasApi } from '../api/compras'
 import { useAuth } from '../data/AuthContext'
-import { urlPdfListadoStock, ApiClientError } from '../api/client'
+import { urlPdfListadoStock, visualizarPdf, ApiClientError } from '../api/client'
 import { useStockAlert } from '../data/StockAlertContext'
 import type { LoteDeProducto, Proveedor, Producto } from '../api/types'
 import { Modal } from '../components/Modal'
@@ -308,6 +308,14 @@ export function StockScreen() {
   const [altaAbierta, setAltaAbierta] = useState(false)
 
   const [marcaFiltro, setMarcaFiltro] = useState<number | ''>('')
+
+  // Sprint 5, punto 1: estado del botón "Ver listado (PDF)" (ver
+  // visualizarPdf en api/client.ts). generandoPdf deshabilita el botón
+  // mientras se pide y arma el PDF; errorPdf muestra el motivo si falla
+  // (por ejemplo, el servidor local caído).
+  const [generandoPdf, setGenerandoPdf] = useState(false)
+  const [errorPdf, setErrorPdf] = useState<string | null>(null)
+
   const { token, usuario } = useAuth()
   // Defensa en el cliente (el servidor ya exige rol Administrador en PATCH
   // /api/productos/:id, Sprint 4 punto 9): el Empleado no debería ni ver
@@ -408,21 +416,38 @@ export function StockScreen() {
 
         {/* Acciones de la pantalla (no son filtros). */}
         <div style={{ display: 'flex', gap: 'var(--space-2)', flexShrink: 0 }}>
-          <a
-            href={urlPdfListadoStock({
-              categoriaId: categoriaId || undefined,
-              marcaId: marcaFiltro || undefined,
-              q,
-              soloConStock,
-              soloStockBajo: verStockBajo
-            })}
-            target="_blank"
-            rel="noreferrer"
-            style={{ ...estiloBotonSecundario, textDecoration: 'none' }}
+          {/* Sprint 5, punto 1: antes era un <a href target="_blank">, que
+           * abría el navegador del sistema en vez de un lector de PDF. Ahora
+           * pide el PDF con fetch y lo muestra con el visor integrado de
+           * Electron (ver visualizarPdf en api/client.ts) — prueba piloto
+           * antes de decidir si se migra también venta/saldo. */}
+          <button
+            onClick={async () => {
+              setErrorPdf(null)
+              setGenerandoPdf(true)
+              const resultado = await visualizarPdf(
+                urlPdfListadoStock({
+                  categoriaId: categoriaId || undefined,
+                  marcaId: marcaFiltro || undefined,
+                  q,
+                  soloConStock,
+                  soloStockBajo: verStockBajo
+                }),
+                'Listado de stock'
+              )
+              if (!resultado.ok) setErrorPdf(resultado.mensaje)
+              setGenerandoPdf(false)
+            }}
+            disabled={generandoPdf}
+            style={estiloBotonSecundario}
           >
             {/* El texto avisa que el PDF respeta los filtros activos. */}
-            {hayFiltrosActivos ? 'Descargar listado filtrado (PDF)' : 'Descargar listado (PDF)'}
-          </a>
+            {generandoPdf
+              ? 'Generando…'
+              : hayFiltrosActivos
+                ? 'Ver listado filtrado (PDF)'
+                : 'Ver listado (PDF)'}
+          </button>
           {esAdmin && (
             <button onClick={() => setAltaAbierta(true)} style={estiloBotonPrincipal}>
               + Nuevo producto
@@ -518,6 +543,7 @@ export function StockScreen() {
         </div>
 
         {errorListado && <MensajeError mensaje={errorListado} />}
+        {errorPdf && <MensajeError mensaje={errorPdf} />}
       </Panel>
 
       <Panel>

@@ -8,6 +8,14 @@ import { startServer } from './api/server'
 import { seedTiposServicio, seedUsuarios } from './db/seed'
 let apiServer: Server | null = null
 
+// Referencia a la última ventana de visualización de PDF abierta (ver
+// ipcMain.handle('pdf:visualizar', ...) más abajo). Se usa solo para
+// cerrarla antes de abrir una nueva, así nunca quedan varias acumuladas si
+// el usuario pide el PDF repetidas veces sin cerrar la anterior — cada
+// BrowserWindow es un proceso renderer de Chromium aparte, no es gratis en
+// memoria dejarlas abiertas sin control.
+let ventanaPdfActual: BrowserWindow | null = null
+
 // Abre un PDF generado por el renderer (ej. comprobante de saldo de
 // cliente, HU-12) con el lector de PDF predeterminado del sistema.
 //
@@ -46,6 +54,57 @@ ipcMain.handle('pdf:abrir', async (_evento, base64: string, nombreArchivo: strin
   shell.openPath(rutaArchivo).then((error) => {
     if (error) console.error(`No se pudo abrir el PDF temporal (${rutaArchivo}):`, error)
   })
+})
+
+// Visualiza un PDF generado en memoria con el visor de PDF integrado de
+// Chromium (Sprint 5, punto 1 — listado de stock), en vez de delegar al
+// lector de PDF del sistema operativo como hace 'pdf:abrir'.
+//
+// Diferencias con 'pdf:abrir' (no se reemplaza ese handler, conviven las
+// dos vías mientras no se decida migrar venta/saldo a esta también):
+//   - No se escribe ningún archivo temporal: el PDF se carga directo como
+//     `data:` URL, así que no hay nada que limpiar después (a diferencia
+//     de 'pdf:abrir', que deja un archivo en app.getPath('temp') por cada
+//     vez que se usa y nunca lo borra).
+//   - No depende de que el sistema tenga un lector de PDF externo
+//     asociado: el visor viene con el propio Electron (Chromium), así que
+//     el comportamiento es el mismo sin importar qué tenga instalado la
+//     PC del taller.
+//   - `webPreferences.plugins: true` es lo que habilita ese visor interno;
+//     sin esto Electron intentaría descargar el `data:` URL en vez de
+//     mostrarlo. El visor trae sus propios botones de imprimir/descargar
+//     en la barra superior, así que por ahora no se agrega un botón propio
+//     en la app que llame a webContents.print() — se prueba primero así
+//     de simple en Stock antes de decidir si vale la pena en el resto.
+//
+// Como mucho una ventana de PDF abierta a la vez: si ya hay una (de un
+// pedido anterior que el usuario no cerró), se cierra antes de abrir la
+// nueva, en vez de reutilizarla (recargarle el contenido). Se prefirió
+// cerrar-y-crear antes que reusar porque evita tener que manejar casos
+// raros de la ventana reusada (por ejemplo, que se haya cerrado de una
+// forma que no disparó 'closed' a tiempo) — el costo de crear una
+// BrowserWindow nueva cada vez ya se paga igual hoy, así que no es un
+// costo extra que esto agregue.
+ipcMain.handle('pdf:visualizar', async (_evento, base64: string, titulo: string) => {
+  if (ventanaPdfActual && !ventanaPdfActual.isDestroyed()) ventanaPdfActual.close()
+
+  const ventanaPdf = new BrowserWindow({
+    width: 900,
+    height: 1000,
+    title: titulo,
+    webPreferences: { plugins: true }
+  })
+  ventanaPdf.setMenu(null)
+  ventanaPdfActual = ventanaPdf
+  // Si el usuario la cierra (o se cierra sola), que deje de ser "la
+  // ventana actual" — si no, la próxima llamada intentaría cerrar una
+  // ventana ya destruida (el chequeo isDestroyed() de arriba cubre ese
+  // caso igual, pero limpiar la referencia es más prolijo que depender
+  // solo de ese chequeo).
+  ventanaPdf.on('closed', () => {
+    if (ventanaPdfActual === ventanaPdf) ventanaPdfActual = null
+  })
+  await ventanaPdf.loadURL(`data:application/pdf;base64,${base64}`)
 })
 
 function createWindow(): void {
