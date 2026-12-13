@@ -21,6 +21,15 @@
 // todavía no se pidieron. "Cargar semana anterior" pide el siguiente bloque
 // con el cursor `antesDe` que devolvió el bloque anterior, y lo suma a lo
 // ya mostrado (nunca reemplaza ni duplica).
+//
+// Sprint 5, punto 3: hover en los dos niveles del listado (fila de día y,
+// dentro de un día expandido, cada venta). Se usa `.tarjeta-clickeable`
+// (main.css) en vez de fijar el `background` inline como antes, para poder
+// expresar el `:hover` en CSS. El `border: 'none'` de estos botones sigue
+// inline a propósito (acá el borde visible es el del contenedor que los
+// envuelve, no el del botón): como un valor inline siempre gana sobre la
+// clase, el `border` que trae `.tarjeta-clickeable` para el caso de
+// CompraScreen.tsx queda sin efecto acá, sin necesidad de otra clase.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../data/AuthContext'
@@ -664,14 +673,15 @@ export function VentasScreen(): React.JSX.Element {
                 return (
                   <div
                     key={grupo.clave}
+                    className="contorno-resaltable"
                     style={{
-                      border: '1px solid var(--color-border)',
                       borderRadius: 'var(--radius)',
                       overflow: 'hidden'
                     }}
                   >
                     <button
                       type="button"
+                      className="tarjeta-clickeable"
                       onClick={() => alternarDia(grupo.clave)}
                       style={{
                         width: '100%',
@@ -684,8 +694,10 @@ export function VentasScreen(): React.JSX.Element {
                         // mismo gris que el contenido de abajo al expandir, y
                         // todo el bloque se volvía un solo gris indistinguible).
                         // El límite entre encabezado y contenido se marca con
-                        // un borde, no con un cambio de color de fondo.
-                        background: 'var(--color-surface)',
+                        // un borde, no con un cambio de color de fondo. El
+                        // blanco en reposo ahora lo pone `.tarjeta-clickeable`
+                        // (antes inline acá), para poder oscurecerlo solo en
+                        // hover sin tocar este criterio (Sprint 5, punto 3).
                         borderBottom: diaExpandido ? '1px solid var(--color-border)' : 'none',
                         textAlign: 'left',
                         cursor: 'pointer'
@@ -728,8 +740,8 @@ export function VentasScreen(): React.JSX.Element {
                           return (
                             <div
                               key={v.id}
+                              className="contorno-resaltable"
                               style={{
-                                border: '1px solid var(--color-border)',
                                 borderRadius: 'var(--radius)',
                                 overflow: 'hidden',
                                 background: 'var(--color-surface)'
@@ -737,6 +749,7 @@ export function VentasScreen(): React.JSX.Element {
                             >
                               <button
                                 type="button"
+                                className="tarjeta-clickeable"
                                 onClick={() => alternarExpandida(v.id)}
                                 style={{
                                   width: '100%',
@@ -746,10 +759,10 @@ export function VentasScreen(): React.JSX.Element {
                                   padding: 'var(--space-3)',
                                   border: 'none',
                                   // Mismo criterio que el encabezado de día:
-                                  // blanco siempre, el límite se marca con un
-                                  // borde (no con el gris de la bandeja que
-                                  // está detrás).
-                                  background: 'var(--color-surface)',
+                                  // blanco siempre (ahora vía
+                                  // `.tarjeta-clickeable`, Sprint 5 punto 3),
+                                  // el límite se marca con un borde (no con
+                                  // el gris de la bandeja que está detrás).
                                   borderBottom: abierta ? '1px solid var(--color-border)' : 'none',
                                   textAlign: 'left',
                                   cursor: 'pointer'

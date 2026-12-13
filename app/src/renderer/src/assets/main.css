@@ -48,6 +48,50 @@ body {
   background: var(--color-border);
 }
 
+/* Sprint 5, punto 3: hover para listados hechos con <button> (no <tr> como
+ * en StockScreen) que además fijan su propio `background` y `border` inline
+ * en reposo (ej. CompraScreen.tsx, VentasScreen.tsx) — un estilo inline
+ * siempre gana sobre una regla CSS externa, así que reusar `.fila-clickeable`
+ * tal cual no alcanza: su `:hover` quedaría tapado por esos valores inline.
+ * Esta clase resuelve los dos estados (reposo y hover) para no tener que
+ * elegir entre eso y un `!important`. El borde se oscurece en hover porque,
+ * con el mismo color que el fondo (`--color-border` en ambos), la fila se
+ * ve sin borde al pasar el mouse. `--color-text-muted` (ya existente, ya
+ * usado para texto secundario) en vez de un color nuevo. `transition` para
+ * que el cambio de color no sea instantáneo al pasar el mouse rápido por
+ * varias filas seguidas (no se tocó `.fila-clickeable`, que no recibió este
+ * pedido). */
+.tarjeta-clickeable {
+  cursor: pointer;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  transition:
+    background 0.1s ease-out,
+    border-color 0.1s ease-out;
+}
+
+.tarjeta-clickeable:hover {
+  background: var(--color-border);
+  border-color: var(--color-text-muted);
+}
+
+/* Sprint 5, punto 3 (VentasScreen.tsx): acá el botón clickeable no tiene
+ * borde propio (vive en el <div> que lo envuelve, con el límite entre
+ * encabezado y contenido marcado por un borde, no por el fondo — ver
+ * comentarios en VentasScreen.tsx). Al pasar el mouse por el botón, el
+ * `:hover` de CSS se dispara igual en este contenedor por ser su ancestro,
+ * así que no hace falta JS para sincronizarlos. Mismo problema y misma
+ * solución que en `.tarjeta-clickeable`: sin esto, el borde (`--color-border`)
+ * se pierde contra el fondo en hover, que es ese mismo color. */
+.contorno-resaltable {
+  border: 1px solid var(--color-border);
+  transition: border-color 0.1s ease-out;
+}
+
+.contorno-resaltable:hover {
+  border-color: var(--color-text-muted);
+}
+
 code {
   font-weight: 600;
   padding: 3px 5px;

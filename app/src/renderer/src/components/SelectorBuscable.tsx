@@ -65,12 +65,15 @@ export function SelectorBuscable<T extends ItemConNombre>({
   items: T[]
   valor: number | ''
   onCambiar: (id: number | '') => void
-  onCrear: (nombre: string) => Promise<T>
-  onCreado: () => void
+  // Alta rápida (botón "+ Nuevo" + modal): opcional. Si no se pasan
+  // `onCrear` y `etiquetaBotonNuevo`, el selector queda de solo
+  // selección/búsqueda, sin botón ni modal (ej. filtro de un historial).
+  onCrear?: (nombre: string) => Promise<T>
+  onCreado?: () => void
   etiquetaCampo: string
-  etiquetaBotonNuevo: string
+  etiquetaBotonNuevo?: string
   placeholderBuscar: string
-  placeholderNuevo: string
+  placeholderNuevo?: string
   // Título del modal de alta; si no se pasa, sale del texto del botón.
   tituloAlta?: string
   // Largo máximo del nombre nuevo (el servidor también lo valida).
@@ -114,6 +117,11 @@ export function SelectorBuscable<T extends ItemConNombre>({
     return () => clearTimeout(id)
   }, [])
 
+  // Sin `onCrear` (y sin texto para el botón) no hay alta rápida: ni botón
+  // "+ Nuevo" ni modal. Se exigen ambas porque una sin la otra no alcanza
+  // (nada que ejecutar, o nada que mostrar en el botón).
+  const permiteAlta = Boolean(onCrear && etiquetaBotonNuevo)
+
   const [alta, setAlta] = useState(false)
   const [nombreNuevo, setNombreNuevo] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -121,6 +129,18 @@ export function SelectorBuscable<T extends ItemConNombre>({
 
   const seleccionado = items.find((i) => i.id === valor) ?? null
   const [texto, setTexto] = useState(seleccionado?.nombre ?? '')
+  // Id del `setTimeout` de 150ms que arma `manejarBlur` (ver más abajo), para
+  // poder cancelarlo si `valor` cambia desde afuera (ej. "Limpiar filtros")
+  // antes de que se cumplan los 150ms. Sin esto, ese timeout viejo se
+  // ejecuta igual y puede volver a escribir el nombre anterior encima del
+  // texto que el efecto de sincronización ya vació — no alcanza con que el
+  // timeout lea el texto más actualizado, hay que evitar que corra.
+  const blurTimeoutId = useRef<ReturnType<typeof window.setTimeout> | null>(null)
+  useEffect(() => {
+    return () => {
+      if (blurTimeoutId.current !== null) window.clearTimeout(blurTimeoutId.current)
+    }
+  }, [])
   const [abierto, setAbierto] = useState(false)
   const [tecleando, setTecleando] = useState(false)
   // -1 = ninguna opción resaltada (campo vacío al abrir la lista).
@@ -145,6 +165,13 @@ export function SelectorBuscable<T extends ItemConNombre>({
     if (ultimoValorPropio.current === valor) return
     ultimoValorPropio.current = valor
     setTexto(seleccionado?.nombre ?? '')
+    // Si había un cierre de blur pendiente (ver `manejarBlur`), se cancela:
+    // ya no tiene sentido que corra con el texto viejo, el cambio vino de
+    // afuera y ya se sincronizó acá.
+    if (blurTimeoutId.current !== null) {
+      window.clearTimeout(blurTimeoutId.current)
+      blurTimeoutId.current = null
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [valor])
 
@@ -246,8 +273,11 @@ export function SelectorBuscable<T extends ItemConNombre>({
 
   const manejarBlur = (): void => {
     // El cierre se retrasa un instante para que un clic sobre una opción
-    // (onMouseDown) ya haya sido procesado antes de descartarla.
-    window.setTimeout(() => {
+    // (onMouseDown) ya haya sido procesado antes de descartarla. Si en ese
+    // lapso `valor` cambia desde afuera (ver el efecto de sincronización más
+    // arriba), este timeout se cancela antes de llegar a ejecutarse.
+    blurTimeoutId.current = window.setTimeout(() => {
+      blurTimeoutId.current = null
       setAbierto(false)
       const encontrado = items.find((i) => i.nombre.toLowerCase() === texto.trim().toLowerCase())
       setTexto(encontrado ? encontrado.nombre : '')
@@ -320,6 +350,9 @@ export function SelectorBuscable<T extends ItemConNombre>({
   }
 
   const crear = async (): Promise<void> => {
+    // Guard defensivo: en la práctica no se llega acá sin `onCrear`, porque
+    // el botón que dispara `abrirAlta` no se renderiza si `!permiteAlta`.
+    if (!onCrear) return
     // Mismas reglas que el servidor (que es quien decide): nombre no vacío,
     // sin pasarse del largo de la columna y sin repetir uno existente.
     const limpio = limpiarNombre(nombreNuevo)
@@ -339,7 +372,7 @@ export function SelectorBuscable<T extends ItemConNombre>({
     setError(null)
     try {
       const creado = await onCrear(limpio)
-      onCreado()
+      onCreado?.()
       notificarCambio(creado.id)
       setTexto(creado.nombre)
       setNombreNuevo('')
@@ -476,17 +509,19 @@ export function SelectorBuscable<T extends ItemConNombre>({
                 document.body
               )}
           </div>
-          <button
-            type="button"
-            onClick={abrirAlta}
-            style={estiloBotonSecundario}
-            title={etiquetaBotonNuevo}
-          >
-            {etiquetaBotonNuevo}
-          </button>
+          {permiteAlta && (
+            <button
+              type="button"
+              onClick={abrirAlta}
+              style={estiloBotonSecundario}
+              title={etiquetaBotonNuevo}
+            >
+              {etiquetaBotonNuevo}
+            </button>
+          )}
         </div>
       </Campo>
-      {alta && (
+      {alta && permiteAlta && (
         // `display: contents`: este contenedor no ocupa lugar en la fila de campos.
         <div
           style={{ display: 'contents' }}
@@ -501,7 +536,7 @@ export function SelectorBuscable<T extends ItemConNombre>({
           }}
         >
           <Modal
-            titulo={tituloAlta ?? etiquetaBotonNuevo.replace(/^\+\s*/, '')}
+            titulo={tituloAlta ?? (etiquetaBotonNuevo ?? '').replace(/^\+\s*/, '')}
             ancho={380}
             onCerrar={cerrarAlta}
           >

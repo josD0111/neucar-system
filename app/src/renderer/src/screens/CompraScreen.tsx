@@ -9,6 +9,11 @@
 // Sprint 4, punto 3: la lista de productos existentes muestra marca y stock
 // mínimo (el nombre de la marca se resuelve acá con useMarcas, porque el
 // listado de productos solo trae `marcaId`).
+//
+// Sprint 5, punto 3: hover en esa misma lista. La clase `.tarjeta-clickeable`
+// (main.css) pone el `background` y el `border` tanto en reposo como en
+// hover, en vez de fijarlos inline en el botón como antes — un estilo
+// inline no se puede "ganar" con un simple `:hover` en CSS.
 
 import { useEffect, useMemo, useState } from 'react'
 import { useCategorias, useMarcas, useProductos, useProveedores } from '../api/hooks'
@@ -172,6 +177,7 @@ export function CompraScreen(): React.JSX.Element {
             {resultados.datos.items.map((p) => (
               <button
                 key={p.id}
+                className="tarjeta-clickeable"
                 onClick={() => {
                   setElegido(p)
                   setAviso(null)
@@ -179,9 +185,7 @@ export function CompraScreen(): React.JSX.Element {
                 style={{
                   textAlign: 'left',
                   padding: '6px 10px',
-                  border: '1px solid var(--color-border)',
                   borderRadius: 'var(--radius)',
-                  background: 'var(--color-surface)',
                   display: 'grid',
                   gridTemplateColumns: COLUMNAS_LISTA,
                   gap: 8,

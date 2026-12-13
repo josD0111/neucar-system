@@ -12,6 +12,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../data/AuthContext'
 import { useProveedores } from '../api/hooks'
+import { SelectorBuscable } from '../components/SelectorBuscable'
 import { historialComprasApi } from '../api/historialCompras'
 import type { CompraListado } from '../api/types'
 
@@ -185,7 +186,7 @@ export function HistorialComprasScreen(): React.JSX.Element {
           style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'flex-end', flexWrap: 'wrap' }}
         >
           <div>
-            <label style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'block' }}>
+            <label style={{ fontSize: 11, color: 'var(--color-text)', display: 'block' }}>
               Buscar producto o marca
             </label>
             <input
@@ -197,25 +198,15 @@ export function HistorialComprasScreen(): React.JSX.Element {
               style={{ ...estiloInput, width: 220 }}
             />
           </div>
+          <SelectorBuscable
+            items={proveedores.datos}
+            valor={proveedorId}
+            onCambiar={setProveedorId}
+            etiquetaCampo="Proveedor"
+            placeholderBuscar="Todos los proveedores"
+          />
           <div>
-            <label style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'block' }}>
-              Proveedor
-            </label>
-            <select
-              value={proveedorId}
-              onChange={(e) => setProveedorId(e.target.value === '' ? '' : Number(e.target.value))}
-              style={estiloInput}
-            >
-              <option value="">Todos</option>
-              {proveedores.datos.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nombre}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'block' }}>
+            <label style={{ fontSize: 11, color: 'var(--color-text)', display: 'block' }}>
               Desde
             </label>
             <input
@@ -226,7 +217,7 @@ export function HistorialComprasScreen(): React.JSX.Element {
             />
           </div>
           <div>
-            <label style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'block' }}>
+            <label style={{ fontSize: 11, color: 'var(--color-text)', display: 'block' }}>
               Hasta
             </label>
             <input
