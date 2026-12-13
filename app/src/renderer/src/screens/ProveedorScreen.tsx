@@ -1,11 +1,11 @@
 // src/renderer/src/screens/ProveedorScreen.tsx
 //
 // CRUD de Proveedores (HU-14, HU-15, ver sprint-1-backlog.md, punto 3).
-// Sin pantalla previa en el prototipo. El backend (src/main/api/routes/
-// proveedores.ts) solo expone listar, crear y editar — no hay endpoint de
-// baja, así que acá tampoco hay botón de eliminar. Si en algún momento se
-// agrega DELETE /api/proveedores/:id (con el mismo cuidado por violación de
-// FK que categorías, ver routes/categorias.ts), se suma el botón acá.
+// Sprint 5, punto 2: editar y eliminar se hacen en modales, igual que en
+// Productos (Sprint 4, punto 2). El borrado usa el mismo criterio que
+// categorías: si hay compras que usan el proveedor, el servidor lo rechaza
+// por violación de FK (ver routes/proveedores.ts) y el modal muestra el
+// mensaje.
 
 import { useState } from 'react'
 import { useProveedores } from '../api/hooks'
@@ -13,6 +13,9 @@ import { proveedoresApi } from '../api/proveedores'
 import { ApiClientError } from '../api/client'
 import { useAuth } from '../data/AuthContext'
 import type { Proveedor } from '../api/types'
+import { Modal } from '../components/Modal'
+import { FormularioEdicionProveedor } from '../components/FormularioEdicionProveedor'
+import { ModalConfirmarBaja } from '../components/ModalConfirmarBaja'
 
 function Panel({
   children,
@@ -55,10 +58,18 @@ const estiloBotonPrincipal: React.CSSProperties = {
 }
 
 const estiloBotonSecundario: React.CSSProperties = {
-  padding: '6px 14px',
+  padding: '4px 10px',
+  fontSize: 12,
   border: '1px solid var(--color-border)',
   borderRadius: 'var(--radius)',
   background: 'var(--color-surface)'
+}
+
+const estiloBotonPeligro: React.CSSProperties = {
+  ...estiloBotonSecundario,
+  border: '1px solid var(--color-alert)',
+  background: 'var(--color-alert-bg)',
+  color: 'var(--color-alert)'
 }
 
 function MensajeError({ mensaje }: { mensaje: string | null }): React.JSX.Element | null {
@@ -145,83 +156,17 @@ function FilaProveedor({
   onCambio: () => void
 }): React.JSX.Element {
   const [editando, setEditando] = useState(false)
-  const [nombre, setNombre] = useState(proveedor.nombre)
-  const [contacto, setContacto] = useState(proveedor.contacto ?? '')
-  const [guardando, setGuardando] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [confirmandoBaja, setConfirmandoBaja] = useState(false)
 
-  const guardar = async (): Promise<void> => {
-    if (!nombre.trim()) {
-      setError('El nombre no puede quedar vacío.')
-      return
-    }
-    setGuardando(true)
-    setError(null)
+  // Devuelve el mensaje de error (para mostrarlo en el modal) o null si salió bien.
+  const eliminar = async (): Promise<string | null> => {
     try {
-      await proveedoresApi.editar(
-        proveedor.id,
-        {
-          nombre: nombre.trim(),
-          contacto: contacto.trim() || null
-        },
-        token
-      )
-      setEditando(false)
+      await proveedoresApi.eliminar(proveedor.id, token)
       onCambio()
+      return null
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'No se pudo guardar.')
-    } finally {
-      setGuardando(false)
+      return err instanceof ApiClientError ? err.message : 'No se pudo eliminar el proveedor.'
     }
-  }
-
-  if (editando) {
-    return (
-      <tr style={{ borderTop: '1px solid var(--color-border)' }}>
-        <td style={{ padding: 8 }} colSpan={3}>
-          <div
-            style={{
-              display: 'flex',
-              gap: 'var(--space-2)',
-              alignItems: 'center',
-              flexWrap: 'wrap'
-            }}
-          >
-            <input
-              autoFocus
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              style={{ ...estiloInput, width: 220 }}
-            />
-            <input
-              value={contacto}
-              onChange={(e) => setContacto(e.target.value)}
-              placeholder="Contacto"
-              style={{ ...estiloInput, width: 200 }}
-            />
-            <button
-              onClick={guardar}
-              disabled={guardando}
-              style={{ ...estiloBotonPrincipal, padding: '4px 10px', fontSize: 12 }}
-            >
-              Guardar
-            </button>
-            <button
-              onClick={() => {
-                setEditando(false)
-                setNombre(proveedor.nombre)
-                setContacto(proveedor.contacto ?? '')
-                setError(null)
-              }}
-              style={{ ...estiloBotonSecundario, padding: '4px 10px', fontSize: 12 }}
-            >
-              Cancelar
-            </button>
-          </div>
-          <MensajeError mensaje={error} />
-        </td>
-      </tr>
-    )
   }
 
   return (
@@ -229,12 +174,37 @@ function FilaProveedor({
       <td style={{ padding: 8 }}>{proveedor.nombre}</td>
       <td style={{ padding: 8, color: 'var(--color-text-muted)' }}>{proveedor.contacto ?? '—'}</td>
       <td style={{ padding: 8, textAlign: 'right' }}>
-        <button
-          onClick={() => setEditando(true)}
-          style={{ ...estiloBotonSecundario, padding: '4px 10px', fontSize: 12 }}
-        >
-          Editar
-        </button>
+        <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
+          <button onClick={() => setEditando(true)} style={estiloBotonSecundario}>
+            Editar
+          </button>
+          <button onClick={() => setConfirmandoBaja(true)} style={estiloBotonPeligro}>
+            Eliminar
+          </button>
+        </div>
+        {/* Los modales se montan solo al abrirse (ver Modal.tsx). Van dentro de
+            la celda porque un <div> no puede ser hijo directo de <tr>. */}
+        {editando && (
+          <Modal
+            titulo={`Editar proveedor: ${proveedor.nombre}`}
+            ancho={560}
+            onCerrar={() => setEditando(false)}
+          >
+            <FormularioEdicionProveedor
+              proveedor={proveedor}
+              onCerrar={() => setEditando(false)}
+              onGuardado={onCambio}
+            />
+          </Modal>
+        )}
+        {confirmandoBaja && (
+          <ModalConfirmarBaja
+            titulo="Eliminar proveedor"
+            pregunta={`¿Eliminar el proveedor “${proveedor.nombre}”?`}
+            onConfirmar={eliminar}
+            onCerrar={() => setConfirmandoBaja(false)}
+          />
+        )}
       </td>
     </tr>
   )

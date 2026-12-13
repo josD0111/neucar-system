@@ -10,11 +10,12 @@ export const proveedoresApi = {
   listar: (token?: string | null): Promise<Proveedor[]> => api.get('/proveedores', token),
   crear: (nombre: string, contacto?: string | null, token?: string | null): Promise<Proveedor> =>
     api.post('/proveedores', { nombre, contacto: contacto ?? null }, token),
-  // No hay DELETE /api/proveedores/:id en el backend todavía (ver
-  // routes/proveedores.ts) — por eso no hay un `eliminar` acá.
   editar: (
     id: number,
     cambios: { nombre?: string; contacto?: string | null },
     token?: string | null
-  ): Promise<Proveedor> => api.patch(`/proveedores/${id}`, cambios, token)
+  ): Promise<Proveedor> => api.patch(`/proveedores/${id}`, cambios, token),
+  // Falla con mensaje claro si hay compras que usan el proveedor (FK).
+  eliminar: (id: number, token?: string | null): Promise<{ id: number }> =>
+    api.delete(`/proveedores/${id}`, token)
 }

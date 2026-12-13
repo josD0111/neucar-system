@@ -2,6 +2,10 @@
 //
 // CRUD de Marcas (HU-37). Solo la ve el Administrador (ver Sidebar.tsx);
 // el servidor valida el rol igual (routes/marcas.ts).
+//
+// Sprint 5, punto 2: editar y eliminar se hacen en modales, igual que en
+// Productos (Sprint 4, punto 2). Si hay productos que usan la marca, el
+// servidor rechaza el borrado y el modal muestra el mensaje.
 
 import { useState } from 'react'
 import { useMarcas } from '../api/hooks'
@@ -9,6 +13,8 @@ import { marcasApi } from '../api/marcas'
 import { useAuth } from '../data/AuthContext'
 import type { ApiFail, ApiOk } from '../api/client'
 import type { Marca } from '../api/types'
+import { Modal } from '../components/Modal'
+import { ModalConfirmarBaja } from '../components/ModalConfirmarBaja'
 
 const panel: React.CSSProperties = {
   background: 'var(--color-surface)',
@@ -107,6 +113,72 @@ function FormularioAlta({
   )
 }
 
+// Edición del nombre dentro de un Modal. Se monta solo al abrirse (ver
+// Modal.tsx), así el autoFocus funciona.
+function ModalEditarMarca({
+  marca,
+  token,
+  onCambio,
+  onCerrar
+}: {
+  marca: Marca
+  token: string
+  onCambio: () => void
+  onCerrar: () => void
+}): React.JSX.Element {
+  const [nombre, setNombre] = useState(marca.nombre)
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const guardar = async (): Promise<void> => {
+    if (!nombre.trim()) {
+      setError('El nombre no puede quedar vacío.')
+      return
+    }
+    setGuardando(true)
+    setError(null)
+    const err = await mensajeDe(marcasApi.editar(token, marca.id, nombre.trim()))
+    if (err) {
+      setError(err)
+      setGuardando(false)
+      return
+    }
+    onCambio()
+    onCerrar()
+  }
+
+  return (
+    <Modal titulo={`Editar marca: ${marca.nombre}`} ancho={460} onCerrar={onCerrar}>
+      <label style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'block' }}>
+        Nombre
+      </label>
+      <input
+        autoFocus
+        value={nombre}
+        onChange={(e) => setNombre(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && !guardando && void guardar()}
+        style={{ ...input, width: '100%', boxSizing: 'border-box' }}
+      />
+      <Error_ mensaje={error} />
+      <div
+        style={{
+          display: 'flex',
+          gap: 'var(--space-2)',
+          justifyContent: 'flex-end',
+          marginTop: 'var(--space-3)'
+        }}
+      >
+        <button onClick={onCerrar} style={botonSecundario}>
+          Cancelar
+        </button>
+        <button onClick={guardar} disabled={guardando} style={botonPrincipal}>
+          Guardar cambios
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
 function FilaMarca({
   marca,
   token,
@@ -117,89 +189,45 @@ function FilaMarca({
   onCambio: () => void
 }): React.JSX.Element {
   const [editando, setEditando] = useState(false)
-  const [nombre, setNombre] = useState(marca.nombre)
-  const [confirmando, setConfirmando] = useState(false)
-  const [guardando, setGuardando] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [confirmandoBaja, setConfirmandoBaja] = useState(false)
 
-  const correr = async (llamada: Promise<ApiOk<unknown> | ApiFail>): Promise<boolean> => {
-    setGuardando(true)
-    const err = await mensajeDe(llamada)
-    setGuardando(false)
-    setError(err)
+  // Devuelve el mensaje de error (para mostrarlo en el modal) o null si salió bien.
+  const eliminar = async (): Promise<string | null> => {
+    const err = await mensajeDe(marcasApi.eliminar(token, marca.id))
     if (!err) onCambio()
-    return !err
-  }
-
-  const guardar = async (): Promise<void> => {
-    if (!nombre.trim()) {
-      setError('El nombre no puede quedar vacío.')
-      return
-    }
-    if (await correr(marcasApi.editar(token, marca.id, nombre.trim()))) setEditando(false)
-  }
-
-  const eliminar = async (): Promise<void> => {
-    if (!(await correr(marcasApi.eliminar(token, marca.id)))) setConfirmando(false)
+    return err
   }
 
   return (
     <tr style={{ borderTop: '1px solid var(--color-border)' }}>
+      <td style={{ padding: 8 }}>{marca.nombre}</td>
       <td style={{ padding: 8 }}>
-        {editando ? (
-          <input
-            autoFocus
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && guardar()}
-            style={input}
-          />
-        ) : (
-          marca.nombre
-        )}
-        <Error_ mensaje={error} />
-      </td>
-      <td style={{ padding: 8 }}>
-        <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end', alignItems: 'center' }}>
-          {editando ? (
-            <>
-              <button onClick={guardar} disabled={guardando} style={botonPrincipal}>
-                Guardar
-              </button>
-              <button
-                onClick={() => {
-                  setEditando(false)
-                  setNombre(marca.nombre)
-                  setError(null)
-                }}
-                style={botonSecundario}
-              >
-                Cancelar
-              </button>
-            </>
-          ) : confirmando ? (
-            <>
-              <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
-                ¿Eliminar &ldquo;{marca.nombre}&rdquo;?
-              </span>
-              <button onClick={eliminar} disabled={guardando} style={botonPeligro}>
-                Sí, eliminar
-              </button>
-              <button onClick={() => setConfirmando(false)} style={botonSecundario}>
-                Cancelar
-              </button>
-            </>
-          ) : (
-            <>
-              <button onClick={() => setEditando(true)} style={botonSecundario}>
-                Editar
-              </button>
-              <button onClick={() => setConfirmando(true)} style={botonPeligro}>
-                Eliminar
-              </button>
-            </>
-          )}
+        <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
+          <button onClick={() => setEditando(true)} style={botonSecundario}>
+            Editar
+          </button>
+          <button onClick={() => setConfirmandoBaja(true)} style={botonPeligro}>
+            Eliminar
+          </button>
         </div>
+        {/* Los modales van dentro de la celda porque un <div> no puede ser
+            hijo directo de <tr>. */}
+        {editando && (
+          <ModalEditarMarca
+            marca={marca}
+            token={token}
+            onCambio={onCambio}
+            onCerrar={() => setEditando(false)}
+          />
+        )}
+        {confirmandoBaja && (
+          <ModalConfirmarBaja
+            titulo="Eliminar marca"
+            pregunta={`¿Eliminar la marca “${marca.nombre}”?`}
+            onConfirmar={eliminar}
+            onCerrar={() => setConfirmandoBaja(false)}
+          />
+        )}
       </td>
     </tr>
   )

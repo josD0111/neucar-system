@@ -10,7 +10,7 @@
 // tipo de catálogo libre: todas las rutas exigen sesión; listar queda
 // abierto a ambos roles (FormularioItemEdicion.tsx y StockScreen.tsx lo
 // usan para mostrar el nombre del proveedor de cada lote, en pantallas
-// donde el Empleado tiene acceso de lectura legítimo); crear y editar
+// donde el Empleado tiene acceso de lectura legítimo); crear, editar y eliminar
 // quedan reservados a Administrador, como piden HU-14/HU-15 ("Como
 // Administrador, quiero registrar proveedores...").
 
@@ -23,6 +23,20 @@ import { sendOk, sendBadRequest, sendNotFound } from "../response";
 import { hayNombreRepetido, limpiarNombre } from "../../services/nombres";
 
 const MAX_NOMBRE = 150;
+
+interface PgError {
+  code?: string;
+  cause?: { code?: string };
+}
+
+// Drizzle envuelve el error real de Postgres/PGlite: el código "23503"
+// (violación de FK) queda en `err.cause.code`. Se mira en ambos lugares.
+// Mismo criterio que routes/categorias.ts.
+function esViolacionFk(err: unknown): boolean {
+  if (typeof err !== "object" || err === null) return false;
+  const e = err as PgError;
+  return e.code === "23503" || e.cause?.code === "23503";
+}
 
 // Nombre limpio, o null si falta o es demasiado largo.
 function leerNombre(valor: unknown): string | null {
@@ -100,6 +114,30 @@ export function proveedoresRouter(db: Db): Router {
       return;
     }
     sendOk(res, row);
+  });
+
+    router.delete("/:id", requireRole("Administrador"), async (req, res) => {
+    const id = Number(req.params.id);
+    try {
+      const [row] = await db
+        .delete(schema.proveedores)
+        .where(eq(schema.proveedores.id, id))
+        .returning();
+      if (!row) {
+        sendNotFound(res, "Proveedor no encontrado.");
+        return;
+      }
+      sendOk(res, { id });
+    } catch (err) {
+      if (esViolacionFk(err)) {
+        sendBadRequest(
+          res,
+          "No se puede eliminar: hay compras que usan este proveedor.",
+        );
+        return;
+      }
+      throw err;
+    }
   });
 
   return router;

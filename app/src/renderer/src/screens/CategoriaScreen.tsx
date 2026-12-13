@@ -6,6 +6,10 @@
 // inline en los formularios de StockScreen (quick-add) — eso se mantiene
 // como atajo para no interrumpir el registro de una compra, pero editar o
 // eliminar una categoría ya creada se hace acá.
+//
+// Sprint 5, punto 2: editar y eliminar se hacen en modales, igual que en
+// Productos (Sprint 4, punto 2). Si hay productos que usan la categoría, el
+// servidor rechaza el borrado por FK y el modal muestra el mensaje.
 
 import { useState } from 'react'
 import { useCategorias } from '../api/hooks'
@@ -13,6 +17,8 @@ import { categoriasApi } from '../api/categorias'
 import { ApiClientError } from '../api/client'
 import { useAuth } from '../data/AuthContext'
 import type { Categoria } from '../api/types'
+import { Modal } from '../components/Modal'
+import { ModalConfirmarBaja } from '../components/ModalConfirmarBaja'
 
 function Panel({
   children,
@@ -55,17 +61,16 @@ const estiloBotonPrincipal: React.CSSProperties = {
 }
 
 const estiloBotonSecundario: React.CSSProperties = {
-  padding: '6px 14px',
+  padding: '4px 10px',
+  fontSize: 12,
   border: '1px solid var(--color-border)',
   borderRadius: 'var(--radius)',
   background: 'var(--color-surface)'
 }
 
 const estiloBotonPeligro: React.CSSProperties = {
-  padding: '4px 10px',
-  fontSize: 12,
+  ...estiloBotonSecundario,
   border: '1px solid var(--color-alert)',
-  borderRadius: 'var(--radius)',
   background: 'var(--color-alert-bg)',
   color: 'var(--color-alert)'
 }
@@ -131,18 +136,20 @@ function FormularioAlta({
   )
 }
 
-function FilaCategoria({
+// Edición del nombre dentro de un Modal. Se monta solo al abrirse (ver
+// Modal.tsx), así el autoFocus funciona.
+function ModalEditarCategoria({
   categoria,
   token,
-  onCambio
+  onCambio,
+  onCerrar
 }: {
   categoria: Categoria
   token: string | null
   onCambio: () => void
+  onCerrar: () => void
 }): React.JSX.Element {
-  const [editando, setEditando] = useState(false)
   const [nombre, setNombre] = useState(categoria.nombre)
-  const [confirmandoBaja, setConfirmandoBaja] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -155,99 +162,99 @@ function FilaCategoria({
     setError(null)
     try {
       await categoriasApi.editar(categoria.id, nombre.trim(), token)
-      setEditando(false)
       onCambio()
+      onCerrar()
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'No se pudo guardar.')
-    } finally {
       setGuardando(false)
     }
   }
 
-  const eliminar = async (): Promise<void> => {
-    setGuardando(true)
-    setError(null)
+  return (
+    <Modal titulo={`Editar categoría: ${categoria.nombre}`} ancho={460} onCerrar={onCerrar}>
+      <label style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'block' }}>
+        Nombre
+      </label>
+      <input
+        autoFocus
+        value={nombre}
+        onChange={(e) => setNombre(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && !guardando && void guardar()}
+        style={{ ...estiloInput, width: '100%', boxSizing: 'border-box' }}
+      />
+      <MensajeError mensaje={error} />
+      <div
+        style={{
+          display: 'flex',
+          gap: 'var(--space-2)',
+          justifyContent: 'flex-end',
+          marginTop: 'var(--space-3)'
+        }}
+      >
+        <button onClick={onCerrar} style={estiloBotonSecundario}>
+          Cancelar
+        </button>
+        <button onClick={guardar} disabled={guardando} style={estiloBotonPrincipal}>
+          Guardar cambios
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
+function FilaCategoria({
+  categoria,
+  token,
+  onCambio
+}: {
+  categoria: Categoria
+  token: string | null
+  onCambio: () => void
+}): React.JSX.Element {
+  const [editando, setEditando] = useState(false)
+  const [confirmandoBaja, setConfirmandoBaja] = useState(false)
+
+  // Devuelve el mensaje de error (para mostrarlo en el modal) o null si salió bien.
+  const eliminar = async (): Promise<string | null> => {
     try {
       await categoriasApi.eliminar(categoria.id, token)
       onCambio()
+      return null
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'No se pudo eliminar.')
-      setConfirmandoBaja(false)
-    } finally {
-      setGuardando(false)
+      return err instanceof ApiClientError ? err.message : 'No se pudo eliminar la categoría.'
     }
-  }
-
-  if (editando) {
-    return (
-      <tr style={{ borderTop: '1px solid var(--color-border)' }}>
-        <td style={{ padding: 8 }} colSpan={2}>
-          <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
-            <input
-              autoFocus
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              style={{ ...estiloInput, width: 220 }}
-            />
-            <button
-              onClick={guardar}
-              disabled={guardando}
-              style={{ ...estiloBotonPrincipal, padding: '4px 10px', fontSize: 12 }}
-            >
-              Guardar
-            </button>
-            <button
-              onClick={() => {
-                setEditando(false)
-                setNombre(categoria.nombre)
-                setError(null)
-              }}
-              style={{ ...estiloBotonSecundario, padding: '4px 10px', fontSize: 12 }}
-            >
-              Cancelar
-            </button>
-          </div>
-          <MensajeError mensaje={error} />
-        </td>
-      </tr>
-    )
   }
 
   return (
     <tr style={{ borderTop: '1px solid var(--color-border)' }}>
       <td style={{ padding: 8 }}>{categoria.nombre}</td>
       <td style={{ padding: 8, textAlign: 'right' }}>
-        {confirmandoBaja ? (
-          <div
-            style={{ display: 'flex', gap: 4, justifyContent: 'flex-end', alignItems: 'center' }}
-          >
-            <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
-              ¿Eliminar &ldquo;{categoria.nombre}&rdquo;?
-            </span>
-            <button onClick={eliminar} disabled={guardando} style={estiloBotonPeligro}>
-              Sí, eliminar
-            </button>
-            <button
-              onClick={() => setConfirmandoBaja(false)}
-              style={{ ...estiloBotonSecundario, padding: '4px 10px', fontSize: 12 }}
-            >
-              Cancelar
-            </button>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
-            <button
-              onClick={() => setEditando(true)}
-              style={{ ...estiloBotonSecundario, padding: '4px 10px', fontSize: 12 }}
-            >
-              Editar
-            </button>
-            <button onClick={() => setConfirmandoBaja(true)} style={estiloBotonPeligro}>
-              Eliminar
-            </button>
-          </div>
+        <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
+          <button onClick={() => setEditando(true)} style={estiloBotonSecundario}>
+            Editar
+          </button>
+          <button onClick={() => setConfirmandoBaja(true)} style={estiloBotonPeligro}>
+            Eliminar
+          </button>
+        </div>
+        {/* Los modales van dentro de la celda porque un <div> no puede ser
+            hijo directo de <tr>. */}
+        {editando && (
+          <ModalEditarCategoria
+            categoria={categoria}
+            token={token}
+            onCambio={onCambio}
+            onCerrar={() => setEditando(false)}
+          />
         )}
-        {!editando && <MensajeError mensaje={error} />}
+        {confirmandoBaja && (
+          <ModalConfirmarBaja
+            titulo="Eliminar categoría"
+            pregunta={`¿Eliminar la categoría “${categoria.nombre}”?`}
+            onConfirmar={eliminar}
+            onCerrar={() => setConfirmandoBaja(false)}
+          />
+        )}
       </td>
     </tr>
   )
