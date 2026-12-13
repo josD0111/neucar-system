@@ -497,7 +497,14 @@ export function SelectorBuscable<T extends ItemConNombre>({
                           borderRadius: 'var(--radius)',
                           fontSize: 13,
                           cursor: 'pointer',
-                          background: i === indiceActivo ? 'var(--color-bg)' : 'transparent',
+                          // Punto 5, Sprint 5: antes usaba --color-bg, que
+                          // casi no contrastaba contra --color-surface
+                          // (fondo de la lista). Se reemplaza por
+                          // --color-border, mismo token ya usado como hover
+                          // en StockScreen/CompraScreen/VentasScreen (ver
+                          // main.css), para mantener consistencia y no
+                          // sumar un color nuevo. Lógica sin cambios.
+                          background: i === indiceActivo ? 'var(--color-border)' : 'transparent',
                           fontWeight: item.id === valor ? 600 : 400
                         }}
                       >
