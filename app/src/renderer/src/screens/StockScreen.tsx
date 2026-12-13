@@ -21,6 +21,7 @@ import { urlPdfListadoStock, visualizarPdf, ApiClientError } from '../api/client
 import { useStockAlert } from '../data/StockAlertContext'
 import type { LoteDeProducto, Proveedor, Producto } from '../api/types'
 import { Modal } from '../components/Modal'
+import { ModalConfirmarBaja } from '../components/ModalConfirmarBaja'
 import { FormularioEdicionLote } from '../components/FormularioEdicionLote'
 import { FormularioEdicionProducto } from '../components/FormularioEdicionProducto'
 import { FormularioProductoNuevo } from '../components/FormularioProductoNuevo'
@@ -59,27 +60,11 @@ function DetalleLotes({
   // Lote que se está editando en el modal (null = modal cerrado).
   const [loteEditando, setLoteEditando] = useState<LoteDeProducto | null>(null)
   // Lote cuyo borrado se está confirmando en el modal (null = modal
-  // cerrado). `errorAccion` es independiente de `error` porque ese gatea el
-  // render de toda la tabla; un error al eliminar un lote puntual no debe
-  // taparla.
-  const [confirmandoBajaId, setConfirmandoBajaId] = useState<number | null>(null)
-  const [eliminando, setEliminando] = useState(false)
-  const [errorAccion, setErrorAccion] = useState<string | null>(null)
-
-  const eliminarLote = async (id: number) => {
-    setEliminando(true)
-    setErrorAccion(null)
-    try {
-      await comprasApi.eliminar(token, id)
-      setConfirmandoBajaId(null)
-      setRecarga((n) => n + 1)
-      onCambioStock()
-    } catch (err) {
-      setErrorAccion(err instanceof ApiClientError ? err.message : 'No se pudo eliminar el lote.')
-    } finally {
-      setEliminando(false)
-    }
-  }
+  // cerrado). Se guarda el lote completo, no solo el id, para poder
+  // identificarlo en el título del modal (proveedor + fecha). El estado de
+  // "guardando" y el mensaje de error de la acción los maneja
+  // `ModalConfirmarBaja` internamente (Sprint 5, punto 2).
+  const [confirmandoBaja, setConfirmandoBaja] = useState<LoteDeProducto | null>(null)
 
   useEffect(() => {
     let cancelado = false
@@ -154,13 +139,7 @@ function DetalleLotes({
                       >
                         Editar
                       </button>
-                      <button
-                        onClick={() => {
-                          setConfirmandoBajaId(lote.id)
-                          setErrorAccion(null)
-                        }}
-                        style={estiloBotonPeligro}
-                      >
+                      <button onClick={() => setConfirmandoBaja(lote)} style={estiloBotonPeligro}>
                         Eliminar
                       </button>
                     </div>
@@ -191,48 +170,27 @@ function DetalleLotes({
       )}
       {/* Mismo refuerzo que el modal de edición de arriba: `esAdmin` además
           del botón oculto. Sprint 5, punto 1: antes era una confirmación
-          inline en la fila; se reemplaza por un modal (reutilizando
-          `Modal.tsx`) para no poder confirmar un clic sin querer y para
-          bloquear el resto de la pantalla mientras se decide. */}
-      {esAdmin && confirmandoBajaId !== null && (
-        <Modal
-          titulo="Eliminar lote"
-          ancho={420}
-          onCerrar={() => {
-            setConfirmandoBajaId(null)
-            setErrorAccion(null)
+          inline en la fila; se reemplazó por un modal propio y, al cerrar
+          el punto 2 de este mismo sprint (Categorías/Marcas/Proveedores),
+          se migró a `ModalConfirmarBaja.tsx`, el componente compartido que
+          surgió de ese punto — para no mantener dos mecanismos de
+          confirmación de borrado distintos en el sistema. */}
+      {esAdmin && confirmandoBaja !== null && (
+        <ModalConfirmarBaja
+          titulo={`Eliminar lote: ${nombreProveedor(confirmandoBaja.proveedorId)} — ${confirmandoBaja.fecha}`}
+          pregunta="¿Eliminar este lote de compra? Esta acción no se puede deshacer."
+          onConfirmar={async () => {
+            try {
+              await comprasApi.eliminar(token, confirmandoBaja.id)
+              setRecarga((n) => n + 1)
+              onCambioStock()
+              return null
+            } catch (err) {
+              return err instanceof ApiClientError ? err.message : 'No se pudo eliminar el lote.'
+            }
           }}
-        >
-          <p style={{ margin: 0, fontSize: 13 }}>
-            ¿Eliminar este lote de compra? Esta acción no se puede deshacer.
-          </p>
-          {errorAccion && <MensajeError mensaje={errorAccion} />}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'flex-end',
-              gap: 'var(--space-2)',
-              marginTop: 'var(--space-3)'
-            }}
-          >
-            <button
-              onClick={() => {
-                setConfirmandoBajaId(null)
-                setErrorAccion(null)
-              }}
-              style={estiloBotonSecundario}
-            >
-              Cancelar
-            </button>
-            <button
-              onClick={() => eliminarLote(confirmandoBajaId)}
-              disabled={eliminando}
-              style={estiloBotonPeligro}
-            >
-              {eliminando ? 'Eliminando...' : 'Sí, eliminar'}
-            </button>
-          </div>
-        </Modal>
+          onCerrar={() => setConfirmandoBaja(null)}
+        />
       )}
     </>
   )

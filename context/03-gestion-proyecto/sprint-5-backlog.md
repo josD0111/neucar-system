@@ -35,11 +35,14 @@ El punto 11 de Sprint 4 (bloqueado) es específicamente sobre una **paleta de co
 
 ## 2. Categorías, marcas, proveedores
 
-- [ ] Agregar modal de edición y modal de confirmación de borrado en Categorías, Marcas y Proveedores (mismo patrón que Productos, Sprint 4 punto 2).
-- [ ] **Agregar la opción de eliminar proveedor — no es solo un botón faltante.** Verificado en el código: `routes/proveedores.ts` no tiene ningún verbo `DELETE` (a diferencia de `routes/categorias.ts`, que sí). El criterio para el caso de FK (proveedor con compras asociadas) **ya está resuelto en categorías, no es una decisión pendiente**: `routes/categorias.ts` (líneas ~104-123) captura la violación de FK con `esViolacionFk` y devuelve un mensaje claro en vez de bloquear antes o permitir sin control. El propio comentario en `ProveedorScreen.tsx` (líneas 4-8) ya anticipa replicar ese mismo patrón. Hay que:
-  - Agregar `router.delete('/:id', requireRole('Administrador'), ...)` en `routes/proveedores.ts`, con el mismo catch de `esViolacionFk` que categorías (mensaje: "no se puede eliminar: hay compras que usan este proveedor").
-  - Agregar el método `eliminar` correspondiente en `api/proveedores.ts`.
-  - Agregar el botón en `ProveedorScreen.tsx` con su modal de confirmación.
+- [x] Agregar modal de edición y modal de confirmación de borrado en Categorías, Marcas y Proveedores (mismo patrón que Productos, Sprint 4 punto 2).
+  - Resuelto en `CategoriaScreen.tsx`, `MarcaScreen.tsx` y `ProveedorScreen.tsx`: cada fila tiene botones "Editar" y "Eliminar"; "Editar" abre un modal propio por pantalla (`ModalEditarCategoria`, `ModalEditarMarca`, `FormularioEdicionProveedor` — este último ya existía como componente separado, se reutilizó).
+  - La confirmación de borrado se extrajo a un componente nuevo y compartido, `components/ModalConfirmarBaja.tsx` (no estaba previsto como componente nuevo en la redacción original de este ítem, surgió al evitar duplicar el bloque inline que se había usado en Stock, punto 1 de este mismo backlog). Las tres pantallas lo usan igual: reciben `titulo`, `pregunta` y un `onConfirmar` que devuelve el mensaje de error del servidor (o `null` si salió bien); si falla, el modal queda abierto mostrando el motivo (por ejemplo, violación de FK) en vez de cerrarse sin feedback.
+  - **Seguimiento resuelto:** `StockScreen.tsx` (borrado de lote, que en el punto 1 de este backlog había quedado con un modal propio en vez de usar este componente compartido, por no bloquear este punto mientras estaba en curso) se migró a `ModalConfirmarBaja.tsx`. Se eliminaron los estados `eliminando`/`errorAccion` de `DetalleLotes` (ahora los maneja el componente) y la función `eliminarLote` quedó inline en el `onConfirmar`. De paso se agregó una identificación del lote en el título del modal — no estaba pedido en la redacción original de ningún punto del sprint, pero con varios lotes del mismo producto "Eliminar lote" a secas no alcanzaba para confirmar con seguridad cuál se estaba borrando: el título pasó a `Eliminar lote: {proveedor} — {fecha}` (por ejemplo, "Eliminar lote: Distribuidora Acumsa — 2026-12-10"), usando el helper `nombreProveedor` que ya existía en el componente. Para esto el estado que guardaba el id del lote a confirmar pasó a guardar el lote completo (`confirmandoBaja: LoteDeProducto | null`).
+- [x] **Agregar la opción de eliminar proveedor.** Implementado replicando el patrón ya resuelto en categorías, como se había identificado:
+  - `routes/proveedores.ts`: se agregó `router.delete('/:id', requireRole('Administrador'), ...)`, con el mismo `esViolacionFk` que categorías (mensaje: "No se puede eliminar: hay compras que usan este proveedor.").
+  - `api/proveedores.ts`: se agregó el método `eliminar(id, token)`.
+  - `ProveedorScreen.tsx`: se agregó el botón "Eliminar" en `FilaProveedor`, con `ModalConfirmarBaja` (ver ítem anterior).
 
 ## 3. Nueva compra / Historial de compras / Historial de ventas
 
