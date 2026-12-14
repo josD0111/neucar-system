@@ -135,7 +135,7 @@ export function SelectorBuscable<T extends ItemConNombre>({
   // ejecuta igual y puede volver a escribir el nombre anterior encima del
   // texto que el efecto de sincronización ya vació — no alcanza con que el
   // timeout lea el texto más actualizado, hay que evitar que corra.
-  const blurTimeoutId = useRef<ReturnType<typeof window.setTimeout> | null>(null)
+  const blurTimeoutId = useRef<number | null>(null)
   useEffect(() => {
     return () => {
       if (blurTimeoutId.current !== null) window.clearTimeout(blurTimeoutId.current)
