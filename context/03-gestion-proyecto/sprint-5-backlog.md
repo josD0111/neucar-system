@@ -43,6 +43,11 @@ El punto 11 de Sprint 4 (bloqueado) es específicamente sobre una **paleta de co
   - `routes/proveedores.ts`: se agregó `router.delete('/:id', requireRole('Administrador'), ...)`, con el mismo `esViolacionFk` que categorías (mensaje: "No se puede eliminar: hay compras que usan este proveedor.").
   - `api/proveedores.ts`: se agregó el método `eliminar(id, token)`.
   - `ProveedorScreen.tsx`: se agregó el botón "Eliminar" en `FilaProveedor`, con `ModalConfirmarBaja` (ver ítem anterior).
+- [x] Agregar modal de edición y modal de confirmación de borrado en Categorías, Marcas y Proveedores (mismo patrón que Productos, Sprint 4 punto 2).
+- [x] **Agregar la opción de eliminar proveedor — no es solo un botón faltante.** Verificado en el código: `routes/proveedores.ts` no tiene ningún verbo `DELETE` (a diferencia de `routes/categorias.ts`, que sí). El criterio para el caso de FK (proveedor con compras asociadas) **ya está resuelto en categorías, no es una decisión pendiente**: `routes/categorias.ts` (líneas ~104-123) captura la violación de FK con `esViolacionFk` y devuelve un mensaje claro en vez de bloquear antes o permitir sin control. El propio comentario en `ProveedorScreen.tsx` (líneas 4-8) ya anticipa replicar ese mismo patrón. Hay que:
+  - Agregar `router.delete('/:id', requireRole('Administrador'), ...)` en `routes/proveedores.ts`, con el mismo catch de `esViolacionFk` que categorías (mensaje: "no se puede eliminar: hay compras que usan este proveedor").
+  - Agregar el método `eliminar` correspondiente en `api/proveedores.ts`.
+  - Agregar el botón en `ProveedorScreen.tsx` con su modal de confirmación.
 
 ## 3. Nueva compra / Historial de compras / Historial de ventas
 
@@ -61,10 +66,10 @@ El punto 11 de Sprint 4 (bloqueado) es específicamente sobre una **paleta de co
 
 ## 4. Órdenes de servicio / Ficha cliente
 
-- [ ] Modales para alta rápida de cliente y de vehículo nuevo desde `OrdenServicioScreen.tsx`.
-- [ ] Corregir el placeholder tapado por el botón "x" en el campo de cantidad de ruedas (`OrdenServicioScreen.tsx`) — ajustar `padding-right` del input según el ancho real del botón, o acortar/eliminar el placeholder si no entra.
-- [ ] Modal de alta y modal de edición de cliente en `ClienteScreen.tsx` (hoy inline).
-- [ ] Limitar el alto del listado de clientes (hoy crece sin límite) con scroll propio, mismo criterio que se aplicó en otras listas largas.
+- [x] Modales para alta rápida de cliente y de vehículo nuevo desde `OrdenServicioScreen.tsx`.
+- [x] Corregir el placeholder tapado por el botón "x" en el campo de cantidad de ruedas (`OrdenServicioScreen.tsx`) — ajustar `padding-right` del input según el ancho real del botón, o acortar/eliminar el placeholder si no entra.
+- [x] Modal de alta y modal de edición de cliente en `ClienteScreen.tsx` (hoy inline).
+- [x] Limitar el alto del listado de clientes (hoy crece sin límite) con scroll propio, mismo criterio que se aplicó en otras listas largas.
 
 ## 5. General
 

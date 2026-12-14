@@ -50,8 +50,10 @@ export function InputLimpiable({
         disabled={disabled}
         readOnly={readOnly}
         onChange={(e) => onChange(e.target.value)}
-        // Espacio a la derecha para que el texto no quede debajo de la ✕.
-        style={{ ...style, paddingRight: derecha + 18 }}
+        // Espacio a la derecha para que el texto no quede debajo de la ✕, pero solo
+        // cuando la ✕ se muestra: con el campo vacío ese espacio recortaba el
+        // placeholder (ej. "Cant." en el campo de ruedas).
+        style={mostrarX ? { ...style, paddingRight: derecha + 18 } : style}
       />
       {mostrarX && (
         <button

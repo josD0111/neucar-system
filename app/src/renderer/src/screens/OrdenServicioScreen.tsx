@@ -25,15 +25,17 @@
 //   - Solo el Administrador puede cambiar el precio de un tipo con precio fijo.
 
 import { useEffect, useState } from 'react'
-import { apiFetch } from '../api/client'
 import { useClientes, useTiposServicio, useVehiculos } from '../api/hooks'
 import { ordenesServicioApi } from '../api/ordenesServicio'
 import { vehiculosApi } from '../api/vehiculos'
-import type { Cliente, OrdenServicio, TipoPago, TipoServicio, Vehiculo } from '../api/types'
+import type { OrdenServicio, TipoPago, TipoServicio, Vehiculo } from '../api/types'
 import { useAuth } from '../data/AuthContext'
 import { useNavegacionConEnter } from './useNavegacionConEnter'
 import { InputLimpiable } from '../components/InputLimpiable'
 import { InputMonto } from '../components/InputMonto'
+import { Modal } from '../components/Modal'
+import { FormularioCliente } from '../components/FormularioCliente'
+import { FormularioVehiculo } from '../components/FormularioVehiculo'
 
 // Máximo de resultados que se muestran al buscar (para no llenar la pantalla).
 const MAX_RESULTADOS = 6
@@ -215,16 +217,13 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
   // Cliente de la orden (opcional). Si se elige un vehículo con dueño, el cliente pasa a ser ese dueño.
   const [cliente, setCliente] = useState<{ id: number; nombre: string } | null>(null)
   const [busquedaCli, setBusquedaCli] = useState('')
-  const [creandoCliente, setCreandoCliente] = useState(false)
-  const [nombreNuevoCli, setNombreNuevoCli] = useState('')
-  const [errorCliente, setErrorCliente] = useState<string | null>(null)
+  const [modalCliente, setModalCliente] = useState(false)
   const [avisoCliente, setAvisoCliente] = useState<string | null>(null)
 
-  // Vehículo: uno existente (vehiculo), o uno nuevo que se crea al registrar.
+  // Vehículo elegido. Uno nuevo se da de alta desde el modal y queda elegido.
   const [vehiculo, setVehiculo] = useState<Vehiculo | null>(null)
-  const [creandoVehiculo, setCreandoVehiculo] = useState(false)
+  const [modalVehiculo, setModalVehiculo] = useState(false)
   const [busquedaVeh, setBusquedaVeh] = useState('')
-  const [nuevoVeh, setNuevoVeh] = useState({ marca: '', chapa: '', color: '' })
   const [asignando, setAsignando] = useState(false)
   const [errorDueno, setErrorDueno] = useState<string | null>(null)
 
@@ -277,8 +276,7 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
   const total = filasCotizacion.reduce((suma, f) => suma + f.monto, 0)
 
   // --- Validaciones de pantalla (el servidor vuelve a validar todo) ---
-  const vehiculoListo =
-    vehiculo !== null || (creandoVehiculo && (nuevoVeh.marca.trim() !== '' || nuevoVeh.chapa.trim() !== ''))
+  const vehiculoListo = vehiculo !== null
   const lineasValidas = lineas.length > 0 && lineas.every((l) => montoDeLinea(l, tipoDe(l)) !== null)
   const faltaClienteCredito = tipoPago === 'Crédito' && cliente === null
   // El campo de próximo mantenimiento aparece solo para el Administrador y solo si alguna
@@ -327,18 +325,17 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
     }
   }
 
-  const crearClienteRapido = async (): Promise<void> => {
-    const nombre = nombreNuevoCli.trim()
-    if (!nombre) return
-    setErrorCliente(null)
-    const r = await apiFetch<Cliente>('/api/clientes', { method: 'POST', body: { nombre }, token })
-    if (!r.ok) {
-      setErrorCliente(r.error.message)
-      return
-    }
-    elegirCliente({ id: r.data.id, nombre: r.data.nombre })
-    setCreandoCliente(false)
-    setNombreNuevoCli('')
+  // Cliente recién guardado desde el modal: queda elegido para la orden.
+  const clienteCreado = (c: { id: number; nombre: string }): void =>
+    elegirCliente({ id: c.id, nombre: c.nombre })
+
+  // Vehículo recién guardado desde el modal: queda elegido. Su dueño es el
+  // cliente de la orden (si hay), así que el cliente no cambia; por si la
+  // respuesta no trae el nombre del dueño, se completa con el del cliente.
+  const vehiculoCreado = (v: Vehiculo): void => {
+    setVehiculo(v.clienteId !== null && !v.clienteNombre && cliente ? { ...v, clienteNombre: cliente.nombre } : v)
+    setBusquedaVeh('')
+    setErrorDueno(null)
   }
 
   // Deja al cliente elegido como dueño del vehículo (que estaba sin dueño).
@@ -356,32 +353,14 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
   }
 
   const registrar = async (): Promise<void> => {
-    if (!puedeRegistrar) return
+    if (!puedeRegistrar || vehiculo === null) return
     setError(null)
     setGuardando(true)
 
-    // 1) Si el vehículo es nuevo, se crea primero (con el cliente como dueño, si hay).
-    let vehiculoId = vehiculo?.id
-    if (vehiculoId === undefined) {
-      const rv = await vehiculosApi.crear(token, {
-        clienteId: cliente?.id ?? null,
-        marca: nuevoVeh.marca,
-        chapa: nuevoVeh.chapa,
-        color: nuevoVeh.color
-      })
-      if (!rv.ok) {
-        setError(rv.error.message) // por ejemplo: chapa repetida para ese cliente
-        setGuardando(false)
-        return
-      }
-      // Queda seleccionado: si la orden falla, el reintento no vuelve a crearlo.
-      setVehiculo(rv.data)
-      vehiculoId = rv.data.id
-    }
-
-    // 2) Se registra la orden. El monto de cada tarea es precio × ruedas; el total lo calcula el servidor.
+    // Se registra la orden. El vehículo ya existe (si era nuevo, se guardó desde
+    // el modal). El monto de cada tarea es precio × ruedas; el total lo calcula el servidor.
     const ro = await ordenesServicioApi.registrar(token, {
-      vehiculoId,
+      vehiculoId: vehiculo.id,
       ...(cliente ? { clienteId: cliente.id } : {}),
       tipoPago,
       kilometraje: kilometraje.trim() === '' ? null : Number(kilometraje),
@@ -480,41 +459,20 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
               </div>
             )}
             <div style={{ marginTop: 'var(--space-3)' }}>
-              {creandoCliente ? (
-                <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <InputLimpiable
-                    value={nombreNuevoCli}
-                    onChange={setNombreNuevoCli}
-                    placeholder="Nombre del cliente nuevo"
-                    maxLength={150}
-                    style={estiloInput}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => void crearClienteRapido()}
-                    disabled={!nombreNuevoCli.trim()}
-                    style={{ ...estiloBotonSecundario, opacity: nombreNuevoCli.trim() ? 1 : 0.6 }}
-                  >
-                    Guardar cliente
-                  </button>
-                  <button type="button" onClick={() => setCreandoCliente(false)} style={estiloBotonSecundario}>
-                    Cancelar
-                  </button>
-                </div>
-              ) : (
-                <button type="button" onClick={() => setCreandoCliente(true)} style={estiloBotonSecundario}>
-                  + Cliente nuevo (solo nombre)
+              {/* Solo el Administrador da de alta clientes (el servidor también lo exige). */}
+              {esAdmin ? (
+                <button type="button" onClick={() => setModalCliente(true)} style={estiloBotonSecundario}>
+                  + Cliente nuevo
                 </button>
-              )}
-              {errorCliente && (
-                <div style={{ color: 'var(--color-alert)', fontSize: 13, marginTop: 'var(--space-2)' }}>
-                  {errorCliente}
-                </div>
-              )}
-              {creandoCliente && (
-                <p style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: 'var(--space-2) 0 0 0' }}>
-                  Los demás datos (cédula, celular, RUC) se pueden completar después en Clientes.
+              ) : (
+                <p style={{ margin: 0, fontSize: 12, color: 'var(--color-text-muted)' }}>
+                  Para registrar un cliente nuevo, pedíselo al Administrador.
                 </p>
+              )}
+              {modalCliente && (
+                <Modal titulo="Cliente nuevo" ancho={460} onCerrar={() => setModalCliente(false)}>
+                  <FormularioCliente onCerrar={() => setModalCliente(false)} onGuardado={clienteCreado} />
+                </Modal>
               )}
             </div>
           </div>
@@ -566,49 +524,6 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
                 )}
               </div>
             )}
-          </div>
-        ) : creandoVehiculo ? (
-          <div>
-            <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
-              <div>
-                <label style={estiloEtiqueta}>Marca</label>
-                <InputLimpiable
-                  value={nuevoVeh.marca}
-                  onChange={(v) => setNuevoVeh({ ...nuevoVeh, marca: v })}
-                  placeholder="Ej. Toyota"
-                  maxLength={80}
-                  style={estiloInput}
-                />
-              </div>
-              <div>
-                <label style={estiloEtiqueta}>Chapa</label>
-                <InputLimpiable
-                  value={nuevoVeh.chapa}
-                  onChange={(v) => setNuevoVeh({ ...nuevoVeh, chapa: v.toUpperCase() })}
-                  placeholder="Ej. ABC 123"
-                  maxLength={30}
-                  className="font-data"
-                  style={estiloInput}
-                />
-              </div>
-              <div>
-                <label style={estiloEtiqueta}>Color</label>
-                <InputLimpiable
-                  value={nuevoVeh.color}
-                  onChange={(v) => setNuevoVeh({ ...nuevoVeh, color: v })}
-                  placeholder="Ej. Rojo"
-                  maxLength={40}
-                  style={estiloInput}
-                />
-              </div>
-            </div>
-            <p style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: 'var(--space-2) 0' }}>
-              Hace falta al menos la marca o la chapa. El vehículo se registra al guardar la orden
-              {cliente ? `, a nombre de ${cliente.nombre}.` : ', sin dueño.'}
-            </p>
-            <button type="button" onClick={() => setCreandoVehiculo(false)} style={estiloBotonSecundario}>
-              Buscar uno ya registrado
-            </button>
           </div>
         ) : (
           <div>
@@ -678,9 +593,19 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
               </div>
             )}
             <div style={{ marginTop: 'var(--space-3)' }}>
-              <button type="button" onClick={() => setCreandoVehiculo(true)} style={estiloBotonSecundario}>
+              <button type="button" onClick={() => setModalVehiculo(true)} style={estiloBotonSecundario}>
                 + Registrar vehículo nuevo{cliente ? ` (de ${cliente.nombre})` : ''}
               </button>
+              {modalVehiculo && (
+                <Modal titulo="Vehículo nuevo" ancho={460} onCerrar={() => setModalVehiculo(false)}>
+                  <FormularioVehiculo
+                    clienteId={cliente?.id ?? null}
+                    clienteNombre={cliente?.nombre ?? null}
+                    onCerrar={() => setModalVehiculo(false)}
+                    onGuardado={vehiculoCreado}
+                  />
+                </Modal>
+              )}
             </div>
           </div>
         )}
@@ -759,7 +684,7 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
                         onChange={(v) => actualizarLinea(l.id, { cantidadRuedas: v })}
                         placeholder="Cant."
                         className="font-data"
-                        style={{ ...estiloInput, width: 80 }}
+                        style={{ ...estiloInput, width: 96 }}
                       />
                     ) : (
                       <span style={{ color: 'var(--color-text-muted)', fontSize: 12 }}>—</span>

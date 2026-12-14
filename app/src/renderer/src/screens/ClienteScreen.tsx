@@ -12,13 +12,15 @@
 // (ver CobroCredito — componente compartido también con VentasScreen.tsx e
 // HistorialServiciosScreen.tsx).
 
-import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { apiFetch } from '../api/client'
 import { creditosApi } from '../api/creditos'
 import type { CreditoVencido, SaldoCliente } from '../api/types'
 import { useAuth } from '../data/AuthContext'
 import { CobroCredito } from '../components/CobroCredito'
 import { HistorialOrdenes } from '../components/HistorialOrdenes'
+import { Modal } from '../components/Modal'
+import { FormularioCliente, type ClienteGuardado } from '../components/FormularioCliente'
 // Forma de un cliente tal como lo devuelve la API.
 interface Cliente {
   id: number
@@ -28,16 +30,6 @@ interface Cliente {
   ruc: string | null
   activo: boolean
 }
-
-// Campos del formulario (siempre texto; vacío = sin dato).
-interface FormCliente {
-  nombre: string
-  cedula: string
-  celular: string
-  ruc: string
-}
-
-const FORM_VACIO: FormCliente = { nombre: '', cedula: '', celular: '', ruc: '' }
 
 // Estilo compartido por los campos de texto.
 const estiloInput = {
@@ -79,13 +71,10 @@ export function ClienteScreen(): React.JSX.Element {
   const [cargando, setCargando] = useState(true)
   const [errorLista, setErrorLista] = useState<string | null>(null)
 
-  // --- Estado de la ficha y del formulario ---
+  // --- Estado de la ficha y del modal de alta / edición ---
   const [seleccionado, setSeleccionado] = useState<Cliente | null>(null)
-  // null = formulario cerrado, 'nuevo' = alta, número = id del cliente que se edita
-  const [editando, setEditando] = useState<number | 'nuevo' | null>(null)
-  const [form, setForm] = useState<FormCliente>(FORM_VACIO)
-  const [errorForm, setErrorForm] = useState<string | null>(null)
-  const [guardando, setGuardando] = useState(false)
+  // null = modal cerrado, 'nuevo' = alta, un Cliente = el que se edita
+  const [modalCliente, setModalCliente] = useState<Cliente | 'nuevo' | null>(null)
 
   // --- Saldo del cliente seleccionado (HU-11) ---
   const [saldo, setSaldo] = useState<SaldoCliente | null>(null)
@@ -203,53 +192,12 @@ export function ClienteScreen(): React.JSX.Element {
     setSeleccionado(
       existente ?? { id: c.clienteId, nombre: c.clienteNombre, cedula: null, celular: null, ruc: null, activo: true }
     )
-    setEditando(null)
   }
 
-  // Abre el formulario vacío para dar de alta un cliente.
-  const abrirNuevo = (): void => {
-    setEditando('nuevo')
-    setForm(FORM_VACIO)
-    setErrorForm(null)
-  }
-
-  // Abre el formulario con los datos actuales del cliente para editarlo.
-  const abrirEditar = (c: Cliente): void => {
-    setEditando(c.id)
-    setForm({
-      nombre: c.nombre,
-      cedula: c.cedula ?? '',
-      celular: c.celular ?? '',
-      ruc: c.ruc ?? ''
-    })
-    setErrorForm(null)
-  }
-
-  // Devuelve un manejador que actualiza un campo del formulario.
-  const cambiarCampo =
-    (campo: keyof FormCliente) =>
-      (e: ChangeEvent<HTMLInputElement>): void =>
-        setForm({ ...form, [campo]: e.target.value })
-
-  // Guarda el formulario: POST si es alta, PUT si es edición.
-  // Siempre se envían los cuatro campos (PUT reemplaza todos).
-  const guardar = async (e: FormEvent): Promise<void> => {
-    e.preventDefault()
-    setErrorForm(null)
-    setGuardando(true)
-    const esNuevo = editando === 'nuevo'
-    const r = await apiFetch<Cliente>(esNuevo ? '/api/clientes' : `/api/clientes/${editando}`, {
-      method: esNuevo ? 'POST' : 'PUT',
-      body: form,
-      token
-    })
-    setGuardando(false)
-    if (!r.ok) {
-      setErrorForm(r.error.message) // por ejemplo: nombre vacío o cédula repetida
-      return
-    }
-    setEditando(null)
-    setSeleccionado(r.data) // dejamos abierta la ficha del cliente guardado
+  // Cliente guardado desde el modal (alta o edición): se deja abierta su ficha
+  // y se vuelve a pedir la lista.
+  const clienteGuardado = (c: ClienteGuardado): void => {
+    setSeleccionado(c)
     cargar()
   }
 
@@ -335,7 +283,7 @@ export function ClienteScreen(): React.JSX.Element {
           </label>
           {esAdmin && (
             <button
-              onClick={abrirNuevo}
+              onClick={() => setModalCliente('nuevo')}
               style={{
                 marginLeft: 'auto',
                 padding: 'var(--space-2) var(--space-3)',
@@ -360,8 +308,11 @@ export function ClienteScreen(): React.JSX.Element {
         ) : clientes.length === 0 ? (
           <p style={{ margin: 0, color: 'var(--color-text-muted)' }}>No hay clientes que coincidan.</p>
         ) : (
+          // Altura limitada con scroll propio: con muchos clientes la lista no
+          // empuja hacia abajo la ficha ni el saldo. El encabezado queda fijo.
+          <div style={{ maxHeight: 360, overflowY: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-            <thead>
+            <thead style={{ position: 'sticky', top: 0, background: 'var(--color-surface)' }}>
               <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
                 <th style={{ paddingBottom: 8 }}>Nombre</th>
                 <th style={{ paddingBottom: 8 }}>Cédula</th>
@@ -393,7 +344,7 @@ export function ClienteScreen(): React.JSX.Element {
                       <button
                         onClick={(e) => {
                           e.stopPropagation() // evita que el clic también seleccione la fila
-                          abrirEditar(c)
+                          setModalCliente(c)
                         }}
                         style={{ padding: '4px 10px', fontSize: 12, border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', background: 'var(--color-bg)', marginRight: 4 }}
                       >
@@ -416,78 +367,25 @@ export function ClienteScreen(): React.JSX.Element {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </Panel>
 
-      {/* Formulario de alta / edición (solo visible cuando se abre).
-          `esAdmin` es una segunda barrera: sin los botones de arriba el
-          Empleado no debería llegar a `editando !== null`, pero el servidor
-          igual rechazaría el guardado — ver nota de `esAdmin` más arriba. */}
-      {editando !== null && esAdmin && (
-        <Panel title={editando === 'nuevo' ? 'Nuevo cliente' : 'Editar cliente'}>
-          <form onSubmit={guardar} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', maxWidth: 420 }}>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
-              Nombre (obligatorio)
-              <input value={form.nombre} onChange={cambiarCampo('nombre')} autoFocus style={estiloInput} />
-            </label>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
-              Cédula
-              <input value={form.cedula} onChange={cambiarCampo('cedula')} style={estiloInput} />
-            </label>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
-              Celular
-              <input
-                value={form.celular}
-                // Descarta en el momento cualquier carácter que no sea número, + - ( ) o espacio
-                // (también filtra lo que se pegue desde el portapapeles).
-                onChange={(e) => setForm({ ...form, celular: e.target.value.replace(/[^0-9+\-()\s]/g, '') })}
-                inputMode="tel" // en pantallas táctiles muestra el teclado numérico
-                maxLength={30}
-                style={estiloInput}
-              />            </label>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
-              RUC (opcional, para factura electrónica)
-              <input
-                value={form.ruc}
-                // Solo números, letras y guion; las letras se pasan a mayúscula al escribir.
-                onChange={(e) => setForm({ ...form, ruc: e.target.value.replace(/[^0-9A-Za-z-]/g, '').toUpperCase() })}
-                placeholder="Ej.: 80080099-0"
-                maxLength={20}
-                style={estiloInput}
-              />            </label>
-
-            {errorForm && (
-              <div style={{ background: 'var(--color-alert-bg)', color: 'var(--color-alert)', padding: 'var(--space-2)', borderRadius: 'var(--radius)', fontSize: 13 }}>
-                {errorForm}
-              </div>
-            )}
-
-            <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-              <button
-                type="submit"
-                disabled={guardando || !form.nombre.trim()}
-                style={{
-                  padding: 'var(--space-2) var(--space-3)',
-                  border: 'none',
-                  borderRadius: 'var(--radius)',
-                  background: 'var(--color-accent)',
-                  color: '#fff',
-                  fontWeight: 600,
-                  opacity: guardando || !form.nombre.trim() ? 0.6 : 1
-                }}
-              >
-                {guardando ? 'Guardando…' : 'Guardar'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setEditando(null)}
-                style={{ padding: 'var(--space-2) var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', background: 'transparent' }}
-              >
-                Cancelar
-              </button>
-            </div>
-          </form>
-        </Panel>
+      {/* Modal de alta / edición. `esAdmin` es una segunda barrera: sin los
+          botones de arriba el Empleado no debería llegar a `modalCliente !== null`,
+          pero el servidor igual rechazaría el guardado. */}
+      {modalCliente !== null && esAdmin && (
+        <Modal
+          titulo={modalCliente === 'nuevo' ? 'Nuevo cliente' : 'Editar cliente'}
+          ancho={460}
+          onCerrar={() => setModalCliente(null)}
+        >
+          <FormularioCliente
+            cliente={modalCliente === 'nuevo' ? undefined : modalCliente}
+            onCerrar={() => setModalCliente(null)}
+            onGuardado={clienteGuardado}
+          />
+        </Modal>
       )}
 
       {/* Ficha del cliente seleccionado */}
