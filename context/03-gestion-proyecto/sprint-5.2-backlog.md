@@ -82,48 +82,102 @@ ya detectadas en el backlog del sprint 05 (ver notas de verificación en cada
 o da acceso a los otros) — conviene que los tome una sola persona, o
 coordinar bien el orden si se reparte.*
 
-- [ ] **Altura máxima con scroll en el listado de créditos vencidos.**
-  Confirmado en `ClienteScreen.tsx`: la tabla de "Créditos vencidos" (Panel,
-  línea ~228) no tiene límite de alto. El listado general de clientes
-  (línea ~313, más abajo en el mismo archivo) **ya tiene** este patrón
-  resuelto (`maxHeight: 360, overflowY: 'auto'`, encabezado `sticky`) —
-  replicar el mismo criterio acá, no inventar uno nuevo.
-- [ ] **Hover en el listado de clientes.**
-  Confirmado: la fila de cada cliente (línea ~323) no tiene clase de hover,
-  solo un fondo fijo cuando está seleccionada. Aplicar el mismo criterio de
-  hover ya usado en otras listas (ver punto 4).
-- [ ] **Ficha, historial y saldo pendiente del cliente en un modal, no inline.**
-  Confirmado: hoy, al seleccionar un cliente (`setSeleccionado`), se
-  despliegan tres `Panel` seguidos debajo del listado — Ficha, Historial de
-  servicios (`HistorialOrdenes`) y Saldo pendiente — todo inline en la misma
-  pantalla. Pasarlo a un modal (reutilizando `Modal.tsx`) que se abre al
-  clickear la fila, con esos mismos tres bloques adentro. Confirmar con el
-  equipo si el modal necesita un ancho mayor al estándar (`Modal.tsx` admite
-  `ancho`, ya usado en otras pantallas) dado que junta ficha + saldo + una
-  tabla de deudas.
-- [ ] **Botón "ver pagos registrados" en vez de mostrarlos inline, al lado de "Cobrar".**
-  Confirmado en `CobroCredito.tsx`: el listado de pagos ya registrados se
-  arma con `useState<Pago[] | null>` y se muestra siempre que `pagos.length
-  > 0`, en el mismo bloque donde está el formulario de cobro (lo cual ya
-  hoy ocupa espacio incluso antes de que el usuario pida verlos). Extraer
-  ese listado a un modal aparte, con un botón "Ver pagos registrados" al
-  lado del botón que abre el cobro — el fetch de pagos (`pagosApi.listarPorVenta`/`listarPorOrden`) puede quedar donde está o moverse al nuevo modal, a
-  decidir según si todavía hace falta ese dato para sugerir el monto de la
-  próxima cuota (comentario en el archivo, línea ~109, lo menciona).
-- [ ] **Botón "ver historial del cliente" dentro del modal de ficha, para que el historial no ocupe espacio sin límite.**
-  Aclaración de alcance (no es un modal independiente ni una funcionalidad
-  aparte del punto anterior): el modal de ficha del punto anterior incluye
-  el historial de servicios, pero hoy (`HistorialOrdenes` dentro de
-  `ClienteScreen.tsx`) se muestra siempre expandido — eso es justamente el
-  problema a resolver, porque un cliente con muchas órdenes de servicio
-  haría crecer el modal de ficha sin límite. La solución es: dentro del
-  modal de ficha, el historial se colapsa (un resumen corto, o directamente
-  no se muestra el listado) y se agrega un botón "Ver historial del
-  cliente" que abre un **segundo modal, superpuesto al de ficha**, con el
-  listado completo de órdenes de servicio y los filtros de fecha pedidos.
-  Este segundo modal reutiliza la lógica que ya tiene `HistorialOrdenes`
-  (filtrado por `clienteId`), solo que ahora en un modal propio en vez de
-  inline, y con el agregado de los filtros de fecha.
+- [x] **Altura máxima con scroll en el listado de créditos vencidos.**
+  Resuelto en `ClienteScreen.tsx`: la tabla de "Créditos vencidos" (`Panel`,
+  línea ~232) replica el mismo patrón que ya tenía el listado general de
+  clientes — `maxHeight: 360, overflowY: 'auto'` con encabezado `sticky`.
+  Sin sorpresas respecto a lo planificado.
+- [x] **Hover en el listado de clientes.**
+  Resuelto: se aplicó `.fila-clickeable` (`main.css`) a la fila de cada
+  cliente, pero **solo cuando no está seleccionada**
+  (`seleccionado?.id === c.id ? 'fila-seleccionada' : 'fila-clickeable'`) —
+  la fila ya seleccionada se distingue con su propio fondo fijo y no
+  necesita además un hover, que le pisaría esa distinción. De las dos
+  alternativas que dejaba abiertas el plan, se probó primero la más simple
+  (esta) y alcanzó, sin necesitar la otra (una clase propia con los dos
+  estados, reposo y hover).
+- [x] **Ficha, historial y saldo pendiente del cliente en un modal, no inline.**
+  Resuelto: los tres `Panel` (Datos del cliente, Historial de servicios,
+  Saldo pendiente) se movieron a un único `Modal` en `ClienteScreen.tsx`,
+  que se abre con el mismo `onClick` que ya hacía `setSeleccionado(c)` en la
+  fila de la tabla — sin estado nuevo, alcanza con `seleccionado !== null`.
+  - **Ancho** (pregunta abierta en el plan): se definió en 820px (default de
+    `Modal.tsx` es 640) — la tabla de Saldo pendiente tiene 5 columnas y se
+    veía apretada al ancho default.
+  - **Ajuste de fondo encontrado al implementar, no previsto en la redacción
+    original:** `Modal.tsx` posicionaba su overlay con `100vw`/`100vh`, que
+    siempre miden la ventana real, sin importar el `transform: scale()` de
+    `<EscalaApp>` (zoom de la app) — un ancestro con `transform` crea un
+    nuevo *containing block* para los `position: fixed` descendientes, así
+    que el overlay quedaba calculado contra la ventana real en vez de
+    contra la caja (más chica) de `<EscalaApp>`, y terminaba desbordándola.
+    Se corrigió a `%` (mide contra su propio *containing block*), igual
+    criterio que ya seguía el resto de la app.
+  - Un solo scroll para todo el contenido del modal (`Modal.tsx`), no uno
+    por cada `Panel` — dos scrollbars distintas se veían confusas.
+- [x] **Botón "ver historial del cliente" dentro del modal de ficha, para que el historial no ocupe espacio sin límite.**
+  Resuelto, con un cambio real de alcance respecto al plan (ver abajo).
+  Dentro del modal de ficha, el bloque "Historial de servicios" quedó con
+  un solo botón, "Ver historial del cliente" — sin resumen ni conteo
+  (decisión tomada al implementar: no hay forma barata de traer un conteo
+  sin pedir el listado completo, y pedirlo solo para contar costaría lo
+  mismo que mostrarlo directamente). El botón abre un segundo `Modal`
+  (componente nuevo, `ModalHistorialCliente.tsx`), apilado sobre el de
+  ficha, con `HistorialOrdenes` (`clienteId`) + dos `<input type="date">`
+  (Desde/Hasta) + "Limpiar filtros".
+  - **Cambio sobre lo planificado:** el plan asumía que había que agregar
+    filtros de fecha desde cero. Al revisar el backend se encontró que ya
+    existía un endpoint más completo (`GET /api/ordenes-servicio/historial`,
+    servicio `historialOrdenes`) con la lógica de fecha local ya resuelta,
+    pero paginado por días calendario completos — pensado para el historial
+    general de todo el taller, no para un solo cliente. Se decidió, en
+    cambio, extender el endpoint simple que ya usaba `HistorialOrdenes`
+    (`GET /api/ordenes-servicio`, servicio `listarOrdenes`, sin paginar,
+    tope 100) con `fechaDesde`/`fechaHasta`, reutilizando la validación y el
+    cálculo de fecha local de `historialOrdenes` en vez de copiarlo: se
+    extrajo a una función compartida, `condicionesFecha`
+    (`main/services/ordenesServicio.ts`), para no tener dos copias de esa
+    cuenta (límite exclusivo + fecha local, no UTC) que pudieran
+    desincronizarse.
+    `listarOrdenes` pasó de devolver el array directo a devolver un
+    `Resultado<...>` (como ya hacía `historialOrdenes`), porque ahora puede
+    fallar la validación de fecha — se actualizó la ruta
+    `GET /api/ordenes-servicio` (`main/api/routes/ordenesServicio.ts`) para
+    usar `responder()` en vez de `sendOk()` directo.
+  - Primer caso real en la app de dos `Modal` apilados a la vez: se
+    generalizó el cierre con Esc en `Modal.tsx` (una pila de modales en
+    memoria) para que Esc cierre solo el de más arriba — antes no hacía
+    falta porque no existía ningún caso con dos instancias montadas al
+    mismo tiempo.
+- [x] **Botón "ver pagos registrados" en vez de mostrarlos inline, al lado de "Cobrar".**
+  Resuelto en `CobroCredito.tsx` (único archivo que hubo que tocar: es el
+  punto de entrada compartido por `ClienteScreen.tsx`, `VentasScreen.tsx` e
+  `HistorialServiciosScreen.tsx`, así que ninguno de los otros dos necesitó
+  cambios). El listado de pagos, que se mostraba siempre inline cuando
+  `pagos.length > 0`, se movió a un `Modal` propio (`ancho={420}`, igual que
+  el de "Registrar cobro"), con un botón al lado de "Cobrar".
+  - El `useEffect` que pide los pagos **no se movió**, tal como anticipaba
+    el plan: `montoSugerido` depende de `pagos` y tiene que estar listo
+    antes de abrir "Cobrar", no recién cuando se abre el historial de pagos.
+  - **Decisión tomada al implementar, no estaba en el plan:** los dos
+    modales ("Ver pagos" y "Registrar cobro") se hicieron mutuamente
+    excluyentes — abrir uno cierra el otro si estuviera abierto. Son dos
+    `useState` independientes; sin esto, nada impedía tenerlos montados los
+    dos a la vez (el stacking genérico de `Modal.tsx`, recién generalizado
+    en el punto anterior, lo soporta sin romperse, pero se veían mal
+    superpuestos).
+  - **Texto del botón, dos ajustes tras probarlo:** primero se agregó el
+    conteo de pagos ("Ver pagos registrados (N)"), pero ese texto resultaba
+    más ancho que la columna "Cobro" de la tabla de Saldo pendiente
+    (`tableLayout: 'fixed'`, 28% de ancho) y, al no haber nada que lo
+    recortara, el botón desbordaba la celda — se veía esa fila más ancha
+    que las demás (no más alta: que una fila con 2 botones sea más alta que
+    una con 1 solo es esperado, y ya pasa en otras tablas de la app; el
+    problema real era el ancho). Se probó acortar a "Ver pagos (N)" y
+    finalmente se sacó el conteo del todo, quedando solo "Ver pagos" — con
+    eso alcanzó, sin necesidad de forzar el ancho de los botones por CSS
+    (alternativa evaluada como repuesto si no alcanzaba: `flexDirection:
+    column` + `width: 100%` en cada botón).
 
 ## 7. Login
 

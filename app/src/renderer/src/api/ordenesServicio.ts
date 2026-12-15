@@ -21,6 +21,8 @@ export const ordenesServicioApi = {
     if (filtros.clienteId) params.set('clienteId', String(filtros.clienteId))
     if (filtros.vehiculoId) params.set('vehiculoId', String(filtros.vehiculoId))
     if (filtros.limite) params.set('limite', String(filtros.limite))
+    if (filtros.fechaDesde) params.set('fechaDesde', filtros.fechaDesde)
+    if (filtros.fechaHasta) params.set('fechaHasta', filtros.fechaHasta)
     const qs = params.toString()
     return apiFetch<OrdenServicio[]>(`/api/ordenes-servicio${qs ? `?${qs}` : ''}`, { token })
   },

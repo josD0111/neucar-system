@@ -17,6 +17,11 @@ import { useAuth } from '../data/AuthContext'
 interface Props {
   clienteId?: number
   vehiculoId?: number
+  // AAAA-MM-DD (Sprint 5.2, punto 6.5): quien arma los inputs de fecha y su
+  // estado es el padre (ver ModalHistorialCliente); este componente solo los
+  // reenvía al filtro, igual que ya hacía con clienteId/vehiculoId.
+  fechaDesde?: string
+  fechaHasta?: string
 }
 
 // Formato de guaraníes: 150000 → "150.000".
@@ -42,9 +47,15 @@ function textoPago(o: OrdenServicio): string {
   return o.fechaPagoPrevista ? `Crédito · pago previsto ${fechaPrevista(o.fechaPagoPrevista)}` : 'Crédito'
 }
 
-export function HistorialOrdenes({ clienteId, vehiculoId }: Props): React.JSX.Element {
+export function HistorialOrdenes({ clienteId, vehiculoId, fechaDesde, fechaHasta }: Props): React.JSX.Element {
   const { token } = useAuth()
-  const { datos: ordenes, cargando, error } = useOrdenesServicio(token, { clienteId, vehiculoId, limite: 100 })
+  const { datos: ordenes, cargando, error } = useOrdenesServicio(token, {
+    clienteId,
+    vehiculoId,
+    fechaDesde,
+    fechaHasta,
+    limite: 100
+  })
   const [abierta, setAbierta] = useState<number | null>(null)
 
   // Si ya se filtra por cliente, no hace falta repetir su nombre en cada fila

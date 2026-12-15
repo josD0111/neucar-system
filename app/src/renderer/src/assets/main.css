@@ -39,13 +39,60 @@ body {
  * existente) en vez de --color-bg, porque --color-bg ya se usa para marcar
  * la fila actualmente expandida — con el mismo color no se podría
  * distinguir "mouse encima" de "ya abierta". No se agrega ningún color
- * nuevo a tokens.css. */
+ * nuevo a tokens.css.
+ *
+ * Sprint 5.2, punto 2: se agrega `transition` (mismo criterio y mismo
+ * tiempo que `.tarjeta-clickeable`, más abajo) para que el cambio de color
+ * no sea instantáneo. Antes esta clase no la tenía porque el pedido
+ * original (Sprint 5, punto 3) era solo para `.tarjeta-clickeable`; ahora sí
+ * se pidió acá también.
+ *
+ * Sprint 5.2, punto 2: además del fondo, el borde superior/inferior de la
+ * fila se oscurece en hover/selección, con `--color-text-muted` (mismo color
+ * que ya usan los bordes de los botones Editar/Deshabilitar). No se usa
+ * `border-top`/`border-bottom` para esto porque la tabla tiene
+ * `borderCollapse: 'collapse'` (ClienteScreen.tsx): ahí el borde entre dos
+ * filas es un único borde compartido, y el navegador resuelve el conflicto
+ * entre el `border-bottom` de una fila y el `border-top` de la siguiente a
+ * su manera (no necesariamente gana el de la fila con hover/selección) — el
+ * resultado es inconsistente según cuál de las dos filas vecinas esté
+ * resaltada. `box-shadow: inset` no tiene ese problema: se dibuja encima,
+ * por fila, sin depender del borde de la fila vecina. El `border-top` fijo
+ * (`ClienteScreen.tsx`, inline, `--color-border`) se deja como separador de
+ * reposo entre filas; este `box-shadow` solo se agrega para remarcar la fila
+ * activa. */
 .fila-clickeable {
   cursor: pointer;
+  transition:
+    background 0.1s ease-out,
+    box-shadow 0.1s ease-out;
 }
 
 .fila-clickeable:hover {
   background: var(--color-border);
+  box-shadow:
+    inset 0 1px 0 var(--color-text-muted),
+    inset 0 -1px 0 var(--color-text-muted);
+}
+
+/* Sprint 5.2, punto 2: fondo de la fila de cliente SELECCIONADA (ver
+ * ClienteScreen.tsx) — antes usaba `--color-bg` inline, un gris más claro
+ * que el del hover (`--color-border`), lo cual se veía raro: una fila
+ * "activa" debería notarse más que el simple paso del mouse por otra fila,
+ * no menos. Se resuelve oscureciendo `--color-border` con `color-mix()` en
+ * vez de agregar un color nuevo a `tokens.css` (que no se toca este
+ * sprint): sigue siendo el mismo gris/beige de la paleta, solo que más
+ * oscuro. No lleva `:hover` propio porque la fila seleccionada no recibe
+ * `.fila-clickeable` (ver comentario en ClienteScreen.tsx). El mismo
+ * `box-shadow` que `.fila-clickeable:hover` (mismo motivo: `border-top`/
+ * `border-bottom` no es confiable con `borderCollapse: 'collapse'`), para
+ * que la fila seleccionada también se note por el borde, no solo por el
+ * fondo. */
+.fila-seleccionada {
+  background: color-mix(in srgb, var(--color-border), black 12%);
+  box-shadow:
+    inset 0 1px 0 var(--color-text-muted),
+    inset 0 -1px 0 var(--color-text-muted);
 }
 
 /* Sprint 5, punto 3: hover para listados hechos con <button> (no <tr> como

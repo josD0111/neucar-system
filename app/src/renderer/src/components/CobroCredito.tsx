@@ -30,10 +30,19 @@
 // 2 y 3). Este componente sigue siendo el punto de entrada único desde los
 // 3 lugares de arriba — su firma pública (`credito`, `token`,
 // `onPagoRegistrado`) no cambió, así que ninguno de los 3 llamadores
-// necesitó modificarse. Lo que antes era un <form> desplegado inline debajo
-// del botón "Cobrar" (`formAbierto`) ahora es un modal (`modalAbierto`); el
-// historial de pagos ya registrados se sigue mostrando inline, sin cambios,
-// porque es solo lectura, no el "registro de cobro" en sí.
+// necesitó modificarse.
+//
+// Cambio Sprint 5.2, punto 6.4: el historial de pagos ya registrados, que
+// hasta ahora se mostraba siempre inline debajo del botón "Cobrar" (ocupando
+// espacio incluso antes de que el usuario lo pidiera), se movió a su propio
+// modal ("Ver pagos registrados", al lado de "Cobrar"). El `useEffect` que
+// pide los pagos NO se movió: sigue acá, porque `montoSugerido` depende de
+// `pagos` y tiene que estar listo antes de abrir "Cobrar", no recién cuando
+// se abre "Ver pagos registrados". Los dos modales ("Ver pagos registrados"
+// y "Registrar cobro") son mutuamente excluyentes: abrir uno cierra el otro
+// si estuviera abierto — son dos `useState` independientes, así que sin esto
+// nada impediría tenerlos montados los dos a la vez (el stacking genérico de
+// Modal.tsx lo soportaría sin romperse, pero se ven mal superpuestos).
 
 import { useEffect, useState } from 'react'
 import { pagosApi } from '../api/pagos'
@@ -125,6 +134,9 @@ export function CobroCredito({
   }, [token, credito.origen, id])
 
   const [modalAbierto, setModalAbierto] = useState(false)
+  // Modal de "Ver pagos registrados" (Sprint 5.2, punto 6.4). Mutuamente
+  // excluyente con `modalAbierto` (Cobrar) — ver abajo, en los `onClick`.
+  const [modalPagosAbierto, setModalPagosAbierto] = useState(false)
 
   // Monto sugerido (acordado con el dueño): los créditos se pagan
   // mensualmente, como máximo en 2 cuotas, y cada cobro debería ser el
@@ -148,42 +160,60 @@ export function CobroCredito({
 
   return (
     <div style={{ marginTop: 'var(--space-2)' }}>
-      {pagos && pagos.length > 0 && (
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 4,
-            fontSize: 13,
-            marginBottom: 'var(--space-2)'
-          }}
-        >
-          <span style={{ color: 'var(--color-text-muted)', fontWeight: 500 }}>Pagos registrados:</span>
-          {pagos.map((p) => (
-            // Un solo bloque de texto, no un flex row de 3 ítems (Sprint 4,
-            // punto 7, corrección post-modal): en la columna "Cobro" de
-            // ClienteScreen.tsx, angosta, un flex row sin wrap hacía que
-            // "Gs. {monto}" se partiera entre "Gs." y el número al no entrar
-            // en el ancho disponible. Como texto normal, con un espacio
-            // irrompible entre "Gs." y el monto, el navegador puede wrapear
-            // la línea donde haga falta sin partir nunca el monto en dos.
-            <div key={p.id} className="font-data" style={{ color: 'var(--color-text)' }}>
-              {formatearFechaCorta(p.fecha)}{' '}
-              <strong style={{ fontWeight: 600 }}>Gs.&nbsp;{gs(p.monto)}</strong>{' '}
-              <span style={{ color: 'var(--color-text-muted)' }}>({p.metodoPago})</span>
-            </div>
-          ))}
-        </div>
-      )}
+      <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+        {pagos && pagos.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setModalPagosAbierto(true)
+              setModalAbierto(false) // mutuamente excluyente con "Cobrar" (ver comentario arriba)
+            }}
+            style={{ ...estiloBotonSecundario, fontSize: 13 }}
+          >
+            Ver pagos
+          </button>
+        )}
 
-      {esAdmin && credito.saldoPendiente > 0 && (
-        <button
-          type="button"
-          onClick={() => setModalAbierto(true)}
-          style={{ ...estiloBotonSecundario, fontSize: 13, fontWeight: 600 }}
-        >
-          Cobrar
-        </button>
+        {esAdmin && credito.saldoPendiente > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setModalAbierto(true)
+              setModalPagosAbierto(false) // mutuamente excluyente con "Ver pagos registrados"
+            }}
+            style={{ ...estiloBotonSecundario, fontSize: 13, fontWeight: 600 }}
+          >
+            Cobrar
+          </button>
+        )}
+      </div>
+
+      {/* Historial de pagos ya registrados (Sprint 5.2, punto 6.4: antes se
+          mostraba siempre inline, debajo de este mismo lugar). Mismo JSX
+          interno que antes, solo que ahora adentro de un Modal en vez de un
+          <div> directo. */}
+      {pagos && pagos.length > 0 && modalPagosAbierto && (
+        <Modal titulo="Pagos registrados" ancho={420} onCerrar={() => setModalPagosAbierto(false)}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
+            {pagos.map((p) => (
+              // Un solo bloque de texto, no un flex row de 3 ítems (Sprint 4,
+              // punto 7, corrección post-modal): en la columna "Cobro" de
+              // ClienteScreen.tsx, angosta, un flex row sin wrap hacía que
+              // "Gs. {monto}" se partiera entre "Gs." y el número al no entrar
+              // en el ancho disponible. Como texto normal, con un espacio
+              // irrompible entre "Gs." y el monto, el navegador puede wrapear
+              // la línea donde haga falta sin partir nunca el monto en dos.
+              // Ya no depende de este motivo acá (el modal tiene su propio
+              // ancho fijo, 420), pero se mantiene por si el modal se angosta
+              // en pantallas chicas (ver maxWidth de Modal.tsx).
+              <div key={p.id} className="font-data" style={{ color: 'var(--color-text)' }}>
+                {formatearFechaCorta(p.fecha)}{' '}
+                <strong style={{ fontWeight: 600 }}>Gs.&nbsp;{gs(p.monto)}</strong>{' '}
+                <span style={{ color: 'var(--color-text-muted)' }}>({p.metodoPago})</span>
+              </div>
+            ))}
+          </div>
+        </Modal>
       )}
 
       {/* Se monta solo al abrir, así FormularioCobroPago toma el foco

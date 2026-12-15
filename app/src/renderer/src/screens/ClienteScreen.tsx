@@ -19,6 +19,7 @@ import type { CreditoVencido, SaldoCliente } from '../api/types'
 import { useAuth } from '../data/AuthContext'
 import { CobroCredito } from '../components/CobroCredito'
 import { HistorialOrdenes } from '../components/HistorialOrdenes'
+import { ModalHistorialCliente } from '../components/ModalHistorialCliente'
 import { Modal } from '../components/Modal'
 import { FormularioCliente, type ClienteGuardado } from '../components/FormularioCliente'
 // Forma de un cliente tal como lo devuelve la API.
@@ -73,6 +74,10 @@ export function ClienteScreen(): React.JSX.Element {
 
   // --- Estado de la ficha y del modal de alta / edición ---
   const [seleccionado, setSeleccionado] = useState<Cliente | null>(null)
+  // Segundo modal, apilado sobre el de ficha (Sprint 5.2, punto 6.5). Separado
+  // de `seleccionado` porque se cierra solo (Esc/×) sin cerrar la ficha, y se
+  // cierra también al cerrar la ficha (ver el onCerrar de ese Modal, abajo).
+  const [verHistorialCompleto, setVerHistorialCompleto] = useState(false)
   // null = modal cerrado, 'nuevo' = alta, un Cliente = el que se edita
   const [modalCliente, setModalCliente] = useState<Cliente | 'nuevo' | null>(null)
 
@@ -226,8 +231,13 @@ export function ClienteScreen(): React.JSX.Element {
           fila abre la ficha de ese cliente. */}
       {!cargandoCreditos && creditosVencidos.length > 0 && (
         <Panel title={`Créditos vencidos (${creditosVencidos.length})`}>
+          {/* Altura limitada con scroll propio (Sprint 5.2, punto 1): mismo
+              criterio ya resuelto para el listado de clientes más abajo —
+              con muchos créditos vencidos la tabla no empuja el resto de la
+              pantalla. Encabezado fijo. */}
+          <div style={{ maxHeight: 360, overflowY: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-            <thead>
+            <thead style={{ position: 'sticky', top: 0, background: 'var(--color-surface)' }}>
               <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
                 <th style={{ paddingBottom: 8 }}>Cliente</th>
                 <th style={{ paddingBottom: 8 }}>Origen</th>
@@ -265,6 +275,7 @@ export function ClienteScreen(): React.JSX.Element {
               ))}
             </tbody>
           </table>
+          </div>
         </Panel>
       )}
 
@@ -327,10 +338,21 @@ export function ClienteScreen(): React.JSX.Element {
                 <tr
                   key={c.id}
                   onClick={() => setSeleccionado(c)} // clic en la fila = ver la ficha
+                  // Sprint 5.2, punto 2: `.fila-clickeable` (main.css) solo se
+                  // aplica cuando la fila NO está seleccionada — la fila
+                  // seleccionada ya se distingue con su propia clase
+                  // (`.fila-seleccionada`, main.css) y no necesita hover. Si
+                  // se aplicara siempre, el fondo de la fila seleccionada
+                  // pisaría el `:hover` de la clase igual, pero además no
+                  // tendría sentido resaltar al pasar el mouse una fila que
+                  // ya está resaltada como "actual".
+                  className={seleccionado?.id === c.id ? 'fila-seleccionada' : 'fila-clickeable'}
                   style={{
                     borderTop: '1px solid var(--color-border)',
+                    // `cursor: pointer` queda acá, fijo, porque la fila
+                    // seleccionada no recibe la clase `.fila-clickeable`
+                    // (ver más arriba) y de otro modo perdería el puntero.
                     cursor: 'pointer',
-                    background: seleccionado?.id === c.id ? 'var(--color-bg)' : 'transparent',
                     opacity: c.activo ? 1 : 0.55 // los deshabilitados se ven atenuados
                   }}
                 >
@@ -346,7 +368,7 @@ export function ClienteScreen(): React.JSX.Element {
                           e.stopPropagation() // evita que el clic también seleccione la fila
                           setModalCliente(c)
                         }}
-                        style={{ padding: '4px 10px', fontSize: 12, border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', background: 'var(--color-bg)', marginRight: 4 }}
+                        style={{ padding: '4px 10px', fontSize: 12, border: '1px solid var(--color-text-muted)', borderRadius: 'var(--radius)', background: 'var(--color-bg)', marginRight: 4 }}
                       >
                         Editar
                       </button>
@@ -357,7 +379,14 @@ export function ClienteScreen(): React.JSX.Element {
                           e.stopPropagation()
                           cambiarEstado(c)
                         }}
-                        style={{ padding: '4px 10px', fontSize: 12, border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', background: 'transparent' }}
+                        // Sprint 5.2, punto 2: antes `background: 'transparent'` —
+                        // al no tener fondo propio, se veía el fondo de la fila
+                        // por detrás, así que este botón "cambiaba de color" con
+                        // el hover/selección de la fila sin tener ningún estilo
+                        // propio para eso. Fondo fijo (`--color-surface`, blanco)
+                        // para que no dependa de lo que haya debajo, igual que ya
+                        // hace "Editar" con `--color-bg`.
+                        style={{ padding: '4px 10px', fontSize: 12, border: '1px solid var(--color-text-muted)', borderRadius: 'var(--radius)', background: 'var(--color-surface)' }}
                       >
                         {c.activo ? 'Deshabilitar' : 'Habilitar'}
                       </button>
@@ -388,10 +417,27 @@ export function ClienteScreen(): React.JSX.Element {
         </Modal>
       )}
 
-      {/* Ficha del cliente seleccionado */}
+      {/* Ficha del cliente seleccionado (Sprint 5.2, punto 6.3): antes estos
+          tres Panel se mostraban inline, debajo de la tabla, y hacían crecer
+          la pantalla sin límite. Se mueven a un Modal sin tocar su
+          contenido (eso es el punto 6.5, que además colapsa el historial) —
+          `seleccionado !== null` ya era la condición que controlaba este
+          bloque, así que alcanza con usarla también para el Modal, sin
+          estado nuevo. Ancho 820 (default de Modal.tsx es 640): la tabla de
+          Saldo pendiente tiene 5 columnas y se veía apretada al default. */}
       {seleccionado && (
-        <>
-          <Panel title={`Ficha: ${seleccionado.nombre}`}>
+        <Modal
+          titulo={`Ficha: ${seleccionado.nombre}`}
+          ancho={820}
+          onCerrar={() => {
+            setSeleccionado(null)
+            // Si quedó abierto el modal de historial (punto 6.5), se cierra
+            // junto con la ficha: si no, al reabrir (mismo cliente u otro)
+            // aparecería ya abierto, sin que el usuario lo haya pedido.
+            setVerHistorialCompleto(false)
+          }}
+        >
+          <Panel title="Datos del cliente">
             <div style={{ display: 'flex', gap: 'var(--space-5)', fontSize: 13 }}>
               <div>
                 <div style={{ color: 'var(--color-text-muted)', fontSize: 12 }}>Cédula</div>
@@ -412,8 +458,27 @@ export function ClienteScreen(): React.JSX.Element {
             </div>
           </Panel>
           <Panel title="Historial de servicios">
-            {/* key: al cambiar de cliente, el historial se monta de nuevo */}
-            <HistorialOrdenes key={seleccionado.id} clienteId={seleccionado.id} />
+            {/* Sprint 5.2, punto 6.5 (resuelto): el listado completo, siempre
+                expandido, generaba el mismo problema de alto sin límite que
+                motivó el punto 6.3 (ver nota que estaba acá antes). Se
+                reemplaza por un solo botón que abre un segundo modal con el
+                listado completo y filtros de fecha (ver
+                ModalHistorialCliente.tsx) — acá no queda ni siquiera un
+                resumen corto: no hay un conteo barato de traer sin pedir el
+                listado completo (y pedirlo solo para contar sería el mismo
+                costo que mostrarlo directamente). */}
+            <button
+              type="button"
+              onClick={() => setVerHistorialCompleto(true)}
+              style={{
+                padding: 'var(--space-2) var(--space-3)',
+                border: '1px solid var(--color-border)',
+                borderRadius: 'var(--radius)',
+                background: 'var(--color-bg)'
+              }}
+            >
+              Ver historial del cliente
+            </button>
           </Panel>
           <Panel title="Saldo pendiente">
             {cargandoSaldo ? (
@@ -455,6 +520,10 @@ export function ClienteScreen(): React.JSX.Element {
                   </button>
                 </div>
 
+                {/* Sprint 5.2, punto 6.3: sin scroll propio ni `sticky` acá
+                    (igual que en Historial de servicios, arriba) — el modal
+                    ya tiene un único scroll para todo su contenido (ver
+                    Modal.tsx). */}
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, tableLayout: 'fixed' }}>
                   <thead>
                     <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
@@ -529,7 +598,20 @@ export function ClienteScreen(): React.JSX.Element {
               </>
             )}
           </Panel>
-        </>
+        </Modal>
+      )}
+
+      {/* Segundo modal, apilado sobre el de ficha (Sprint 5.2, punto 6.5).
+          Solo se monta con `seleccionado` presente (no debería poder abrirse
+          sin la ficha, pero la condición es defensiva: si por algún cambio
+          futuro `verHistorialCompleto` quedara true sin `seleccionado`, esto
+          evita un historial "del cliente null"). */}
+      {seleccionado && verHistorialCompleto && (
+        <ModalHistorialCliente
+          clienteId={seleccionado.id}
+          clienteNombre={seleccionado.nombre}
+          onCerrar={() => setVerHistorialCompleto(false)}
+        />
       )}
     </div>
   )

@@ -305,16 +305,51 @@ async function cargarOrdenes(db: Db, condicion: SQL | undefined, limite: number)
   return filas.map((f) => ({ ...f, servicios: porOrden.get(f.id) ?? [] }));
 }
 
-// Historial de órdenes (HU-26). Filtros opcionales: por cliente y/o por vehículo.
-// Devuelve como máximo "limite" órdenes (por defecto 100), las más recientes primero.
+// Valida fechaDesde/fechaHasta (AAAA-MM-DD, calendario LOCAL, igual criterio
+// que claveFechaLocal más abajo) y arma las condiciones SQL equivalentes.
+// Compartida entre listarOrdenes e historialOrdenes (Sprint 5.2, punto 6.5)
+// para no tener dos copias de esta cuenta que puedan desincronizarse — nunca
+// se le pasa a Postgres un texto de fecha para que lo interprete él (ver el
+// comentario de claveFechaLocal sobre por qué `fecha::date` en SQL es una
+// trampa: usaría el huso horario de la sesión de PGlite, no el del usuario).
+function condicionesFecha(fechaDesde?: string, fechaHasta?: string): Resultado<SQL[]> {
+  for (const [nombre, valor] of [["fechaDesde", fechaDesde], ["fechaHasta", fechaHasta]] as const) {
+    if (valor !== undefined && !fechaValida(valor)) {
+      return { ok: false, status: 400, mensaje: `${nombre} debe tener el formato AAAA-MM-DD` };
+    }
+  }
+  const condiciones: SQL[] = [];
+  if (fechaDesde) {
+    const [y, m, d] = fechaDesde.split("-").map(Number);
+    condiciones.push(sql`${ordenesServicio.fecha} >= ${new Date(y, m - 1, d)}`);
+  }
+  if (fechaHasta) {
+    const [y, m, d] = fechaHasta.split("-").map(Number);
+    // Límite EXCLUSIVO: medianoche local del día siguiente al elegido.
+    condiciones.push(sql`${ordenesServicio.fecha} < ${new Date(y, m - 1, d + 1)}`);
+  }
+  return { ok: true, data: condiciones };
+}
+
+// Historial de órdenes (HU-26). Filtros opcionales: por cliente, por vehículo
+// y por rango de fechas (fechaDesde/fechaHasta, AAAA-MM-DD locales — Sprint
+// 5.2, punto 6.5: filtro de fecha del modal de historial del cliente).
+// Devuelve como máximo "limite" órdenes (por defecto 100), las más recientes
+// primero. Sin paginación por días: a diferencia de historialOrdenes (pensado
+// para todo el taller), acá alcanza con el mismo límite simple que ya había.
 export async function listarOrdenes(
   db: Db,
-  opciones: { clienteId?: number; vehiculoId?: number; limite?: number } = {},
-): Promise<OrdenServicio[]> {
-  const condiciones: SQL[] = [];
+  opciones: { clienteId?: number; vehiculoId?: number; limite?: number; fechaDesde?: string; fechaHasta?: string } = {},
+): Promise<Resultado<OrdenServicio[]>> {
+  const fechas = condicionesFecha(opciones.fechaDesde, opciones.fechaHasta);
+  if (!fechas.ok) return fechas;
+
+  const condiciones: SQL[] = [...fechas.data];
   if (opciones.clienteId !== undefined) condiciones.push(eq(ordenesServicio.clienteId, opciones.clienteId));
   if (opciones.vehiculoId !== undefined) condiciones.push(eq(ordenesServicio.vehiculoId, opciones.vehiculoId));
-  return cargarOrdenes(db, condiciones.length ? and(...condiciones) : undefined, opciones.limite ?? 100);
+
+  const datos = await cargarOrdenes(db, condiciones.length ? and(...condiciones) : undefined, opciones.limite ?? 100);
+  return { ok: true, data: datos };
 }
 
 // Obtiene una orden por id, con sus servicios.
@@ -596,11 +631,10 @@ export async function historialOrdenes(db: Db, filtros: FiltrosHistorialOrdenes 
     else return { ok: false, status: 400, mensaje: "La forma de pago debe ser Contado o Crédito" };
   }
 
-  for (const [nombre, valor] of [["fechaDesde", filtros.fechaDesde], ["fechaHasta", filtros.fechaHasta]] as const) {
-    if (valor !== undefined && !fechaValida(valor)) {
-      return { ok: false, status: 400, mensaje: `${nombre} debe tener el formato AAAA-MM-DD` };
-    }
-  }
+  // Validación + condiciones de fecha: función compartida con listarOrdenes
+  // (ver condicionesFecha, arriba), en vez de repetir esta cuenta acá.
+  const fechas = condicionesFecha(filtros.fechaDesde, filtros.fechaHasta);
+  if (!fechas.ok) return fechas;
 
   let corte: Date | undefined;
   if (filtros.antesDe !== undefined) {
@@ -614,18 +648,7 @@ export async function historialOrdenes(db: Db, filtros: FiltrosHistorialOrdenes 
   if (filtros.vehiculoId !== undefined) condiciones.push(eq(ordenesServicio.vehiculoId, filtros.vehiculoId));
   if (tipoPago) condiciones.push(eq(ordenesServicio.tipoPago, tipoPago));
   if (corte) condiciones.push(sql`${ordenesServicio.fecha} < ${corte}`);
-
-  // Límites de fecha calculados en JS con los componentes LOCALES (nunca se le
-  // pasa a Postgres un texto de fecha para que lo interprete él).
-  if (filtros.fechaDesde) {
-    const [y, m, d] = filtros.fechaDesde.split("-").map(Number);
-    condiciones.push(sql`${ordenesServicio.fecha} >= ${new Date(y, m - 1, d)}`);
-  }
-  if (filtros.fechaHasta) {
-    const [y, m, d] = filtros.fechaHasta.split("-").map(Number);
-    // Límite EXCLUSIVO: medianoche local del día siguiente al elegido.
-    condiciones.push(sql`${ordenesServicio.fecha} < ${new Date(y, m - 1, d + 1)}`);
-  }
+  condiciones.push(...fechas.data);
 
   // Saldo pendiente: solo las órdenes a crédito cuyo total supera lo pagado. Va
   // como subconsulta para aplicarse antes de paginar.

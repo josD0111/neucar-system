@@ -355,6 +355,9 @@ export interface FiltrosOrdenesServicio {
   clienteId?: number
   vehiculoId?: number
   limite?: number
+  // AAAA-MM-DD, calendario local (Sprint 5.2, punto 6.5 — modal de historial del cliente).
+  fechaDesde?: string
+  fechaHasta?: string
 }
 // Una orden del historial paginado, con su saldo pendiente ya calculado por el
 // servidor (siempre 0 si es al contado). Ver services/ordenesServicio.ts.

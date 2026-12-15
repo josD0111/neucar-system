@@ -9,7 +9,16 @@
 // fondo, para no perder lo tipeado por un clic accidental. Los botones
 // Guardar/Cancelar los pone cada formulario.
 
-import { useEffect, useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
+
+// Pila de modales abiertos (uno por instancia montada), para que Esc cierre
+// SOLO el de más arriba cuando hay dos o más apilados (Sprint 5.2, punto
+// 6.5: primer caso de dos instancias de Modal una encima de la otra sin
+// un interceptor manual como el de SelectorBuscable.tsx — ver ese archivo
+// para el caso puntual que ya resolvía esto a mano, antes de esta solución
+// general). Vive fuera del componente: es un registro global en memoria del
+// proceso de renderer, no estado de React.
+const pilaModales: symbol[] = []
 
 export function Modal({
   titulo,
@@ -23,13 +32,23 @@ export function Modal({
   children: React.ReactNode
 }): React.JSX.Element {
   const tituloId = useId()
+  const idPila = useRef(Symbol(titulo))
 
-  // Esc cierra el modal. Los campos con su propio Esc (SelectorBuscable)
-  // frenan la propagación cuando lo usan, así que no cierran el modal de
-  // rebote.
+  useEffect(() => {
+    pilaModales.push(idPila.current)
+    return () => {
+      const i = pilaModales.indexOf(idPila.current)
+      if (i !== -1) pilaModales.splice(i, 1)
+    }
+  }, [])
+
+  // Esc cierra el modal, pero si hay otro Modal apilado encima (más reciente
+  // en la pila), Esc cierra SOLO ese de arriba, no este. Los campos con su
+  // propio Esc (SelectorBuscable) frenan la propagación antes de llegar acá,
+  // así que no cierran el modal de rebote.
   useEffect(() => {
     const manejar = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onCerrar()
+      if (e.key === 'Escape' && pilaModales[pilaModales.length - 1] === idPila.current) onCerrar()
     }
     document.addEventListener('keydown', manejar)
     return () => document.removeEventListener('keydown', manejar)
@@ -56,9 +75,39 @@ export function Modal({
           borderRadius: 'var(--radius)',
           padding: 'var(--space-4)',
           width: ancho,
-          maxWidth: 'calc(100vw - 32px)',
-          // Respeta el zoom global de la interfaz (--zoom-ui, ver tokens.css).
-          maxHeight: 'calc(100vh / var(--zoom-ui, 1) - 48px)',
+          // Sprint 5.2, punto 6.3 (ajuste — corrección de fondo): acá había
+          // `100vw`/`100vh`, pero esta `<div>` vive dentro de <EscalaApp>
+          // (App.tsx), que agranda TODA la interfaz con `transform: scale()`.
+          // Un `transform` en un ancestro crea un nuevo "containing block"
+          // para los descendientes `position: fixed` (este overlay lo es,
+          // ver más abajo) — ese overlay ya NO se posiciona respecto a la
+          // ventana real, sino respecto a la caja (más chica) de
+          // <EscalaApp>. Pero `vh`/`vw` SIEMPRE miden la ventana real, sin
+          // importar el `transform` (está documentado en el comentario de
+          // ZOOM al principio de App.tsx) — las cuentas no cerraban: el
+          // `calc()` se hacía contra la ventana real, pero el modal estaba
+          // contenido en una caja más chica (~87% de esa ventana, antes de
+          // agrandarse), así que terminaba desbordándola en vez de respetar
+          // el margen calculado (se notaba sobre todo en pantallas chicas,
+          // ej. 1280x720). `--zoom-ui` (que se usaba para "compensar" esto)
+          // tampoco resolvía nada: no está definido en ningún lado del
+          // proyecto, resabio de un esquema de zoom anterior (ver el
+          // comentario de la Corrección 07/11/2026 en tokens.css).
+          //
+          // La solución es usar `%` en vez de `vw`/`vh`: el overlay (acá
+          // abajo, `position: fixed; inset: 0`) sí tiene un alto y ancho
+          // definidos — son los de SU containing block, que es exactamente
+          // la caja de <EscalaApp> — así que `%` acá adentro calcula contra
+          // ese espacio real, consistente con el resto de la app, que ya
+          // sigue esta misma regla (`height: '100%'`, no `100vh`, dentro de
+          // <EscalaApp> — ver App.tsx).
+          maxWidth: 'calc(100% - 32px)',
+          // Tope fijo de 640px (no crece más allá en pantallas grandes) +
+          // margen mínimo garantizado de 32px arriba y 32px abajo (este
+          // `<div>` se centra verticalmente con `alignItems: 'center'` en
+          // el overlay, así que el margen que deja `calc()` se reparte solo,
+          // mitad arriba y mitad abajo).
+          maxHeight: 'min(640px, calc(100% - 64px))',
           overflowY: 'auto'
         }}
       >

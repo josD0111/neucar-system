@@ -165,7 +165,9 @@ export function useOrdenesServicio(
   return useRecursoAsync<OrdenServicio[]>(
     [],
     async () => (token ? desenvolver(await ordenesServicioApi.listar(token, filtros)) : []),
-    [token, filtros.clienteId, filtros.vehiculoId, filtros.limite]
+    // fechaDesde/fechaHasta en las deps (Sprint 5.2, punto 6.5): sin esto, cambiar
+    // el rango de fechas en el modal de historial no dispararía un nuevo pedido.
+    [token, filtros.clienteId, filtros.vehiculoId, filtros.limite, filtros.fechaDesde, filtros.fechaHasta]
   )
 }
 // Búsqueda de clientes activos por nombre, cédula o celular (para elegir el

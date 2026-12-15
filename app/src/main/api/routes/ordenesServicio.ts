@@ -5,7 +5,8 @@
 // órdenes (HU-22: "Administrador o Empleado"). No hay edición ni borrado: las órdenes
 // son el historial del taller.
 //
-//   GET  /api/ordenes-servicio?clienteId=3&vehiculoId=5&limite=50  → historial (HU-26)
+//   GET  /api/ordenes-servicio?clienteId=3&vehiculoId=5&limite=50&fechaDesde=2026-12-01&fechaHasta=2026-12-15
+//                                                                   → historial (HU-26)
 //   GET  /api/ordenes-servicio/:id                                 → una orden con sus servicios
 //   POST /api/ordenes-servicio                                     → registrar una orden
 
@@ -34,7 +35,9 @@ export function ordenesServicioRouter(db: Db): Router {
   // Todas las rutas de este router requieren un usuario autenticado.
   router.use(requireAuth);
 
-  // Historial de órdenes. Parámetros opcionales: clienteId, vehiculoId y limite (1 a 500).
+  // Historial de órdenes. Parámetros opcionales: clienteId, vehiculoId, limite
+  // (1 a 500) y, desde Sprint 5.2 punto 6.5, fechaDesde/fechaHasta (AAAA-MM-DD
+  // locales — misma validación que en /historial, ver services/ordenesServicio.ts).
   router.get("/", async (req, res, next) => {
     try {
       let clienteId: number | undefined;
@@ -58,7 +61,14 @@ export function ordenesServicioRouter(db: Db): Router {
         limite = n;
       }
 
-      sendOk(res, await listarOrdenes(db, { clienteId, vehiculoId, limite }));
+      const leerTexto = (v: unknown): string | undefined => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+      const fechaDesde = leerTexto(req.query.fechaDesde);
+      const fechaHasta = leerTexto(req.query.fechaHasta);
+
+      // listarOrdenes ahora devuelve un Resultado (antes era un array directo),
+      // porque fechaDesde/fechaHasta pueden ser inválidos (400) — se responde
+      // con el mismo helper `responder` que ya usan las demás rutas de este archivo.
+      responder(res, await listarOrdenes(db, { clienteId, vehiculoId, limite, fechaDesde, fechaHasta }));
     } catch (err) {
       next(err);
     }
