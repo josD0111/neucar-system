@@ -276,9 +276,7 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
   const total = filasCotizacion.reduce((suma, f) => suma + f.monto, 0)
 
   // --- Validaciones de pantalla (el servidor vuelve a validar todo) ---
-  const vehiculoListo = vehiculo !== null
-  const lineasValidas = lineas.length > 0 && lineas.every((l) => montoDeLinea(l, tipoDe(l)) !== null)
-  const faltaClienteCredito = tipoPago === 'Crédito' && cliente === null
+   const faltaClienteCredito = tipoPago === 'Crédito' && cliente === null
   // El campo de próximo mantenimiento aparece solo para el Administrador y solo si alguna
   // tarea es de un tipo de mantenimiento.
   const hayMantenimiento = lineas.some((l) => tipoDe(l)?.esMantenimiento === true)
@@ -286,13 +284,36 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
   // Próximo mantenimiento = km de la visita + el intervalo que escribe el Administrador (HU-41).
   const proximoCalculado =
     kilometraje !== '' && intervaloKm !== '' ? Number(kilometraje) + Number(intervaloKm) : null
-  const puedeRegistrar =
-    vehiculoListo &&
-    lineasValidas &&
-    !faltaClienteCredito &&
-    kmValido(kilometraje) &&
-    (!pideProximoKm || intervaloValido(intervaloKm, kilometraje)) &&
-    !guardando
+
+  // Lo que falta para poder registrar: cada condición tiene su mensaje.
+  const faltantes: string[] = []
+  if (vehiculo === null) faltantes.push('Elegí o registrá un vehículo.')
+  if (lineas.length === 0) faltantes.push('Agregá al menos una tarea.')
+  // Se revisa cada tarea por separado para decir cuál está incompleta.
+  lineas.forEach((l, i) => {
+    const tipo = tipoDe(l)
+    if (!tipo) {
+      faltantes.push(`Tarea ${i + 1}: elegí el tipo de servicio.`)
+      return
+    }
+    if (tipo.requiereRuedas && !ruedasValidas(l.cantidadRuedas)) {
+      faltantes.push(`Tarea ${i + 1} (${tipo.nombre}): cargá las ruedas (de 1 a ${MAX_RUEDAS}).`)
+    }
+    if (!montoValido(precioDeLinea(l, tipo))) {
+      faltantes.push(`Tarea ${i + 1} (${tipo.nombre}): ingresá un precio mayor a 0.`)
+    }
+  })
+  if (faltaClienteCredito) faltantes.push('A crédito se requiere un cliente registrado.')
+  if (!kmValido(kilometraje)) {
+    faltantes.push('El kilometraje debe ser un número entero de hasta 9.999.999.')
+  } else if (pideProximoKm && !intervaloValido(intervaloKm, kilometraje)) {
+    faltantes.push(
+      kilometraje === ''
+        ? 'Cargá el kilometraje para calcular el próximo mantenimiento.'
+        : 'Revisá los km hasta el próximo mantenimiento (mínimo 1; la suma no puede pasar de 9.999.999).'
+    )
+  }
+  const puedeRegistrar = faltantes.length === 0 && !guardando
   // --- Acciones: cliente y vehículo ---
   const elegirCliente = (c: { id: number; nombre: string }): void => {
     setCliente(c)
@@ -867,13 +888,6 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
             </div>
           )}
         </div>
-
-        {faltaClienteCredito && (
-          <p style={{ color: 'var(--color-alert)', fontSize: 12, marginBottom: 0 }}>
-            Esta visita quedaría a crédito: se requiere un cliente registrado.
-          </p>
-        )}
-
         {error && (
           <div
             style={{
@@ -888,7 +902,15 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
             {error}
           </div>
         )}
-
+        {/* Avisos de lo que falta para habilitar el botón */}
+        {faltantes.length > 0 && (
+          <div style={{ color: 'var(--color-alert)', fontSize: 14, marginTop: 'var(--space-3)', textAlign: 'right' }}>
+            <strong>Para registrar falta:</strong>
+            {faltantes.map((f) => (
+              <div key={f}>{f}</div>
+            ))}
+          </div>
+        )}
         <div style={{ marginTop: 'var(--space-4)', textAlign: 'right' }}>
           <button
             type="button"

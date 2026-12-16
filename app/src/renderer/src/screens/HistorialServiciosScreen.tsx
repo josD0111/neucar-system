@@ -642,8 +642,8 @@ export function HistorialServiciosScreen(): React.JSX.Element {
                 return (
                   <div
                     key={grupo.clave}
+                    className="contorno-resaltable"
                     style={{
-                      border: '1px solid var(--color-border)',
                       borderRadius: 'var(--radius)',
                       overflow: 'hidden'
                     }}
@@ -651,6 +651,7 @@ export function HistorialServiciosScreen(): React.JSX.Element {
                     <button
                       type="button"
                       onClick={() => setDiaAbierto(diaExpandido ? null : grupo.clave)}
+                      className="tarjeta-clickeable"
                       style={{
                         width: '100%',
                         display: 'flex',
@@ -658,7 +659,6 @@ export function HistorialServiciosScreen(): React.JSX.Element {
                         gap: 'var(--space-3)',
                         padding: 'var(--space-3)',
                         border: 'none',
-                        background: 'var(--color-surface)',
                         borderBottom: diaExpandido ? '1px solid var(--color-border)' : 'none',
                         textAlign: 'left',
                         cursor: 'pointer'
@@ -697,8 +697,8 @@ export function HistorialServiciosScreen(): React.JSX.Element {
                           return (
                             <div
                               key={o.id}
+                              className="contorno-resaltable"
                               style={{
-                                border: '1px solid var(--color-border)',
                                 borderRadius: 'var(--radius)',
                                 overflow: 'hidden',
                                 background: 'var(--color-surface)'
@@ -707,6 +707,7 @@ export function HistorialServiciosScreen(): React.JSX.Element {
                               <button
                                 type="button"
                                 onClick={() => setOrdenAbierta(abierta ? null : o.id)}
+                                className="tarjeta-clickeable"
                                 style={{
                                   width: '100%',
                                   display: 'flex',
@@ -715,7 +716,6 @@ export function HistorialServiciosScreen(): React.JSX.Element {
                                   gap: 'var(--space-3)',
                                   padding: 'var(--space-3)',
                                   border: 'none',
-                                  background: 'var(--color-surface)',
                                   borderBottom: abierta ? '1px solid var(--color-border)' : 'none',
                                   textAlign: 'left',
                                   cursor: 'pointer'

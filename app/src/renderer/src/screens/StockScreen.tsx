@@ -100,10 +100,11 @@ function DetalleLotes({
             <th style={{ padding: '4px 8px 4px 0' }}>Proveedor</th>
             <th style={{ padding: 4 }}>Fecha</th>
             <th style={{ padding: 4 }}>Disponible</th>
-            <th style={{ padding: 4 }}>Precio compra</th>
+            {/* Solo el Administrador ve el precio de compra y las acciones */}
+            {esAdmin && <th style={{ padding: 4 }}>Precio compra</th>}
             <th style={{ padding: 4 }}>Garantía proveedor (meses)</th>
             <th style={{ padding: 4 }}>Factura</th>
-            <th style={{ padding: 4 }} />
+            {esAdmin && <th style={{ padding: 4 }} />}
           </tr>
         </thead>
         <tbody>
@@ -117,21 +118,21 @@ function DetalleLotes({
                 <td className="font-data" style={{ padding: 4 }}>
                   {lote.cantidadDisponible}
                 </td>
-                <td className="font-data" style={{ padding: 4 }}>
-                  {/* precioCompra solo llega si quien pregunta es Administrador
-                      (HU-36, Sprint 4, punto 9) — ver routes/productos.ts. */}
-                  {lote.precioCompra === undefined
-                    ? '—'
-                    : Number(lote.precioCompra).toLocaleString('es-PY')}
-                </td>
+                {esAdmin && (
+                  <td className="font-data" style={{ padding: 4 }}>
+                    {/* precioCompra solo llega si quien pregunta es Administrador
+                        (HU-36, Sprint 4, punto 9) — ver routes/productos.ts. */}
+                    {lote.precioCompra === undefined
+                      ? '—'
+                      : Number(lote.precioCompra).toLocaleString('es-PY')}
+                  </td>
+                )}
                 <td style={{ padding: 4 }}>
                   {lote.garantiaProveedor ? `${lote.garantiaProveedor} meses` : '—'}
                 </td>
                 <td style={{ padding: 4 }}>{lote.factura ?? '—'}</td>
-                <td style={{ padding: 4, textAlign: 'right' }}>
-                  {!esAdmin ? (
-                    <span style={{ color: 'var(--color-text-muted)' }}>—</span>
-                  ) : (
+                {esAdmin && (
+                  <td style={{ padding: 4, textAlign: 'right' }}>
                     <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
                       <button
                         onClick={() => setLoteEditando(lote)}
@@ -143,8 +144,8 @@ function DetalleLotes({
                         Eliminar
                       </button>
                     </div>
-                  )}
-                </td>
+                  </td>
+                )}
               </tr>
             </Fragment>
           ))}
@@ -520,7 +521,7 @@ export function StockScreen() {
                 <th style={{ paddingBottom: 8 }}>Categoría</th>
                 <th style={{ paddingBottom: 8 }}>Precio base</th>
                 <th style={{ paddingBottom: 8 }}>Stock total</th>
-                <th style={{ paddingBottom: 8 }} />
+                {esAdmin && <th style={{ paddingBottom: 8 }} />}
               </tr>
             </thead>
             <tbody>
@@ -611,8 +612,8 @@ export function StockScreen() {
                           </span>
                         )}
                       </td>
-                      <td style={{ padding: 8, textAlign: 'right' }}>
-                        {esAdmin ? (
+                      {esAdmin && (
+                        <td style={{ padding: 8, textAlign: 'right' }}>
                           <button
                             onClick={(e) => {
                               e.stopPropagation()
@@ -622,10 +623,8 @@ export function StockScreen() {
                           >
                             Editar
                           </button>
-                        ) : (
-                          <span style={{ color: 'var(--color-text-muted)' }}>—</span>
-                        )}
-                      </td>
+                        </td>
+                      )}
                     </tr>
 
                     {abierto && (
@@ -635,7 +634,7 @@ export function StockScreen() {
                       // izquierda lo conecta con la fila que lo abrió.
                       <tr style={{ background: 'var(--color-bg)' }}>
                         <td
-                          colSpan={6}
+                          colSpan={esAdmin ? 6 : 5}
                           style={{
                             padding: '0 8px 16px 32px',
                             borderLeft: '3px solid var(--color-accent)'

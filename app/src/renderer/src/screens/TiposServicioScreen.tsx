@@ -14,6 +14,7 @@ import { tiposServicioApi } from '../api/tiposServicio'
 import type { TipoServicio } from '../api/types'
 import { InputLimpiable } from '../components/InputLimpiable'
 import { InputMonto } from '../components/InputMonto'
+import { Modal } from '../components/Modal'
 import { useAuth } from '../data/AuthContext'
 
 // Formato de guaraníes: 150000 → "150.000".
@@ -183,7 +184,7 @@ function FormularioAlta({
             checked={esMantenimiento}
             onChange={(e) => setEsMantenimiento(e.target.checked)}
           />
-          Es un servicio de mantenimiento
+          Requiere kilometraje
         </label>
         <button onClick={() => void crear()} disabled={guardando} style={estiloBotonPrincipal}>
           Crear
@@ -191,7 +192,7 @@ function FormularioAlta({
       </div>
       <p style={{ margin: 'var(--space-2) 0 0 0', fontSize: 12, color: 'var(--color-text-muted)' }}>
         Si se cobra por rueda, el monto base es el precio de UNA rueda. Sin monto base, el precio se
-        escribe a mano en cada orden. En las órdenes que incluyen un servicio de mantenimiento, el
+        escribe a mano en cada orden. En las órdenes que requieran un kilometraje, el
         Administrador puede anotar a mano en qué km toca el próximo.
       </p>
       <MensajeError mensaje={error} />
@@ -264,66 +265,11 @@ function FilaTipo({
     onCambio()
   }
 
-  if (editando) {
-    return (
-      <tr style={{ borderTop: '1px solid var(--color-border)' }}>
-        <td style={{ padding: 8 }} colSpan={5}>
-          <div
-            style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center', flexWrap: 'wrap' }}
-          >
-            <InputLimpiable
-              autoFocus
-              value={nombre}
-              onChange={setNombre}
-              maxLength={100}
-              style={{ ...estiloInput, width: 200 }}
-            />
-            <InputMonto
-              valor={montoBase}
-              onCambiar={setMontoBase}
-              maxLength={15}
-              placeholder="Sin precio fijo"
-              className="font-data"
-              style={{ ...estiloInput, width: 140 }}
-            />
-            <label style={{ fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
-              <input
-                type="checkbox"
-                checked={requiereRuedas}
-                onChange={(e) => setRequiereRuedas(e.target.checked)}
-              />
-              Por rueda
-            </label>
-            <label style={{ fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
-              <input
-                type="checkbox"
-                checked={esMantenimiento}
-                onChange={(e) => setEsMantenimiento(e.target.checked)}
-              />
-              Mantenimiento
-            </label>
-            <button
-              onClick={() => void guardar()}
-              disabled={guardando}
-              style={{ ...estiloBotonPrincipal, padding: '4px 10px', fontSize: 12 }}
-            >
-              Guardar
-            </button>
-            <button onClick={() => setEditando(false)} style={estiloBotonSecundario}>
-              Cancelar
-            </button>
-          </div>
-          <MensajeError mensaje={error} />
-        </td>
-      </tr>
-    )
-  }
-
   return (
     <tr
       style={{
         borderTop: '1px solid var(--color-border)',
-        opacity: tipo.activo ? 1 : 0.55
+        opacity: tipo.activo || editando ? 1 : 0.55
       }}
     >
       <td style={{ padding: 8 }}>
@@ -346,7 +292,53 @@ function FilaTipo({
             {tipo.activo ? 'Deshabilitar' : 'Habilitar'}
           </button>
         </div>
-        <MensajeError mensaje={error} />
+        {/* Los errores de Habilitar/Deshabilitar se ven en la fila */}
+        {!editando && <MensajeError mensaje={error} />}
+
+        {editando && (
+          <Modal titulo={`Editar tipo de servicio: ${tipo.nombre}`} ancho={460} onCerrar={() => setEditando(false)}>
+            <div
+              style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', textAlign: 'left' }}
+              onKeyDown={(e) => {
+                // Enter guarda solo si se está en un campo, no en un botón
+                if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !guardando) void guardar()
+              }}
+            >
+              <div>
+                <label style={estiloEtiqueta}>Nombre</label>
+                <InputLimpiable autoFocus value={nombre} onChange={setNombre} maxLength={100} style={{ ...estiloInput, width: 300 }} />
+              </div>
+              <div>
+                <label style={estiloEtiqueta}>Monto base (Gs., opcional)</label>
+                <InputMonto
+                  valor={montoBase}
+                  onCambiar={setMontoBase}
+                  maxLength={15}
+                  placeholder="Sin precio fijo"
+                  className="font-data"
+                  style={{ ...estiloInput, width: 160 }}
+                />
+              </div>
+              <label style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center' }}>
+                <input type="checkbox" checked={requiereRuedas} onChange={(e) => setRequiereRuedas(e.target.checked)} />
+                Se cobra por rueda (pide la cantidad de ruedas)
+              </label>
+              <label style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center' }}>
+                <input type="checkbox" checked={esMantenimiento} onChange={(e) => setEsMantenimiento(e.target.checked)} />
+                Requiere kilometraje
+              </label>
+              <MensajeError mensaje={error} />
+              <div style={{ display: 'flex', gap: 'var(--space-2)', justifyContent: 'flex-end' }}>
+                <button onClick={() => setEditando(false)} style={estiloBotonSecundario}>
+                  Cancelar
+                </button>
+                <button onClick={() => void guardar()} disabled={guardando} style={estiloBotonPrincipal}>
+                  Guardar cambios
+                </button>
+              </div>
+            </div>
+          </Modal>
+        )}
       </td>
     </tr>
   )
@@ -396,7 +388,7 @@ export function TiposServicioScreen(): React.JSX.Element {
                 <th style={{ paddingBottom: 8 }}>Nombre</th>
                 <th style={{ paddingBottom: 8 }}>Monto base</th>
                 <th style={{ paddingBottom: 8 }}>Ruedas</th>
-                <th style={{ paddingBottom: 8 }}>Mantenimiento</th>
+                <th style={{ paddingBottom: 8 }}>Requiere kilometraje</th>
                 <th style={{ paddingBottom: 8 }} />
               </tr>
             </thead>
