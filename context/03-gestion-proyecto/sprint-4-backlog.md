@@ -157,12 +157,12 @@ Cerrar los puntos del Sprint 3 que quedaron abiertos (restricciones de lectura d
 - [x] Confirmar, al cerrar el punto 2 de este backlog, que `StockScreen.tsx` ya no tiene ningún camino para registrar una Compra fuera de `CompraScreen.tsx`.
 - [x] Evaluar si corresponde agregar la Marca a la impresión de listado de existencias (HU-05, adenda) — sigue sin resolverse desde el Sprint 3 porque no se encontró ninguna función de impresión implementada en `StockScreen.tsx`; confirmar con el compañero si existe en otro lado antes de dar este punto por no aplicable.
 - [x] La impresión del listado de existencias sí existe (`GET /listado-pdf` en `routes/productos.ts`, no en `StockScreen.tsx`). Se agregó la columna Marca al PDF.
-## 11. Visual — propuesta de paleta de colores a validar con el dueño *(arrastrado de Sprint 3, punto 5, sin cambios — sigue bloqueado)*
+## 11. Visual — propuesta de paleta de colores a validar con el dueño *(arrastrado de Sprint 3, punto 5 — desbloqueado 16/12/2026)*
 
 *Aclaración agregada el 11/12/2026, al planificar el Sprint 5, para que este punto no se confunda con ajustes de experiencia de interacción: este punto es específicamente sobre reemplazar la paleta de colores vigente (`design/tokens.css`) por una nueva, propuesta en `prototipos/propuesta_visual_neucar.html`. Mejoras puntuales de interacción sobre la paleta ya vigente (área de click, hover, altura de modales, confirmaciones de borrado) no están bloqueadas por este punto — se resuelven en `sprint-5-backlog.md` reusando tokens de color ya existentes y aprobados, sin definir paleta nueva.*
 
-- [ ] **Bloqueado**: mostrarle al dueño la propuesta de paleta de colores (`prototipos/propuesta_visual_neucar.html`) y conseguir su aprobación explícita antes de aplicarla a toda la app.
-- [ ] Una vez aprobada, aplicar los cambios a nivel de tokens de diseño (`design/tokens.css`).
+- [x] **Desbloqueado 16/12/2026** (reunión de cierre de Sprint 5 — ver `docs/01-analisis/reuniones/reunion-sprint05--2026-12-16.md`): se le mostraron al dueño las propuestas de paleta y **eligió la paleta azulada**. Queda pendiente solo la implementación.
+- [ ] Aplicar los cambios a nivel de tokens de diseño (`design/tokens.css`) — pasa a `sprint-6-backlog.md` ("Sistema → Cambiar la paleta de colores del sistema al tema seleccionado por el dueño").
 
 ## Fuera de este sprint
 

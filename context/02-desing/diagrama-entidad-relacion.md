@@ -8,7 +8,7 @@
 
 *Actualizado el 22/11/2026, durante la planificación técnica del Sprint 3 (punto 1, pantalla de Ventas — ver `sprint-3-backlog.md`): se revirtió el crédito por Ítem de Venta (vigente desde el 23/10/2026) y se lo volvió a nivel de `VENTA` completa, mismo criterio que ya usaba `ORDEN_SERVICIO`. `tipo_pago`, `saldo_pendiente` y `fecha_pago_prevista` se mueven de `ITEM_VENTA` a `VENTA`, y `PAGO` pasa a referenciar `VENTA` (`venta_id`) en vez de `ITEM_VENTA` (`item_venta_id`). Decisión del equipo, todavía no confirmada con el dueño — ver el detalle completo en `entidades-dominio.md`, sección 12.*
 
-*Actualizado el 26/11/2026, al cierre del Sprint 3 (ver `desiciones-alcance.md`, sección 10, y `entidades-dominio.md`, secciones 10 y 14): se agregó el campo `kilometraje` a `ORDEN_SERVICIO`, que ya estaba implementado desde el Sprint 3 pero no se había reflejado en este diagrama; se actualizó la nota sobre `COMPRA–ITEM_VENTA`, ya que el dueño validó un reparto automático editable entre lotes (reemplaza la selección/asignación manual); y se confirmó con el dueño la simetría de crédito entre `VENTA` y `ORDEN_SERVICIO`, que hasta ahora era una decisión del equipo sin validar. El campo para el "próximo mantenimiento" todavía no se incorpora a este diagrama — ver nota en "Notas sobre cardinalidades".*
+*Actualizado el 26/11/2026, al cierre del Sprint 3 (ver `desiciones-alcance.md`, sección 10, y `entidades-dominio.md`, secciones 10 y 14): se agregó el campo `kilometraje` a `ORDEN_SERVICIO`, que ya estaba implementado desde el Sprint 3 pero no se había reflejado en este diagrama; se actualizó la nota sobre `COMPRA–ITEM_VENTA`, ya que el dueño validó un reparto automático editable entre lotes (reemplaza la selección/asignación manual); y se confirmó con el dueño la simetría de crédito entre `VENTA` y `ORDEN_SERVICIO`, que hasta ahora era una decisión del equipo sin validar. El campo para el "próximo mantenimiento" todavía no se incorpora a este diagrama — ver nota en "Notas sobre cardinalidades". *(Nota desactualizada: ese campo ya se agregó al diagrama el 16/12/2026 — ver corrección en "Notas sobre cardinalidades".)*
 
 ```mermaid
 erDiagram
@@ -148,6 +148,7 @@ erDiagram
         date fecha_pago_prevista
         string tipo_comprobante
         int kilometraje
+        int proximoMantenimientoKm
     }
 
     SERVICIO {
@@ -186,7 +187,7 @@ erDiagram
 - **MARCA–PRODUCTO** (agregado 20/11/2026, feedback de cierre del Sprint 2): `PRODUCTO.marca_id` es **opcional** (a diferencia de `categoria_id`, que es obligatorio) hasta confirmar con el dueño si toda marca es obligatoria — ver `entidades-dominio.md`, sección 4.1.
 - **COMPRA.garantia_proveedor** se expresa en **meses** (confirmado durante la implementación del Sprint 1; quedaba sin unidad definida en versiones anteriores de este documento y de `entidades-dominio.md`, sección 6).
 - **CLIENTE.activo** es la baja lógica del cliente (nunca se borra, se deshabilita) — ver `entidades-dominio.md`, sección 2, y `desiciones-alcance.md`, sección 2.2.
-- **ORDEN_SERVICIO.kilometraje** (implementado durante el Sprint 3, agregado recién ahora a este diagrama — faltaba reflejarse acá): kilometraje del vehículo registrado en esa visita, opcional, entero. El campo para el "próximo mantenimiento" **todavía no se agrega a este diagrama**: el modelo implementado durante el Sprint 3 (intervalo fijo por tipo de servicio, cálculo automático) fue descartado por el dueño el 26/11/2026 y se rehace en Sprint 4 — ver `entidades-dominio.md`, sección 10, para el modelo a implementar (carga manual por el Administrador, sin intervalo fijo). Este DER se actualizará cuando ese diseño técnico quede definido.
+- **ORDEN_SERVICIO.kilometraje** (implementado durante el Sprint 3, agregado recién ahora a este diagrama — faltaba reflejarse acá): kilometraje del vehículo registrado en esa visita, opcional, entero. **ORDEN_SERVICIO.proximoMantenimientoKm** (corregido 16/12/2026 — faltaba reflejarse en este diagrama): el modelo implementado durante el Sprint 3 (intervalo fijo por tipo de servicio, cálculo automático) fue descartado por el dueño el 26/11/2026 y rehecho en Sprint 4 — entero, opcional, cargado manualmente por el Administrador a partir del kilometraje de la visita más un intervalo que él mismo tipea para ese vehículo (sin intervalo fijo de catálogo); ver `entidades-dominio.md`, sección 10, para el detalle completo del modelo implementado.
 
 ## Pendiente de confirmar
 

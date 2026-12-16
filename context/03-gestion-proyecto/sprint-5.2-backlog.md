@@ -315,13 +315,39 @@ coordinar bien el orden si se reparte.*
 
 ## Fuera de este sprint
 
-Arrastrado de `sprint-5-backlog.md`, sigue sin confirmar con el dueño:
+Arrastrado de `sprint-5-backlog.md` — estado actualizado tras la reunión de
+cierre de Sprint 5 (16/12/2026, ver sección "Cierre de Sprint 05" abajo):
 
-- Precio de venta a crédito distinto del precio de contado.
-- Renombrar "precio base" a "precio venta".
-- Punto 11 (propuesta visual de paleta) — sigue bloqueado.
+- ~~Precio de venta a crédito distinto del precio de contado.~~ Resuelta: no
+  requiere desarrollo (ver `desiciones-alcance.md`, sección 7.6/11.1).
+- Renombrar "precio base" a "precio venta" — confirmado con el dueño, pasa a
+  `sprint-6-backlog.md`.
+- ~~Punto 11 (propuesta visual de paleta) — sigue bloqueado.~~ Desbloqueado:
+  el dueño eligió la paleta azulada; implementación pasa a
+  `sprint-6-backlog.md`.
 - Deuda técnica de lint (52 errores, ver `sprint-5-backlog.md`) — sigue
-  opcional, no se volvió a revisar para esta ampliación.
+  pendiente de re-auditar antes de planificar Sprint 6.
+
+## Cierre de Sprint 05 (16/12/2026)
+
+Reunión de cierre registrada en
+`docs/01-analisis/reuniones/reunion-sprint05--2026-12-16.md` (resumen
+completo en `desiciones-alcance.md`, sección 11). Sin objeciones del dueño
+sobre lo construido en este sprint; confirmó paleta azulada y el nivel de
+acceso del rol Empleado, y resolvió la pregunta abierta de precio de venta
+a crédito (ver arriba). Surgieron dos pedidos nuevos, fuera del alcance
+construido hasta ahora, que pasan a `sprint-6-backlog.md`:
+
+- Seguimiento/trazabilidad de un producto (compra → venta → stock actual) —
+  ver `desiciones-alcance.md`, sección 11.2. Sin diseño de pantalla/flujo
+  todavía, a definir entre los dos integrantes antes de implementar.
+- Gestión de usuarios del sistema (alta, cambio de contraseña, rol admin),
+  incluyendo generación de un usuario Administrador por defecto con
+  contraseña autogenerada mostrada en un diálogo al primer arranque — ver
+  `desiciones-alcance.md`, sección 11.3.
+
+Sprint 05 (incluyendo esta ampliación 05.2) queda cerrado con este
+documento y `sprint-5-backlog.md`. Continúa en `sprint-6-backlog.md`.
 
 ## Reparto entre los dos integrantes
 
@@ -331,8 +357,10 @@ Arrastrado de `sprint-5-backlog.md`, sigue sin confirmar con el dueño:
   propias (cómo se dividen los modales de ficha/historial/pagos) — conviene
   que lo tome una sola persona para no duplicar trabajo o terminar con dos
   modales que se pisan.
-- El punto 7 (Login) no es una tarea todavía — resolver la duda con el
-  dueño antes de asignarlo.
+- El punto 7 (Login) ya quedó resuelto e implementado (ver sección 7) —
+  no requiere reparto. *(Corregido 16/12/2026: esta nota decía que no era
+  una tarea todavía y que faltaba resolver una duda con el dueño, lo cual
+  había quedado desactualizado.)*
 - Los puntos 1, 3, 4, 5 y 8 son acotados e independientes entre sí — buenos
   candidatos para repartir en paralelo.
 

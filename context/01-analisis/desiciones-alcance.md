@@ -156,8 +156,8 @@ Esta sección resume el marco técnico vigente para que el sistema quede *prepar
 - ~~**Buscador de productos en Ventas:** el dueño describió un flujo de buscador similar al de su sistema actual, pero no se precisó si la búsqueda debe ser por nombre, por código de producto, o ambos.~~ **Resuelta 22/11/2026** — ver sección 7.7.
 - **Marca de producto:** se definió como entidad propia (ver sección 9.5), pero no se confirmó con el dueño si es un dato obligatorio en todo producto o puede quedar vacío (ej. para productos genéricos sin marca relevante).
 - ~~**Kilometraje y próximo mantenimiento (ver sección 9.4):** no hay todavía ningún modelo de datos propuesto.~~ **Resuelta el 26/11/2026, ver sección 10.2** — el dueño precisó la regla directamente en la reunión de cierre de Sprint 3: el intervalo varía por vehículo (no por tipo de servicio) y **es el dueño quien carga manualmente** el kilometraje del próximo servicio, sin cálculo automático del sistema. El modelo implementado durante el Sprint 3 (`intervaloKm` fijo por tipo de servicio en `tiposServicio`, cálculo automático de `proximoMantenimientoKm` en `services/ordenesServicio.ts`) **no coincide con esta regla y el equipo ya decidió rehacerlo** en Sprint 4 — ver `entidades-dominio.md`, sección 10, y HU-41 (actualizada).
-- **Estilo visual:** el dueño pidió mejorar el contraste/presentación de botones, sidebar y desplegables, pero no se le mostró ninguna propuesta concreta (paleta, modo oscuro, etc.) para que la apruebe. Conviene validar una propuesta visual con él antes de implementarla a fondo, en vez de rediseñar a criterio del equipo.
-- **Precio de venta a crédito distinto del precio de contado** *(mencionado por el dueño el 26/11/2026, sin pedido formal todavía — ver sección 10.1)*: en el sistema anterior existía un campo de precio de venta a crédito, distinto del precio normal. El dueño no indicó que el sistema actual deba tenerlo, pero el equipo lo anotó como algo a confirmar en una próxima reunión antes de decidir si se agrega al modelo de Producto.
+- ~~**Estilo visual:** el dueño pidió mejorar el contraste/presentación de botones, sidebar y desplegables, pero no se le mostró ninguna propuesta concreta (paleta, modo oscuro, etc.) para que la apruebe. Conviene validar una propuesta visual con él antes de implementarla a fondo, en vez de rediseñar a criterio del equipo.~~ **Resuelta 16/12/2026** — el dueño eligió la paleta azulada entre las propuestas mostradas (ver `sprint-4-backlog.md`, punto 11, y `docs/01-analisis/reuniones/reunion-sprint05--2026-12-16.md`). Implementación pasa a `sprint-6-backlog.md`.
+- ~~**Precio de venta a crédito distinto del precio de contado** *(mencionado por el dueño el 26/11/2026, sin pedido formal todavía — ver sección 10.1)*: en el sistema anterior existía un campo de precio de venta a crédito, distinto del precio normal. El dueño no indicó que el sistema actual deba tenerlo, pero el equipo lo anotó como algo a confirmar en una próxima reunión antes de decidir si se agrega al modelo de Producto.~~ **Resuelta 16/12/2026** — no se agrega ningún campo nuevo al modelo de Producto. El dueño confirmó que, para una venta a crédito, simplemente edita manualmente el precio de venta unitario (el mismo precio base que se carga por defecto) en el momento de cargar la venta, para darle un valor mayor. La pantalla de Nueva Venta ya permite editar ese campo — no requiere desarrollo adicional.
 - ~~**Garantía ofrecida al cliente cuando el reparto automático entre lotes (sección 7.9) toca lotes con distinta `garantía_proveedor`:** sin definir todavía qué garantía se le ofrece al cliente en ese caso (¿la menor de los lotes involucrados? ¿se pide una por lote?). Surgida al cerrar el dilema de la sección 7.9, no se le consultó al dueño.~~ **Resuelta por el equipo (02/12/2026)** — ver sección 7.10.
 
 ### 7.7 Resueltas/surgidas durante la planificación técnica del Sprint 3 (22/11/2026)
@@ -294,7 +294,7 @@ Esta sección resume el marco técnico vigente para que el sistema quede *prepar
 - Al dueño le gustó más el flujo actual de la pantalla de Ventas (HU-40) que el anterior.
 - Se le mostró el prototipo con reparto automático editable entre lotes y lo aprobó — ver sección 7.9 para el detalle y las implicancias pendientes.
 - Pidió simplificar el flujo de edición de un producto, con menos sobrecarga visual (sin precisar todavía cómo — a definir en la planificación de Sprint 4, ver `docs/02-planificacion/planificacion-sprint04.md`).
-- Mencionó que el sistema anterior tenía un precio de venta a crédito distinto del precio de contado, sin pedirlo formalmente para este sistema — queda como pregunta abierta (sección 7.6).
+- Mencionó que el sistema anterior tenía un precio de venta a crédito distinto del precio de contado, sin pedirlo formalmente para este sistema. **Resuelto 16/12/2026, ver sección 7.6** — no se agrega campo nuevo al modelo; se edita manualmente el precio base en el momento de la venta.
 - Las funciones que más le interesa pulir son: asignación de precio de venta, precio de compra y registro de nuevas compras.
 
 ### 10.2 Servicios — kilometraje (reemplaza el modelo del Sprint 3)
@@ -309,3 +309,27 @@ El dueño precisó la regla de negocio que en el Sprint 3 había quedado sin con
 **Esto reemplaza, no ajusta, el modelo implementado durante el Sprint 3** (`intervaloKm` por tipo de servicio en `tiposServicio`, cálculo automático de `proximoMantenimientoKm`): el equipo ya decidió rehacerlo para Sprint 4 siguiendo esta regla. Ver el modelo de datos actualizado en `entidades-dominio.md`, sección 10, y los criterios de aceptación en HU-41 (actualizada) y HU-42 (nueva, historial por vehículo) en `historias-usuario.md`.
 
 Esto acota más de lo implementado hasta ahora: hasta el Sprint 2, el Empleado no podía *registrar* ventas ni compras, pero sí podía *consultar* su historial y ver precios de compra. Ver HU-36 (nueva) en `historias-usuario.md`.
+
+## 11. Feedback del dueño — cierre de Sprint 5 (16/12/2026)
+
+*Trasladado de `docs/01-analisis/reuniones/reunion-sprint05--2026-12-16.md`. A diferencia de las secciones 8, 9 y 10 (todas correcciones o acotaciones sobre funcionalidad ya construida), esta reunión no generó ningún pedido de cambio sobre lo ya implementado: las pantallas mostradas (comprobante de venta, comprobante de saldo, órdenes de servicio, Nueva Venta con reparto FIFO, historial de ventas, ficha de cliente, nivel de acceso del rol Empleado) fueron todas confirmadas/aprobadas sin objeciones. Lo nuevo de esta reunión son dos pedidos que **no estaban en el alcance del sistema hasta ahora** y quedan como entrada para `sprint-6-backlog.md`.*
+
+### 11.1 Confirmaciones sin cambio de alcance
+
+- El comprobante de venta y el comprobante de saldo de cliente fueron validados por la esposa del dueño: el diseño está acorde a lo esperado.
+- El dueño confirmó el nivel de acceso actual del rol Empleado (ver sección 1 y sección 9.6, sin cambios): no ve precio de compra, usa Ventas solo como calculadora, puede ver historial de servicios, ficha de cliente (saldo y qué debe) y registrar una orden de servicio.
+- Paleta de colores: ver sección 7.6 (resuelta) — eligió la paleta azulada.
+- Precio de venta a crédito: ver sección 7.6 (resuelta) — no requiere cambio de modelo.
+
+### 11.2 Pedido nuevo — seguimiento/trazabilidad de un producto
+
+La esposa del dueño pidió poder hacer seguimiento de un producto puntual: cuándo se compró, cuándo se vendió y cuánto queda actualmente en stock. Se confirmó que el sistema **no tiene hoy una forma simple de hacer esto** — no hay búsqueda por nombre de producto en la pantalla de Ventas, y aun agregándola, el seguimiento completo implicaría cruzar manualmente Historial de Ventas, Historial de Compras y Control de Stock. Queda como tarea de diseño + implementación en `sprint-6-backlog.md` ("Diseñar una solución para el tema del seguimiento de un producto"), a definir entre los dos integrantes del equipo antes de implementar (no hay todavía una propuesta de pantalla/flujo).
+
+### 11.3 Pedido nuevo — gestión de usuarios del sistema
+
+Decisión interna del equipo (no pedido explícito del dueño, pero sí necesidad detectada): hoy el alta de usuarios se hace manualmente (`scripts/crear-admin.mjs`) con contraseñas autogeneradas poco prácticas de comunicar. Se necesita:
+
+- Una pantalla de gestión de usuarios, exclusiva para el rol Administrador (alta de nuevos usuarios, cambio de contraseña).
+- Al ejecutarse el sistema por primera vez (sin ningún usuario todavía), debe **generarse automáticamente un usuario Administrador por defecto**, mostrando su contraseña autogenerada en un diálogo para poder copiarla antes de cerrarlo — no hay otro modo de ingresar la primera vez. El Administrador puede luego cambiar esa contraseña desde la pantalla de gestión de usuarios.
+
+Queda como tarea nueva en `sprint-6-backlog.md` ("Agregar una pantalla para gestionar los usuarios del sistema solo para el rol admin").
