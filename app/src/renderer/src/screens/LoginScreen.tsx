@@ -5,6 +5,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../data/AuthContext'
+import { useNavegacionConEnter } from './useNavegacionConEnter'
 
 export function LoginScreen(): React.JSX.Element {
   const { iniciarSesion } = useAuth()
@@ -13,16 +14,22 @@ export function LoginScreen(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false) // evita enviar dos veces el formulario
 
-  // Se ejecuta al presionar "Ingresar" o la tecla Enter.
-  async function manejarEnvio(e: FormEvent): Promise<void> {
-    e.preventDefault() // evita que el navegador recargue la página
+  // Envía las credenciales; lo usan el botón y el Enter del último campo.
+  async function enviar(): Promise<void> {
+    if (enviando || !usuarioLogin || !contrasena) return
     setError(null)
     setEnviando(true)
     const mensaje = await iniciarSesion(usuarioLogin.trim(), contrasena)
     setEnviando(false)
-    // Si salió bien, el AuthContext ya cargó el usuario y App muestra el sistema.
     if (mensaje) setError(mensaje)
   }
+
+  function manejarEnvio(e: FormEvent): void {
+    e.preventDefault() // evita que el navegador recargue la página
+    void enviar()
+  }
+
+  const nav = useNavegacionConEnter(() => void enviar())
 
   return (
     <div
@@ -57,37 +64,38 @@ export function LoginScreen(): React.JSX.Element {
           </div>
         </div>
 
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-          Usuario
-          <input
-            value={usuarioLogin}
-            maxLength={50}
-            onChange={(e) => setUsuarioLogin(e.target.value)}
-            autoFocus
-            autoComplete="username"
-            style={{
-              padding: 'var(--space-2)',
-              border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius)'
-            }}
-          />
-        </label>
+        <div {...nav} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+            Usuario
+            <input
+              value={usuarioLogin}
+              maxLength={50}
+              onChange={(e) => setUsuarioLogin(e.target.value)}
+              autoComplete="username"
+              style={{
+                padding: 'var(--space-2)',
+                border: '1px solid var(--color-border)',
+                borderRadius: 'var(--radius)'
+              }}
+            />
+          </label>
 
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-          Contraseña
-          <input
-            type="password"
-            maxLength={200}
-            value={contrasena}
-            onChange={(e) => setContrasena(e.target.value)}
-            autoComplete="current-password"
-            style={{
-              padding: 'var(--space-2)',
-              border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius)'
-            }}
-          />
-        </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+            Contraseña
+            <input
+              type="password"
+              maxLength={200}
+              value={contrasena}
+              onChange={(e) => setContrasena(e.target.value)}
+              autoComplete="current-password"
+              style={{
+                padding: 'var(--space-2)',
+                border: '1px solid var(--color-border)',
+                borderRadius: 'var(--radius)'
+              }}
+            />
+          </label>
+        </div>
 
         {/* Mensaje de error (usuario o contraseña incorrectos, servidor caído, etc.) */}
         {error && (

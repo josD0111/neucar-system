@@ -13,7 +13,7 @@ ya detectadas en el backlog del sprint 05 (ver notas de verificación en cada
 
 ## 1. Control de stock
 
-- [ ] **Vista de Empleado: ocultar columnas y botones de Compras, no mostrar guion.**
+- [x] **Vista de Empleado: ocultar columnas y botones de Compras, no mostrar guion.**
   Verificado en `StockScreen.tsx`: hoy `esAdmin` ya controla qué ve el
   Empleado, pero en varios lugares se renderiza la celda igual con `'—'`
   (línea ~124, precio de compra) en vez de no renderizar la columna. Hay que
@@ -51,7 +51,7 @@ ya detectadas en el backlog del sprint 05 (ver notas de verificación en cada
 
 ## 3. Orden de servicio
 
-- [ ] **Mensajes sobre el botón "Registrar orden de servicio" indicando qué falta.**
+- [x] **Mensajes sobre el botón "Registrar orden de servicio" indicando qué falta.**
   Verificado en `OrdenServicioScreen.tsx`: `puedeRegistrar` (línea ~289)
   agrupa varias condiciones (vehículo elegido, precio válido en cada línea,
   cliente obligatorio si es a crédito, etc.), pero de todas esas, **solo
@@ -64,7 +64,7 @@ ya detectadas en el backlog del sprint 05 (ver notas de verificación en cada
 
 ## 4. Historial de servicios
 
-- [ ] **Hover en el listado de días y de órdenes.**
+- [x] **Hover en el listado de días y de órdenes.**
   Confirmado en `HistorialServiciosScreen.tsx`: las filas ya tienen
   `cursor: 'pointer'` pero ninguna clase de hover — falta aplicar el mismo
   patrón ya resuelto en Sprint 5 (`.fila-clickeable`, `.tarjeta-clickeable` o
@@ -77,12 +77,12 @@ ya detectadas en el backlog del sprint 05 (ver notas de verificación en cada
 
 ## 5. Tipo de servicio
 
-- [ ] **Renombrar el checkbox "Es un servicio de mantenimiento" → "Requiere kilometraje".**
+- [x] **Renombrar el checkbox "Es un servicio de mantenimiento" → "Requiere kilometraje".**
   Cambio de texto únicamente (dos lugares en `TiposServicioScreen.tsx`: el
   formulario de alta, línea ~186, y la fila en edición, línea ~300, que dice
   solo "Mantenimiento" — unificar criterio de texto entre alta y edición de
   paso). No afecta el campo `esMantenimiento` del modelo ni el backend.
-- [ ] **El botón "Editar" debe abrir un modal, no editar inline.**
+- [x] **El botón "Editar" debe abrir un modal, no editar inline.**
   Confirmado: `FilaTipo` en `TiposServicioScreen.tsx` hoy reemplaza la fila
   completa por sus inputs (`editando` → la misma `<tr>` muestra el
   formulario). Convertir a modal reutilizando `Modal.tsx`, mismo patrón que
@@ -193,7 +193,7 @@ coordinar bien el orden si se reparte.*
 
 ## 7. Login
 
-- [ ] **Enter en "Usuario" avanza a "Contraseña"; Enter en "Contraseña" envía el formulario.**
+- [x] **Enter en "Usuario" avanza a "Contraseña"; Enter en "Contraseña" envía el formulario.**
   Alcance confirmado por el equipo (no es una duda para el dueño): hoy
   `LoginScreen.tsx` ya envía el formulario con Enter en cualquiera de los
   dos campos (es un `<form onSubmit={manejarEnvio}>` con
