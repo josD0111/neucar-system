@@ -13,7 +13,7 @@ export type Pantalla =
   | 'stock'
   | 'categorias'
   | 'proveedores'
-  | 'compra' 
+  | 'compra'
   | 'historialCompras'
   | 'venta'
   | 'ventas'
@@ -104,56 +104,77 @@ export function Sidebar({ pantallaActiva, onCambiarPantalla }: SidebarProps): Re
       </div>
 
       <nav style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                {items
+        {items
           .filter((item) => !item.soloAdmin || usuario?.rol === 'Administrador')
           .map((item) => (
-          <button
-            key={item.id}
-            onClick={() => onCambiarPantalla(item.id)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              textAlign: 'left',
-              padding: 'var(--space-2) var(--space-4)',
-              border: 'none',
-              background: pantallaActiva === item.id ? 'var(--color-bg)' : 'transparent',
-              borderLeft:
-                pantallaActiva === item.id
-                  ? '3px solid var(--color-accent)'
-                  : '3px solid transparent',
-              fontWeight: pantallaActiva === item.id ? 600 : 400,
-              color: 'var(--color-text)'
-            }}
-          >
-            <span>{item.label}</span>
-            {/* Recordatorio de stock bajo (HU-08), solo Administrador y solo
+            <button
+              key={item.id}
+              onClick={() => onCambiarPantalla(item.id)}
+              // Sprint 5.2, punto 8: el hover (fondo + transición) vive en la
+              // clase `.item-sidebar` (main.css), no acá. Solo se aplica si el
+              // ítem no está activo — el activo ya tiene su propio fondo fijo
+              // más abajo y no debe mostrar además un hover (mismo criterio
+              // que `.fila-clickeable`/`.fila-seleccionada` en
+              // ClienteScreen.tsx).
+              className={pantallaActiva === item.id ? undefined : 'item-sidebar'}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                textAlign: 'left',
+                padding: 'var(--space-2) var(--space-4)',
+                border: 'none',
+                // Sin fondo inline cuando no está activo: lo resuelve
+                // `.item-sidebar` en CSS (reposo transparente, hover
+                // --color-border, el que ya funcionaba bien) — un valor
+                // inline le ganaría siempre a su :hover, igual que ya
+                // pasaba en .tarjeta-clickeable.
+                // Activo: oscurece --color-border con `color-mix()`, mismo
+                // mecanismo que `.fila-seleccionada` (ClienteScreen.tsx)
+                // pero al 24% en vez de 12% — acá el punto de partida del
+                // hover ya es --color-border (no uno más claro como en
+                // Cliente), así que con 12% la diferencia entre activo y
+                // hover no se notaba.
+                background:
+                  pantallaActiva === item.id
+                    ? 'color-mix(in srgb, var(--color-border), black 24%)'
+                    : undefined,
+                borderLeft:
+                  pantallaActiva === item.id
+                    ? '3px solid var(--color-accent)'
+                    : '3px solid transparent',
+                fontWeight: pantallaActiva === item.id ? 600 : 400,
+                color: 'var(--color-text)'
+              }}
+            >
+              <span>{item.label}</span>
+              {/* Recordatorio de stock bajo (HU-08), solo Administrador y solo
                 si hay algo que mostrar — decisión del dueño, 16/11/2026: no
                 filtra solo al hacer clic, es nada más un recordatorio para
                 que entre y use los filtros que ya tiene ahí. */}
-            {item.id === 'stock' && usuario?.rol === 'Administrador' && !!stockBajo && (
-              <span
-                className="font-data"
-                title={`${stockBajo} producto${stockBajo === 1 ? '' : 's'} con stock bajo`}
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: '#fff',
-                  background: 'var(--color-alert)',
-                  borderRadius: 999,
-                  minWidth: 18,
-                  height: 18,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '0 5px'
-                }}
-              >
-                {stockBajo}
-              </span>
-            )}
-          </button>
-        ))}
+              {item.id === 'stock' && usuario?.rol === 'Administrador' && !!stockBajo && (
+                <span
+                  className="font-data"
+                  title={`${stockBajo} producto${stockBajo === 1 ? '' : 's'} con stock bajo`}
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: '#fff',
+                    background: 'var(--color-alert)',
+                    borderRadius: 999,
+                    minWidth: 18,
+                    height: 18,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '0 5px'
+                  }}
+                >
+                  {stockBajo}
+                </span>
+              )}
+            </button>
+          ))}
       </nav>
 
       {/* Zona inferior: usuario actual y cierre de sesión */}

@@ -139,6 +139,44 @@ body {
   border-color: var(--color-text-muted);
 }
 
+/* Sprint 5.2, punto 8: hover para los botones de ítem del sidebar
+ * (Sidebar.tsx). Antes no tenían clase ni estilo de hover propio — lo que
+ * se veía era el resaltado por defecto del navegador sobre un <button>,
+ * muy tenue. Mismo problema que `.tarjeta-clickeable`: el botón fija su
+ * `background` inline en reposo (`transparent`), y un estilo inline le
+ * gana a cualquier regla `:hover` de una hoja de estilos — por eso el
+ * fondo en reposo también se resuelve acá, no solo el hover.
+ *
+ * Esta clase solo se aplica al ítem que NO está activo (ver Sidebar.tsx):
+ * el ítem activo ya tiene su propio fondo fijo puesto inline, y no recibe
+ * esta clase — mismo criterio que `.fila-clickeable`/`.fila-seleccionada`
+ * en ClienteScreen.tsx (una fila ya seleccionada no necesita, ni debe,
+ * mostrar además un hover).
+ *
+ * Jerarquía de color (corregida tras probarlo tres veces): reposo
+ * (transparente) < hover (`--color-border`) < activo (`--color-border`
+ * oscurecido más que `.fila-seleccionada`, ver Sidebar.tsx). Primera
+ * versión: activo en `--color-bg` y hover en `--color-border` — el hover se
+ * veía más "destacado" que el ítem realmente activo. Segunda versión: se
+ * intercambiaron los dos tokens (activo a `--color-border`, hover a
+ * `--color-bg`) — con eso el hover quedó demasiado tenue (`--color-bg` solo
+ * es un cambio apenas perceptible contra el fondo blanco del sidebar) y
+ * además activo/hover seguían viéndose parecidos. El hover vuelve acá a
+ * `--color-border` (el que ya funcionaba bien, sin tocarlo más) y el activo
+ * se resuelve oscureciéndolo con `color-mix()` — mismo mecanismo que
+ * `.fila-seleccionada` (ClienteScreen.tsx), pero con un porcentaje mayor
+ * (ver Sidebar.tsx) porque acá el "hover" de partida ya es ese mismo token,
+ * no uno más claro como en Cliente: con el mismo 12% que usa
+ * `.fila-seleccionada` no alcanzaba a notarse la diferencia. */
+.item-sidebar {
+  background: transparent;
+  transition: background 0.1s ease-out;
+}
+
+.item-sidebar:hover {
+  background: var(--color-border);
+}
+
 code {
   font-weight: 600;
   padding: 3px 5px;
