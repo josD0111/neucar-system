@@ -121,7 +121,13 @@ export function CompraScreen(): React.JSX.Element {
             proveedores={proveedores.datos}
             onProveedorCreado={proveedores.refrescar}
             onCerrar={() => setElegido(null)}
-            onGuardado={() => setAviso(`Compra registrada: ${elegido.nombre}.`)}
+            onGuardado={() => {
+              setAviso(`Compra registrada: ${elegido.nombre}.`)
+              // Sprint 5.2, punto 2: el listado de productos (useProductos) tiene
+              // caché por dependencias y no se entera de que esta compra cambió
+              // el stock — hay que pedirle explícitamente que se actualice.
+              resultados.refrescar()
+            }}
           />
         </div>
       ) : (

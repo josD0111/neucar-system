@@ -24,18 +24,30 @@ ya detectadas en el backlog del sprint 05 (ver notas de verificación en cada
 
 ## 2. Nueva compra
 
-- [ ] **El listado de productos no se actualiza tras registrar una compra del mismo producto.**
+- [x] **El listado de productos no se actualiza tras registrar una compra del mismo producto.**
   Confirmado: `CompraScreen.tsx` usa `useProductos(...)` (hook con caché por
   dependencias — `api/hooks.ts`), que solo vuelve a pedir datos si cambian
   `categoriaId`, `marcaId`, `q`, etc. Registrar una compra no modifica
-  ninguna de esas dependencias, así que el resultado queda desactualizado
-  hasta salir y volver a entrar. Dos formas de resolverlo, a decidir por
-  quien lo tome:
-  - Exponer un `refrescar()` en `useProductos` (como ya tienen `useCategorias`/`useMarcas`/`useProveedores`) y llamarlo al terminar de registrar la compra.
-  - O, más simple si no se quiere tocar el hook genérico: forzar un refetch cambiando alguna dependencia (ej. un contador interno) tras registrar.
-  Cuidado: `elegido` (el producto seleccionado) también queda con el stock
-  viejo en memoria si se vuelve a mostrar su ficha sin recargar — confirmar
-  si hace falta actualizarlo también o si alcanza con el listado.
+  ninguna de esas dependencias, así que el resultado quedaba desactualizado
+  hasta salir y volver a entrar.
+  - **No hizo falta decidir entre las dos opciones que dejaba abiertas este
+    ítem.** Al revisar `api/hooks.ts` se confirmó que `useRecursoAsync` (la
+    base de `useProductos`) **ya expone `refrescar()`** (incrementa un
+    `tick` interno que está en las deps del efecto) — el mismo mecanismo que
+    ya usan `categorias.refrescar`, `marcas.refrescar` y
+    `proveedores.refrescar` en esta misma pantalla. No era necesario tocar
+    el hook genérico ni forzar un refetch con un contador propio: solo
+    faltaba invocar el `refrescar()` que ya existía.
+  - Cambio único, en `CompraScreen.tsx`: se agregó `resultados.refrescar()`
+    al `onGuardado` de `FormularioCompra`, junto al `setAviso(...)` que ya
+    estaba.
+  - **`elegido` (duda abierta en la redacción original):** se confirmó que
+    `elegido` solo se usa para `productoId={elegido.id}` y para mostrar su
+    nombre (título del panel y mensaje de aviso) — ni `CompraScreen.tsx` ni
+    `FormularioCompra.tsx` muestran el stock del producto elegido en
+    ningún lado. Por lo tanto el stock desactualizado que pudiera quedar en
+    `elegido` no llega a mostrarse al usuario en esta pantalla: no hizo
+    falta actualizarlo, alcanza con refrescar el listado (`resultados`).
 
 ## 3. Orden de servicio
 
