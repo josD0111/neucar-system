@@ -14,11 +14,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useMarcas } from '../api/hooks'
-import { marcasApi } from '../api/marcas'
-import { useAuth } from '../data/AuthContext'
 import { ApiClientError } from '../api/client'
-import type { Marca } from '../api/types'
 import {
   Campo,
   MensajeError,
@@ -27,20 +23,6 @@ import {
   estiloInput
 } from './formularioBase'
 import { Modal } from './Modal'
-
-// Marcas para el selector de los formularios (HU-37), con alta rápida. Las
-// marcas exigen sesión (apiFetch): si falla, se lanza ApiClientError para que
-// SelectorBuscable muestre el mensaje (un Empleado recibe 403 al crear).
-export function useMarcasSelector() {
-  const { token } = useAuth()
-  const marcas = useMarcas(token)
-  const crearMarca = async (nombre: string): Promise<Marca> => {
-    const r = await marcasApi.crear(token ?? '', nombre)
-    if (!r.ok) throw new ApiClientError(r.error.message)
-    return r.data
-  }
-  return { marcas, crearMarca }
-}
 
 const ALTO_MAXIMO_LISTA = 220
 
@@ -78,7 +60,7 @@ export function SelectorBuscable<T extends ItemConNombre>({
   tituloAlta?: string
   // Largo máximo del nombre nuevo (el servidor también lo valida).
   maxLargoNombre?: number
-}) {
+}): React.JSX.Element {
   const listboxId = useId()
   const contenedorRef = useRef<HTMLDivElement>(null)
   // La lista se dibuja en un portal (ver más abajo), así que ya no es

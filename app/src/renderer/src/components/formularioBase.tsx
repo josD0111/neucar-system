@@ -53,12 +53,18 @@ export function MensajeError({ mensaje }: { mensaje: string | null }): React.JSX
   )
 }
 
+// Estilos de uso compartido junto a los componentes de arriba (lo usan los 9
+// formularios que importan de este archivo). Separarlos en otro archivo
+// evitaría la advertencia de fast refresh de abajo, pero a costa de tocar el
+// import de los 9 — no vale la pena solo por eso, se deja así a propósito.
+// eslint-disable-next-line react-refresh/only-export-components
 export const estiloInput: React.CSSProperties = {
   padding: 4,
   border: '1px solid var(--color-border)',
   borderRadius: 'var(--radius)'
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const estiloBotonPrincipal: React.CSSProperties = {
   padding: '6px 14px',
   border: 'none',
@@ -68,6 +74,7 @@ export const estiloBotonPrincipal: React.CSSProperties = {
   fontWeight: 600
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const estiloBotonSecundario: React.CSSProperties = {
   padding: '6px 14px',
   border: '1px solid var(--color-border)',
@@ -76,6 +83,7 @@ export const estiloBotonSecundario: React.CSSProperties = {
 }
 
 // Mismo criterio visual que el botón "Eliminar" de CategoriaScreen.tsx.
+// eslint-disable-next-line react-refresh/only-export-components
 export const estiloBotonPeligro: React.CSSProperties = {
   padding: '4px 10px',
   fontSize: 12,

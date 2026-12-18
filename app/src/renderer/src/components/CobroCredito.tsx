@@ -130,7 +130,6 @@ export function CobroCredito({
     return () => {
       cancelado = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, credito.origen, id])
 
   const [modalAbierto, setModalAbierto] = useState(false)

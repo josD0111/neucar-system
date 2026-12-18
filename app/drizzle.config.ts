@@ -11,14 +11,14 @@
 //   npx drizzle-kit push     (crea/actualiza tablas directamente — recomendado
 //                              en esta etapa temprana, sin archivos de migración)
 
-import { defineConfig } from "drizzle-kit";
+import { defineConfig } from 'drizzle-kit'
 
 export default defineConfig({
-  schema: "./src/main/db/schema.ts",
-  out: "./src/main/db/migrations",
-  dialect: "postgresql",
-  driver: "pglite",
+  schema: './src/main/db/schema.ts',
+  out: './src/main/db/migrations',
+  dialect: 'postgresql',
+  driver: 'pglite',
   dbCredentials: {
-    url: "./.data/pglite-dev",
-  },
-});
+    url: './.data/pglite-dev'
+  }
+})

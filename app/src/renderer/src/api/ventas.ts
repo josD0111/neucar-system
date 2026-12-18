@@ -39,5 +39,9 @@ export const ventasApi = {
   // todavía usa el mecanismo viejo — se migra después, por separado, por
   // ser un comprobante que se firma en papel (ver nota ahí).
   abrirComprobante: (token: string | null, id: number) =>
-    visualizarPdf(`${API_URL}/api/ventas/${id}/comprobante-pdf`, `Comprobante de venta #${id}`, token)
+    visualizarPdf(
+      `${API_URL}/api/ventas/${id}/comprobante-pdf`,
+      `Comprobante de venta #${id}`,
+      token
+    )
 }

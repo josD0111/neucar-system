@@ -60,7 +60,11 @@ function formatearFechaCorta(iso: string): string {
 // Disponibilidad neta de un lote para el reparto (sección 5.1 del plan
 // técnico): el stock crudo que reporta el servidor, menos lo que ya reservó
 // OTRA línea del mismo producto en el carrito sin confirmar. Nunca negativo.
-function disponibleNeto(cantidadDisponible: number, loteId: number, reservado?: Map<number, number>): number {
+function disponibleNeto(
+  cantidadDisponible: number,
+  loteId: number,
+  reservado?: Map<number, number>
+): number {
   const reservadoDeEsteLote = reservado?.get(loteId) ?? 0
   return Math.max(0, cantidadDisponible - reservadoDeEsteLote)
 }
@@ -191,6 +195,11 @@ export function FormularioItemEdicion({
       // Panel vacío (recién se agregó/actualizó un ítem, o se canceló la
       // edición): limpiar también los campos editables, para que no quede
       // "pegado" lo último cargado a la vista aunque estén deshabilitados.
+      // Mismo caso que ModalConfirmarCredito.tsx: el panel nunca se
+      // desmonta entre productos, por eso el reset manual acá en vez de
+      // key-remount (evaluado y descartado por el mismo motivo: cambia el
+      // ciclo de vida del componente sin que haya un bug real de por medio).
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLotesDisponibles([])
       setCantidad(1)
       setPrecioUnitario('')
@@ -259,7 +268,7 @@ export function FormularioItemEdicion({
     return () => {
       cancelado = true
     }
-  }, [itemEnEdicion, esAdmin, cantidadesReservadas])
+  }, [itemEnEdicion, esAdmin, cantidadesReservadas, token])
 
   // Cambia la cantidad TOTAL de la línea: recalcula el reparto 100% FIFO
   // desde cero (sin semilla), como dice la sección 5 del plan técnico —
@@ -456,7 +465,9 @@ export function FormularioItemEdicion({
                 ? 'Elegí un producto en el buscador...'
                 : (() => {
                     const marca = nombreMarca?.(itemEnEdicion.producto.marcaId)
-                    return marca ? `${itemEnEdicion.producto.nombre} — ${marca}` : itemEnEdicion.producto.nombre
+                    return marca
+                      ? `${itemEnEdicion.producto.nombre} — ${marca}`
+                      : itemEnEdicion.producto.nombre
                   })()
             }
             style={estiloCampoProducto}
@@ -502,7 +513,10 @@ export function FormularioItemEdicion({
         </Campo>
 
         {esAdmin && (
-          <Campo label="Garantía (meses)" title="Garantía ofrecida al cliente para toda la línea, aunque el reparto toque varios lotes">
+          <Campo
+            label="Garantía (meses)"
+            title="Garantía ofrecida al cliente para toda la línea, aunque el reparto toque varios lotes"
+          >
             <input
               ref={refGarantia}
               type="number"
@@ -518,7 +532,9 @@ export function FormularioItemEdicion({
               // se ve mientras el campo está vacío, así que no reemplaza el
               // mensaje de error inline (`garantiaExcedeLote`) — uno orienta
               // antes de tipear, el otro corrige si se pasó del tope.
-              placeholder={loteMasDebilAsignado ? `máx: ${loteMasDebilAsignado.restante} meses` : undefined}
+              placeholder={
+                loteMasDebilAsignado ? `máx: ${loteMasDebilAsignado.restante} meses` : undefined
+              }
               style={estiloInput}
             />
           </Campo>
@@ -537,7 +553,11 @@ export function FormularioItemEdicion({
               type="button"
               onClick={onCancelarEdicion}
               style={estiloBotonSecundario}
-              title={itemEnEdicion?.idLinea != null ? 'Cancelar edición' : 'Cancelar, no agregar este producto'}
+              title={
+                itemEnEdicion?.idLinea != null
+                  ? 'Cancelar edición'
+                  : 'Cancelar, no agregar este producto'
+              }
             >
               ✕
             </button>
@@ -558,11 +578,20 @@ export function FormularioItemEdicion({
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-text-muted)' }}>
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                color: 'var(--color-text-muted)'
+              }}
+            >
               Lotes para cubrir el pedido (podés cambiar el lote de cada fila)
             </span>
             <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-muted)' }}>
-              {cargandoLotes ? 'Cargando lotes...' : `${totalAsignado} de ${cantidad} un. asignadas`}
+              {cargandoLotes
+                ? 'Cargando lotes...'
+                : `${totalAsignado} de ${cantidad} un. asignadas`}
             </span>
           </div>
 
@@ -595,8 +624,8 @@ export function FormularioItemEdicion({
                         const agotado = neto <= 0 && a.loteId !== l.id
                         return (
                           <option key={l.id} value={l.id} disabled={agotado}>
-                            #{l.id} - ({formatearFechaCorta(l.fecha)}) - {nombreProveedor(l.proveedorId)} · Disp:{' '}
-                            {neto}
+                            #{l.id} - ({formatearFechaCorta(l.fecha)}) -{' '}
+                            {nombreProveedor(l.proveedorId)} · Disp: {neto}
                             {agotado ? ' (tomado por otra línea)' : ''} · Gar. prov:{' '}
                             {l.garantiaProveedor != null ? `${l.garantiaProveedor} m` : '—'}
                           </option>
@@ -613,7 +642,10 @@ export function FormularioItemEdicion({
                     />
                   </Campo>
 
-                  <Campo label="Disp. lote" title="Disponible neto: ya descuenta lo reservado por otras líneas sin confirmar de este mismo producto">
+                  <Campo
+                    label="Disp. lote"
+                    title="Disponible neto: ya descuenta lo reservado por otras líneas sin confirmar de este mismo producto"
+                  >
                     <input
                       readOnly
                       value={lote ? (disponibleNetoPorLote.get(lote.id) ?? 0) : '—'}
@@ -625,7 +657,12 @@ export function FormularioItemEdicion({
                     <input
                       readOnly
                       value={`${a.cantidad} un.`}
-                      style={{ ...estiloReadOnly, textAlign: 'center', fontWeight: 700, color: 'var(--color-accent)' }}
+                      style={{
+                        ...estiloReadOnly,
+                        textAlign: 'center',
+                        fontWeight: 700,
+                        color: 'var(--color-accent)'
+                      }}
                     />
                   </Campo>
                 </div>
@@ -641,14 +678,16 @@ export function FormularioItemEdicion({
 
           {!cargandoLotes && faltante > 0 && (
             <div style={{ fontSize: 12, color: 'var(--color-alert)' }}>
-              Faltan {faltante} unidades: el stock disponible entre todos los lotes no alcanza para cubrir {cantidad}.
+              Faltan {faltante} unidades: el stock disponible entre todos los lotes no alcanza para
+              cubrir {cantidad}.
             </div>
           )}
 
           {!cargandoLotes && garantiaExcedeLote && loteMasDebilAsignado && (
             <div style={{ fontSize: 12, color: 'var(--color-alert)' }}>
-              La garantía ofrecida ({garantiaOfrecida} m) supera la restante del lote #{loteMasDebilAsignado.loteId} asignado a esta
-              línea (máx. {loteMasDebilAsignado.restante} m). Bajá la garantía o cambiá de qué lote sale esa
+              La garantía ofrecida ({garantiaOfrecida} m) supera la restante del lote #
+              {loteMasDebilAsignado.loteId} asignado a esta línea (máx.{' '}
+              {loteMasDebilAsignado.restante} m). Bajá la garantía o cambiá de qué lote sale esa
               porción.
             </div>
           )}

@@ -81,7 +81,7 @@ export function comprasRouter(db: Db): Router {
   // seguridad en el comentario de cabecera del archivo).
   router.use(requireAuth)
 
-    // Historial de compras (HU-38). Muestra precioCompra, por eso es solo del
+  // Historial de compras (HU-38). Muestra precioCompra, por eso es solo del
   // Administrador. Sigue aceptando productoId como filtro opcional.
   router.get('/', requireRole('Administrador'), async (req, res) => {
     const { proveedorId, productoId, fechaDesde, fechaHasta, antesDe, dias, q } = req.query
@@ -151,7 +151,7 @@ export function comprasRouter(db: Db): Router {
               'Para dar de alta un producto nuevo se necesita nombre, categoría y precio base.'
             )
           }
-                    // Marca opcional (HU-37): si viene, tiene que existir.
+          // Marca opcional (HU-37): si viene, tiene que existir.
           let marcaId: number | null = null
           if (datos.marcaId) {
             const [m] = await tx

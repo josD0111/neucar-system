@@ -212,8 +212,14 @@ export async function calcularSaldoPendienteOrden(
 }
 
 // Pagos registrados sobre una Orden de Servicio puntual, más recientes primero.
-export async function listarPagosOrden(db: Db, ordenServicioId: number): Promise<Resultado<Pago[]>> {
-  const [orden] = await db.select().from(ordenesServicio).where(eq(ordenesServicio.id, ordenServicioId))
+export async function listarPagosOrden(
+  db: Db,
+  ordenServicioId: number
+): Promise<Resultado<Pago[]>> {
+  const [orden] = await db
+    .select()
+    .from(ordenesServicio)
+    .where(eq(ordenesServicio.id, ordenServicioId))
   if (!orden) return { ok: false, status: 404, mensaje: 'Orden de servicio no encontrada.' }
 
   const filas = await db.select().from(pagos).where(eq(pagos.ordenServicioId, ordenServicioId))

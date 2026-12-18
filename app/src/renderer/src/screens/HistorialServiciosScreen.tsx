@@ -183,7 +183,10 @@ function DetalleOrden({
         // Ruedas y detalle, sin repetir el "4 ruedas" automático.
         const extras: string[] = []
         if (s.cantidadRuedas !== null) extras.push(textoRuedas(s.cantidadRuedas))
-        if (s.detalle && s.detalle !== (s.cantidadRuedas !== null ? textoRuedas(s.cantidadRuedas) : null)) {
+        if (
+          s.detalle &&
+          s.detalle !== (s.cantidadRuedas !== null ? textoRuedas(s.cantidadRuedas) : null)
+        ) {
           extras.push(s.detalle)
         }
         // Precio distinto al de referencia de ese momento = descuento (o recargo).
@@ -569,9 +572,7 @@ export function HistorialServiciosScreen(): React.JSX.Element {
         {!vehiculo && hayBusqueda && (
           <div style={{ marginTop: 'var(--space-3)' }}>
             {buscando ? (
-              <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-muted)' }}>
-                Buscando…
-              </p>
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-muted)' }}>Buscando…</p>
             ) : encontrados.length === 0 ? (
               <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-muted)' }}>
                 No hay vehículos que coincidan.
@@ -753,7 +754,10 @@ export function HistorialServiciosScreen(): React.JSX.Element {
                                 >
                                   {o.servicios.map((s) => s.tipoServicio).join(', ')}
                                   {o.kilometraje !== null && (
-                                    <div className="font-data" style={{ fontSize: 12, marginTop: 2 }}>
+                                    <div
+                                      className="font-data"
+                                      style={{ fontSize: 12, marginTop: 2 }}
+                                    >
                                       {gs(o.kilometraje)} km
                                       {o.proximoMantenimientoKm !== null &&
                                         ` · próximo: ${gs(o.proximoMantenimientoKm)} km`}

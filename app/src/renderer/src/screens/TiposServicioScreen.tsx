@@ -192,8 +192,8 @@ function FormularioAlta({
       </div>
       <p style={{ margin: 'var(--space-2) 0 0 0', fontSize: 12, color: 'var(--color-text-muted)' }}>
         Si se cobra por rueda, el monto base es el precio de UNA rueda. Sin monto base, el precio se
-        escribe a mano en cada orden. En las órdenes que requieran un kilometraje, el
-        Administrador puede anotar a mano en qué km toca el próximo.
+        escribe a mano en cada orden. En las órdenes que requieran un kilometraje, el Administrador
+        puede anotar a mano en qué km toca el próximo.
       </p>
       <MensajeError mensaje={error} />
     </Panel>
@@ -211,7 +211,9 @@ function FilaTipo({
 }): React.JSX.Element {
   const [editando, setEditando] = useState(false)
   const [nombre, setNombre] = useState(tipo.nombre)
-  const [montoBase, setMontoBase] = useState<number | ''>(tipo.montoBase === null ? '' : Number(tipo.montoBase))
+  const [montoBase, setMontoBase] = useState<number | ''>(
+    tipo.montoBase === null ? '' : Number(tipo.montoBase)
+  )
   const [requiereRuedas, setRequiereRuedas] = useState(tipo.requiereRuedas)
   const [esMantenimiento, setEsMantenimiento] = useState(tipo.esMantenimiento)
   const [guardando, setGuardando] = useState(false)
@@ -288,7 +290,11 @@ function FilaTipo({
           <button onClick={empezarEdicion} style={estiloBotonSecundario}>
             Editar
           </button>
-          <button onClick={() => void cambiarActivo()} disabled={guardando} style={estiloBotonSecundario}>
+          <button
+            onClick={() => void cambiarActivo()}
+            disabled={guardando}
+            style={estiloBotonSecundario}
+          >
             {tipo.activo ? 'Deshabilitar' : 'Habilitar'}
           </button>
         </div>
@@ -296,17 +302,33 @@ function FilaTipo({
         {!editando && <MensajeError mensaje={error} />}
 
         {editando && (
-          <Modal titulo={`Editar tipo de servicio: ${tipo.nombre}`} ancho={460} onCerrar={() => setEditando(false)}>
+          <Modal
+            titulo={`Editar tipo de servicio: ${tipo.nombre}`}
+            ancho={460}
+            onCerrar={() => setEditando(false)}
+          >
             <div
-              style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', textAlign: 'left' }}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 'var(--space-3)',
+                textAlign: 'left'
+              }}
               onKeyDown={(e) => {
                 // Enter guarda solo si se está en un campo, no en un botón
-                if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !guardando) void guardar()
+                if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !guardando)
+                  void guardar()
               }}
             >
               <div>
                 <label style={estiloEtiqueta}>Nombre</label>
-                <InputLimpiable autoFocus value={nombre} onChange={setNombre} maxLength={100} style={{ ...estiloInput, width: 300 }} />
+                <InputLimpiable
+                  autoFocus
+                  value={nombre}
+                  onChange={setNombre}
+                  maxLength={100}
+                  style={{ ...estiloInput, width: 300 }}
+                />
               </div>
               <div>
                 <label style={estiloEtiqueta}>Monto base (Gs., opcional)</label>
@@ -320,11 +342,19 @@ function FilaTipo({
                 />
               </div>
               <label style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center' }}>
-                <input type="checkbox" checked={requiereRuedas} onChange={(e) => setRequiereRuedas(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={requiereRuedas}
+                  onChange={(e) => setRequiereRuedas(e.target.checked)}
+                />
                 Se cobra por rueda (pide la cantidad de ruedas)
               </label>
               <label style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center' }}>
-                <input type="checkbox" checked={esMantenimiento} onChange={(e) => setEsMantenimiento(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={esMantenimiento}
+                  onChange={(e) => setEsMantenimiento(e.target.checked)}
+                />
                 Requiere kilometraje
               </label>
               <MensajeError mensaje={error} />
@@ -332,7 +362,11 @@ function FilaTipo({
                 <button onClick={() => setEditando(false)} style={estiloBotonSecundario}>
                   Cancelar
                 </button>
-                <button onClick={() => void guardar()} disabled={guardando} style={estiloBotonPrincipal}>
+                <button
+                  onClick={() => void guardar()}
+                  disabled={guardando}
+                  style={estiloBotonPrincipal}
+                >
                   Guardar cambios
                 </button>
               </div>

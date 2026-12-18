@@ -68,10 +68,9 @@ async function main() {
   const db = new PGlite(dbPath)
 
   try {
-    const existentes = await db.query(
-      'SELECT id FROM usuarios WHERE usuario_login = $1',
-      [USUARIO_LOGIN]
-    )
+    const existentes = await db.query('SELECT id FROM usuarios WHERE usuario_login = $1', [
+      USUARIO_LOGIN
+    ])
     const hash = hashContrasena(CONTRASENA)
 
     if (existentes.rows.length > 0) {
@@ -80,7 +79,9 @@ async function main() {
         'Administrador',
         USUARIO_LOGIN
       ])
-      console.log(`[crear-admin] El usuario "${USUARIO_LOGIN}" ya existía: se le reseteó la contraseña.`)
+      console.log(
+        `[crear-admin] El usuario "${USUARIO_LOGIN}" ya existía: se le reseteó la contraseña.`
+      )
     } else {
       await db.query(
         'INSERT INTO usuarios (nombre, usuario_login, contrasena, rol) VALUES ($1, $2, $3, $4)',

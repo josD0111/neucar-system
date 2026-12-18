@@ -62,7 +62,9 @@ const { rows: sospechosas } = await client.query(`
   ORDER BY os.id
 `)
 
-console.log(`Órdenes SOSPECHOSAS (dato viejo, sin servicio de mantenimiento real): ${sospechosas.length}`)
+console.log(
+  `Órdenes SOSPECHOSAS (dato viejo, sin servicio de mantenimiento real): ${sospechosas.length}`
+)
 
 if (sospechosas.length > 0) {
   console.log('\nDetalle:')
@@ -73,12 +75,12 @@ if (sospechosas.length > 0) {
   }
   console.log(
     '\n=> Estas filas son candidatas a limpiar (poner proximo_mantenimiento_km = NULL).\n' +
-    '   Este script NO modifica nada: solo reporta. Decidan con el equipo antes de correr un UPDATE.'
+      '   Este script NO modifica nada: solo reporta. Decidan con el equipo antes de correr un UPDATE.'
   )
 } else {
   console.log(
     '\nTodas las órdenes con proximo_mantenimiento_km cargado tienen un servicio de ' +
-    'mantenimiento real asociado: no hay evidencia de datos contaminados del modelo viejo.'
+      'mantenimiento real asociado: no hay evidencia de datos contaminados del modelo viejo.'
   )
 }
 

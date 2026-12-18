@@ -648,7 +648,9 @@ export function VentaScreen(): React.JSX.Element {
                 gap: 6
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+              >
                 <span style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>
                   Total de la venta:
                 </span>
@@ -659,12 +661,30 @@ export function VentaScreen(): React.JSX.Element {
 
               {ventaExitosa.tipoPago === 'Crédito' && ventaExitosa.montoInicial != null && (
                 <>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                    <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Pago inicial:</span>
-                    <span style={{ fontSize: 14, fontWeight: 600 }}>Gs. {gs(ventaExitosa.montoInicial)}</span>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'baseline'
+                    }}
+                  >
+                    <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
+                      Pago inicial:
+                    </span>
+                    <span style={{ fontSize: 14, fontWeight: 600 }}>
+                      Gs. {gs(ventaExitosa.montoInicial)}
+                    </span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                    <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Saldo pendiente:</span>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'baseline'
+                    }}
+                  >
+                    <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
+                      Saldo pendiente:
+                    </span>
                     <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-alert)' }}>
                       Gs. {gs(Math.max(0, ventaExitosa.total - ventaExitosa.montoInicial))}
                     </span>
@@ -685,10 +705,7 @@ export function VentaScreen(): React.JSX.Element {
                 }}
               >
                 <strong>⚠ Stock bajo:</strong> quedaron en su stock mínimo o por debajo —{' '}
-                {ventaExitosa.productosStockBajo
-                  .map((p) => `${p.nombre} (${p.stock})`)
-                  .join(', ')}
-                .
+                {ventaExitosa.productosStockBajo.map((p) => `${p.nombre} (${p.stock})`).join(', ')}.
               </div>
             )}
 

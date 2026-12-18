@@ -47,7 +47,11 @@ const estiloBotonLimpiar: React.CSSProperties = {
   padding: 0
 }
 
-export function ModalHistorialCliente({ clienteId, clienteNombre, onCerrar }: Props): React.JSX.Element {
+export function ModalHistorialCliente({
+  clienteId,
+  clienteNombre,
+  onCerrar
+}: Props): React.JSX.Element {
   // Fechas en texto, tal como las entrega <input type="date"> ('' = sin filtrar).
   // Se pasan a HistorialOrdenes como undefined cuando están vacías (ver abajo),
   // no como '', para no mandarlas en la query string (api/ordenesServicio.ts
@@ -67,7 +71,15 @@ export function ModalHistorialCliente({ clienteId, clienteNombre, onCerrar }: Pr
           marginBottom: 'var(--space-3)'
         }}
       >
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, color: 'var(--color-text)' }}>
+        <label
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 4,
+            fontSize: 13,
+            color: 'var(--color-text)'
+          }}
+        >
           Desde
           <input
             type="date"
@@ -77,7 +89,15 @@ export function ModalHistorialCliente({ clienteId, clienteNombre, onCerrar }: Pr
             style={estiloInput}
           />
         </label>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, color: 'var(--color-text)' }}>
+        <label
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 4,
+            fontSize: 13,
+            color: 'var(--color-text)'
+          }}
+        >
           Hasta
           <input
             type="date"

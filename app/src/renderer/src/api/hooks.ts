@@ -37,7 +37,6 @@ import type {
   TipoServicio
 } from './types'
 
-
 export interface RecursoAsync<T> {
   datos: T
   cargando: boolean
@@ -167,7 +166,14 @@ export function useOrdenesServicio(
     async () => (token ? desenvolver(await ordenesServicioApi.listar(token, filtros)) : []),
     // fechaDesde/fechaHasta en las deps (Sprint 5.2, punto 6.5): sin esto, cambiar
     // el rango de fechas en el modal de historial no dispararía un nuevo pedido.
-    [token, filtros.clienteId, filtros.vehiculoId, filtros.limite, filtros.fechaDesde, filtros.fechaHasta]
+    [
+      token,
+      filtros.clienteId,
+      filtros.vehiculoId,
+      filtros.limite,
+      filtros.fechaDesde,
+      filtros.fechaHasta
+    ]
   )
 }
 // Búsqueda de clientes activos por nombre, cédula o celular (para elegir el
@@ -193,11 +199,9 @@ export function useTiposServicio(
 ): RecursoAsync<TipoServicio[]> {
   return useRecursoAsync<TipoServicio[]>(
     [],
-    async () =>
-      token ? desenvolver(await tiposServicioApi.listar(token, incluirInactivos)) : [],
+    async () => (token ? desenvolver(await tiposServicioApi.listar(token, incluirInactivos)) : []),
     [token, incluirInactivos]
   )
-  
 }
 
 // Marcas de producto (HU-37). Sin sesión no se pide nada.

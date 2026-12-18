@@ -62,6 +62,10 @@ export function PanelClienteCondicion({
 
   useEffect(() => {
     if (!textoRetardado.trim()) {
+      // Guarda temprana antes del fetch real (mismo patrón de fetch en
+      // efecto que BuscadorProductos.tsx): limpia resultados viejos sin
+      // esperar respuesta cuando no hay texto para buscar.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setResultados([])
       return
     }

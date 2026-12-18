@@ -19,7 +19,15 @@
 //   verdad, para que el número no dependa de que encima se cambie de
 //   pantalla para actualizarse.
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode
+} from 'react'
 import { productosApi } from '../api/productos'
 import { useAuth } from './AuthContext'
 
@@ -61,12 +69,26 @@ export function StockAlertProvider({ children }: { children: ReactNode }): React
   }, [esAdmin])
 
   useEffect(() => {
+    // El setState real vive dentro de `refrescar` (memoizada con
+    // useCallback), no acá — el linter no puede verlo a través de la
+    // llamada indirecta y lo marca como falso positivo. Es el uso previsto
+    // de un efecto: reaccionar cuando cambia `refrescar` (o sea, `esAdmin`)
+    // disparando la recarga del contador.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     refrescar()
   }, [refrescar])
 
-  return <StockAlertContext.Provider value={{ contador, refrescar }}>{children}</StockAlertContext.Provider>
+  return (
+    <StockAlertContext.Provider value={{ contador, refrescar }}>
+      {children}
+    </StockAlertContext.Provider>
+  )
 }
 
+// El hook va pegado a su Provider a propósito (patrón estándar de Context):
+// separarlo en otro archivo no se justifica solo por la advertencia de fast
+// refresh de abajo.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useStockAlert(): StockAlertContextValue {
   const ctx = useContext(StockAlertContext)
   if (!ctx) throw new Error('useStockAlert debe usarse dentro de <StockAlertProvider>')

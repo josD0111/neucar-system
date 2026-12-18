@@ -58,6 +58,9 @@ export function BuscadorProductos({
 
   useEffect(() => {
     let cancelado = false
+    // Patrón estándar de fetch en efecto: hay que marcar "cargando" en forma
+    // síncrona antes de lanzar el pedido, no es un setState evitable.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setCargando(true)
     setError(null)
     productosApi
@@ -116,7 +119,14 @@ export function BuscadorProductos({
         }}
       />
 
-      <div style={{ flex: 1, overflowY: 'auto', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)' }}>
+      <div
+        style={{
+          flex: 1,
+          overflowY: 'auto',
+          border: '1px solid var(--color-border)',
+          borderRadius: 'var(--radius)'
+        }}
+      >
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
           <thead>
             <tr style={{ background: 'var(--color-bg)' }}>
@@ -129,15 +139,23 @@ export function BuscadorProductos({
           <tbody>
             {error && (
               <tr>
-                <td colSpan={4} style={{ ...celda, textAlign: 'center', color: 'var(--color-alert)' }}>
+                <td
+                  colSpan={4}
+                  style={{ ...celda, textAlign: 'center', color: 'var(--color-alert)' }}
+                >
                   {error}
                 </td>
               </tr>
             )}
             {!error && !cargando && resultados.length === 0 && (
               <tr>
-                <td colSpan={4} style={{ ...celda, textAlign: 'center', color: 'var(--color-text-muted)' }}>
-                  {texto ? `No se encontraron productos con "${texto}".` : 'Sin productos para mostrar.'}
+                <td
+                  colSpan={4}
+                  style={{ ...celda, textAlign: 'center', color: 'var(--color-text-muted)' }}
+                >
+                  {texto
+                    ? `No se encontraron productos con "${texto}".`
+                    : 'Sin productos para mostrar.'}
                 </td>
               </tr>
             )}

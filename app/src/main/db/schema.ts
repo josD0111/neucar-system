@@ -97,8 +97,7 @@ export const compras = pgTable('compras', {
 // 7. Venta
 export const ventas = pgTable('ventas', {
   id: serial('id').primaryKey(),
-  clienteId: integer('cliente_id')
-  .references(() => clientes.id), 
+  clienteId: integer('cliente_id').references(() => clientes.id),
   usuarioId: integer('usuario_id')
     .notNull()
     .references(() => usuarios.id),
@@ -202,8 +201,7 @@ export const ordenesServicio = pgTable('ordenes_servicio', {
   // Nullable: un cliente casual no se registra. Solo es
   // obligatorio si la orden es a crédito (HU-27); esa regla se valida en
   // services/ordenesServicio.ts, no en la base.
-  clienteId: integer('cliente_id')
-  .references(() => clientes.id),
+  clienteId: integer('cliente_id').references(() => clientes.id),
   usuarioId: integer('usuario_id')
     .notNull()
     .references(() => usuarios.id),
@@ -223,7 +221,7 @@ export const ordenesServicio = pgTable('ordenes_servicio', {
   kilometraje: integer('kilometraje'),
   // Km del próximo mantenimiento, cargado a mano por el Administrador (HU-41, Sprint 4).
   // Nunca se calcula. Solo aplica si la orden incluye un servicio de mantenimiento.
-  proximoMantenimientoKm: integer('proximo_mantenimiento_km')  // NOTA: se eliminó `garantiaDias` (presente en una versión anterior de este
+  proximoMantenimientoKm: integer('proximo_mantenimiento_km') // NOTA: se eliminó `garantiaDias` (presente en una versión anterior de este
   // esquema). El dueño confirmó en la entrevista del 10/09/2026 que no es
   // necesario registrar garantía sobre servicios — ver entidades-dominio.md,
   // sección 9, e historia HU-25 (descartada).
@@ -243,7 +241,7 @@ export const tiposServicio = pgTable('tipos_servicio', {
   activo: boolean('activo').notNull().default(true),
   // true = es un servicio de mantenimiento: solo las órdenes que incluyen uno
   // admiten cargar el "próximo mantenimiento" (HU-41, rehecha en el Sprint 4).
-  esMantenimiento: boolean('es_mantenimiento').notNull().default(false),
+  esMantenimiento: boolean('es_mantenimiento').notNull().default(false)
 })
 // 9.1 Servicio (detalle)
 export const servicios = pgTable('servicios', {
@@ -256,7 +254,7 @@ export const servicios = pgTable('servicios', {
   // Texto libre opcional para la parte afectada (ej. "4 ruedas" en alineación
   // o balanceo). No aplica a todos los tipos de servicio — ver
   // entidades-dominio.md, sección 9.1, e historia HU-22.1.
-    // Tipo elegido del catálogo. null en las órdenes anteriores al catálogo
+  // Tipo elegido del catálogo. null en las órdenes anteriores al catálogo
   // (esas conservan solo el texto de tipoServicio).
   tipoServicioId: integer('tipo_servicio_id').references(() => tiposServicio.id),
   // Solo si el tipo requiere ruedas.
@@ -266,5 +264,4 @@ export const servicios = pgTable('servicios', {
   // cambia, las órdenes ya hechas no se alteran. null = el tipo no tenía precio fijo.
   montoBase: numeric('monto_base', { precision: 12, scale: 2 }),
   detalle: varchar('detalle', { length: 255 })
-  
 })

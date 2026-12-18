@@ -23,7 +23,6 @@
 import { useState } from 'react'
 import './design/tokens.css'
 import { Sidebar, type Pantalla } from './components/Sidebar'
-import { AppDataProvider } from './data/AppDataContext'
 import { AuthProvider, useAuth } from './data/AuthContext'
 import { StockAlertProvider } from './data/StockAlertContext'
 import { LoginScreen } from './screens/LoginScreen'
@@ -46,8 +45,7 @@ function AppAutenticada(): React.JSX.Element {
   const [pantalla, setPantalla] = useState<Pantalla>('stock')
 
   return (
-    <AppDataProvider>
-      <StockAlertProvider>
+    <StockAlertProvider>
       <div style={{ height: '100%', overflow: 'hidden', display: 'flex' }}>
         <Sidebar pantallaActiva={pantalla} onCambiarPantalla={setPantalla} />
         <main
@@ -87,8 +85,7 @@ function AppAutenticada(): React.JSX.Element {
           {pantalla === 'cliente' && <ClienteScreen />}
         </main>
       </div>
-      </StockAlertProvider>
-    </AppDataProvider>
+    </StockAlertProvider>
   )
 }
 

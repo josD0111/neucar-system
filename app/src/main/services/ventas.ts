@@ -312,7 +312,10 @@ function validarForma(body: unknown): Resultado<VentaInput> {
     }
     let metodoPagoInicial = metodoPago // por defecto, el mismo método que la Venta
     if (pi.metodoPago !== undefined && pi.metodoPago !== null) {
-      if (typeof pi.metodoPago !== 'string' || !METODOS_PAGO.includes(pi.metodoPago as MetodoPago)) {
+      if (
+        typeof pi.metodoPago !== 'string' ||
+        !METODOS_PAGO.includes(pi.metodoPago as MetodoPago)
+      ) {
         return {
           ok: false,
           status: 400,
@@ -326,7 +329,15 @@ function validarForma(body: unknown): Resultado<VentaInput> {
 
   return {
     ok: true,
-    data: { clienteId, metodoPago, tipoComprobante, tipoPago, fechaPagoPrevista, pagoInicial, items }
+    data: {
+      clienteId,
+      metodoPago,
+      tipoComprobante,
+      tipoPago,
+      fechaPagoPrevista,
+      pagoInicial,
+      items
+    }
   }
 }
 
@@ -531,12 +542,22 @@ export async function registrarVenta(
       // tocó esta Venta, no una por ítem.
       const productoIdsAfectados = [...new Set(itemsAInsertar.map((i) => i.productoId))]
       const productosFinales = await tx
-        .select({ id: productos.id, nombre: productos.nombre, stock: productos.stock, stockMinimo: productos.stockMinimo })
+        .select({
+          id: productos.id,
+          nombre: productos.nombre,
+          stock: productos.stock,
+          stockMinimo: productos.stockMinimo
+        })
         .from(productos)
         .where(inArray(productos.id, productoIdsAfectados))
       const productosStockBajo: ProductoStockBajo[] = productosFinales
         .filter((p) => p.stockMinimo !== null && p.stock <= p.stockMinimo)
-        .map((p) => ({ productoId: p.id, nombre: p.nombre, stock: p.stock, stockMinimo: p.stockMinimo as number }))
+        .map((p) => ({
+          productoId: p.id,
+          nombre: p.nombre,
+          stock: p.stock,
+          stockMinimo: p.stockMinimo as number
+        }))
 
       return { ...ventaCreada, items: itemsCreados, productosStockBajo }
     })

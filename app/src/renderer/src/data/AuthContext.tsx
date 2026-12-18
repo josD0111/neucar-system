@@ -4,14 +4,7 @@
 // y las acciones de iniciar y cerrar sesión. Reemplaza al selector "Ver como"
 // del prototipo (el rol ahora viene del usuario real autenticado).
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode
-} from 'react'
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { apiFetch, registrarSesionVencida } from '../api/client'
 import type { Rol } from '../components/Sidebar'
 // Datos públicos del usuario (la contraseña nunca sale del servidor).
@@ -59,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
   const [token, setToken] = useState<string | null>(null)
   const [cargando, setCargando] = useState(true)
 
-    // Si el servidor rechaza el token en cualquier petición, cerramos la sesión
+  // Si el servidor rechaza el token en cualquier petición, cerramos la sesión
   // local y la app vuelve sola a la pantalla de login.
   useEffect(() => {
     registrarSesionVencida(() => {
@@ -74,6 +67,10 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
   useEffect(() => {
     const guardado = leerToken()
     if (!guardado) {
+      // Rama sin fetch: no hay sesión guardada para verificar, así que acá
+      // termina directo la verificación inicial (mismo "cargando: false"
+      // que la rama con fetch pone en su .then()/.finally lógico más abajo).
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setCargando(false)
       return
     }
@@ -119,7 +116,11 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
   )
 }
 
-// Hook para leer la sesión desde cualquier componente.
+// Hook para leer la sesión desde cualquier componente. Va pegado al Provider
+// a propósito (patrón estándar de Context) — lo usan 28 archivos, así que
+// separarlo en otro archivo no se justifica solo por la advertencia de fast
+// refresh de abajo.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext)
   if (!ctx) throw new Error('useAuth debe usarse dentro de <AuthProvider>')

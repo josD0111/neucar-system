@@ -209,12 +209,14 @@ export function ventasRouter(db: Db): Router {
         doc
           .fontSize(descuentoAplicado ? 7.5 : 9)
           .text(lineaPrecio, xPrecio, y, { width: anchoPrecio - GUTTER, align: 'right' })
-        doc.fontSize(9).text(
-          item.garantiaOfrecida != null ? `${item.garantiaOfrecida} meses` : '—',
-          xGarantia,
-          y,
-          { width: anchoGarantia }
-        )
+        doc
+          .fontSize(9)
+          .text(
+            item.garantiaOfrecida != null ? `${item.garantiaOfrecida} meses` : '—',
+            xGarantia,
+            y,
+            { width: anchoGarantia }
+          )
 
         doc.y = Math.max(doc.y, y + 16)
         if (i < venta.items.length - 1) {

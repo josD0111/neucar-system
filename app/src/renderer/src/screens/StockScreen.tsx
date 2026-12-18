@@ -47,7 +47,7 @@ function DetalleLotes({
   proveedores: Proveedor[]
   onProveedorCreado: () => void
   onCambioStock: () => void
-}) {
+}): React.JSX.Element {
   const { token, usuario } = useAuth()
   // Defensa adicional en el cliente (el servidor ya exige rol Administrador
   // en POST/PATCH/DELETE /api/compras, ver routes/compras.ts): el Empleado
@@ -78,7 +78,8 @@ function DetalleLotes({
     }
   }, [productoId, recarga, token])
 
-  const nombreProveedor = (id: number) => proveedores.find((p) => p.id === id)?.nombre ?? `#${id}`
+  const nombreProveedor = (id: number): string =>
+    proveedores.find((p) => p.id === id)?.nombre ?? `#${id}`
 
   if (error) return <MensajeError mensaje={error} />
   if (lotes === null)
@@ -255,7 +256,7 @@ function FiltroToggle({
 // backend, ver routes/productos.ts).
 const PRODUCTOS_POR_PAGINA = 20
 
-export function StockScreen() {
+export function StockScreen(): React.JSX.Element {
   const [categoriaId, setCategoriaId] = useState<number | ''>('')
   const [q, setQ] = useState('')
   const [soloConStock, setSoloConStock] = useState(false)
@@ -331,7 +332,7 @@ export function StockScreen() {
   const errorListado = listado.error
   const totalPaginas = Math.max(1, Math.ceil(listado.datos.total / PRODUCTOS_POR_PAGINA))
 
-  const refrescarListado = () => {
+  const refrescarListado = (): void => {
     listado.refrescar()
     // El contador de "Control de stock" en el panel lateral (HU-08) puede
     // haber cambiado con cualquiera de las acciones que llaman a esto
@@ -340,11 +341,12 @@ export function StockScreen() {
     refrescarStockBajo()
   }
 
-  const nombreCategoria = (id: number) => categorias.datos.find((c) => c.id === id)?.nombre ?? '—'
-  const nombreMarca = (id: number) => marcas.datos.find((m) => m.id === id)?.nombre ?? '—'
+  const nombreCategoria = (id: number): string =>
+    categorias.datos.find((c) => c.id === id)?.nombre ?? '—'
+  const nombreMarca = (id: number): string => marcas.datos.find((m) => m.id === id)?.nombre ?? '—'
   const hayFiltrosActivos =
     q !== '' || categoriaId !== '' || marcaFiltro !== '' || soloConStock || verStockBajo
-  const limpiarFiltros = () => {
+  const limpiarFiltros = (): void => {
     setQ('')
     setCategoriaId('')
     setMarcaFiltro('')

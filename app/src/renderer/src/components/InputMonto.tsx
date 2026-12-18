@@ -15,8 +15,10 @@ import { gs, posicionTrasNDigitos } from './formatoMoneda'
 
 const MAX_DIGITOS = 12
 
-interface InputMontoProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type' | 'inputMode'> {
+interface InputMontoProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'value' | 'onChange' | 'type' | 'inputMode'
+> {
   valor: number | ''
   onCambiar: (nuevo: number | '') => void
 }

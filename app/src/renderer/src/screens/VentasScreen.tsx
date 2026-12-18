@@ -71,7 +71,6 @@ const estiloInput: React.CSSProperties = {
   borderRadius: 'var(--radius)'
 }
 
-
 const estiloLabel: React.CSSProperties = {
   display: 'block',
   fontSize: 13,
@@ -150,7 +149,6 @@ function gs(valor: number | string): string {
 // el porqué). Se usa en DetalleVenta, más abajo. Desde el 22/11/2026 el
 // crédito (tipo de pago, fecha prevista, saldo y cobro) vive a nivel de toda
 // la Venta, no de cada ítem — ver entidades-dominio.md, sección 12.
-
 
 // --- Un ítem dentro del detalle de una venta ------------------------------
 
@@ -809,7 +807,9 @@ export function VentasScreen(): React.JSX.Element {
                                         : estiloBadge('var(--color-ok)', '#e7efe9')
                                     }
                                   >
-                                    {v.tieneSaldoPendiente ? 'Crédito · con saldo' : 'Crédito · pagado'}
+                                    {v.tieneSaldoPendiente
+                                      ? 'Crédito · con saldo'
+                                      : 'Crédito · pagado'}
                                   </span>
                                 )}
 

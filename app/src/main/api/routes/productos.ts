@@ -224,11 +224,8 @@ export function productosRouter(db: Db): Router {
         `Categoría: ${nombreCategoria.get(filtros.categoriaId) ?? `#${filtros.categoriaId}`}`
       )
     if (filtros.q) filtrosAplicados.push(`Nombre contiene "${filtros.q}"`)
-        if (filtros.marcaId !== undefined) {
-      const [m] = await db
-        .select()
-        .from(schema.marcas)
-        .where(eq(schema.marcas.id, filtros.marcaId))
+    if (filtros.marcaId !== undefined) {
+      const [m] = await db.select().from(schema.marcas).where(eq(schema.marcas.id, filtros.marcaId))
       filtrosAplicados.push(`Marca: ${m?.nombre ?? `#${filtros.marcaId}`}`)
     }
     if (filtros.soloConStock) filtrosAplicados.push('Solo con existencias')

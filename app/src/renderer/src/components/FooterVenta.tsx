@@ -103,7 +103,12 @@ export function FooterVenta({
               ✕ Cancelar venta
             </button>
 
-            <button type="button" onClick={onGuardar} disabled={!puedeGuardar || guardando} style={estiloBotonGuardar}>
+            <button
+              type="button"
+              onClick={onGuardar}
+              disabled={!puedeGuardar || guardando}
+              style={estiloBotonGuardar}
+            >
               {guardando ? 'Guardando...' : '✓ Guardar venta'}
             </button>
           </>

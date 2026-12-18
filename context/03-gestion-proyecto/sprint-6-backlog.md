@@ -136,9 +136,17 @@ propiedad `precioBase` en el código — solo el texto que ve el usuario.
   `tokens.css` no tiene todavía (`--color-on-accent`, `--color-sidebar-bg`,
   `--color-focus`, etc.) — revisar si ya tienen equivalente en el CSS
   actual antes de sumarlas.
-- [ ] Resolver errores de lint (51, bajó de 52) y type (0). Mayor
-  concentración en `AppDataContext.tsx`, `StockScreen.tsx` y scripts de
-  seed.
+- [x] Resolver errores de lint (51, bajó de 52) y type (0). **Hecho:**
+  `npm run lint` y `npm run typecheck` dan 0 errores y 0 warnings.
+  `eslint --fix` resolvió ~1548 warnings de formato (prettier) que no
+  estaban contadas en la cifra original del ítem. De las 3 warnings reales
+  de `react-hooks/exhaustive-deps` que quedaron: se eliminó
+  `AppDataContext.tsx` (código muerto de un prototipo inicial, sin
+  consumidores reales — confirmado que ya no se usa), se agregó `token` a
+  las dependencias del `useEffect` de `FormularioItemEdicion.tsx`, y se
+  copió `idPila.current` a una variable local en `Modal.tsx` para el
+  cleanup. Verificado manualmente: los lotes se siguen cargando en
+  `FormularioItemEdicion` y los modales apilados siguen cerrando con Esc.
 - [ ] Emparejar esquema de autenticación — movido al Bloque A (A.3).
 
 ---

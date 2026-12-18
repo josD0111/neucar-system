@@ -40,7 +40,9 @@ export const ordenesServicioApi = {
     if (filtros.antesDe) params.set('antesDe', filtros.antesDe)
     if (filtros.dias) params.set('dias', String(filtros.dias))
     const qs = params.toString()
-    return apiFetch<PaginaOrdenes>(`/api/ordenes-servicio/historial${qs ? `?${qs}` : ''}`, { token })
+    return apiFetch<PaginaOrdenes>(`/api/ordenes-servicio/historial${qs ? `?${qs}` : ''}`, {
+      token
+    })
   },
   obtener: (token: string | null, id: number) =>
     apiFetch<OrdenServicio>(`/api/ordenes-servicio/${id}`, { token }),

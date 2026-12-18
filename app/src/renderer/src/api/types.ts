@@ -275,8 +275,6 @@ export interface ServicioDetalle {
   montoBase: string | null
   monto: string
   detalle: string | null
-
-
 }
 
 // Orden con cliente, vehículo y usuario ya resueltos (ver
@@ -330,7 +328,6 @@ export interface TipoServicioInput {
   requiereRuedas?: boolean
   activo?: boolean
   esMantenimiento?: boolean
-
 }
 // Lo que se envía al registrar una orden. El monto total NO se manda: lo
 // calcula el servidor como la suma de los servicios.
@@ -347,7 +344,6 @@ export interface OrdenServicioInput {
   // Solo lo envía el Administrador y solo si la orden incluye un servicio de mantenimiento.
   proximoMantenimientoKm?: number | null
   servicios: ServicioInput[]
-  
 }
 
 // Filtros de GET /api/ordenes-servicio (HU-26).
@@ -363,7 +359,6 @@ export interface FiltrosOrdenesServicio {
 // servidor (siempre 0 si es al contado). Ver services/ordenesServicio.ts.
 export interface OrdenListado extends OrdenServicio {
   saldoPendiente: number
-
 }
 
 // Filtros de GET /api/ordenes-servicio/historial. Las fechas son 'AAAA-MM-DD'
@@ -395,7 +390,6 @@ export interface Cliente {
   ruc: string | null
   activo: boolean
 }
-
 
 // --- Saldo de cliente y créditos vencidos (HU-10.2, HU-11, HU-12) ---
 // Ver src/main/services/saldoClientes.ts.

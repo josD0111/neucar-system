@@ -175,7 +175,9 @@ export function TablaDetalleVenta({
               <th style={celdaCabecera}>Producto / repuesto</th>
               <th style={{ ...celdaCabecera, width: 60, textAlign: 'center' }}>Cant.</th>
               <th style={{ ...celdaCabecera, width: 110, textAlign: 'right' }}>Precio unit.</th>
-              {esAdmin && <th style={{ ...celdaCabecera, width: 90, textAlign: 'center' }}>Garantía</th>}
+              {esAdmin && (
+                <th style={{ ...celdaCabecera, width: 90, textAlign: 'center' }}>Garantía</th>
+              )}
               <th style={{ ...celdaCabecera, width: 120, textAlign: 'right' }}>Subtotal</th>
               <th style={{ ...celdaCabecera, width: 60, textAlign: 'center' }}>Acción</th>
             </tr>
@@ -252,7 +254,9 @@ export function TablaDetalleVenta({
                         : '—'}
                     </td>
                   )}
-                  <td style={{ ...celda, textAlign: 'right', fontWeight: 600 }}>Gs. {gs(subtotal)}</td>
+                  <td style={{ ...celda, textAlign: 'right', fontWeight: 600 }}>
+                    Gs. {gs(subtotal)}
+                  </td>
                   <td style={{ ...celda, textAlign: 'center' }}>
                     <button
                       type="button"

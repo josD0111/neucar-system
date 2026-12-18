@@ -39,17 +39,30 @@ function fechaOrden(iso: string): string {
 }
 
 function textoVehiculo(o: OrdenServicio): string {
-  return [o.vehiculoChapa ?? 'Sin chapa', o.vehiculoMarca, o.vehiculoColor].filter(Boolean).join(' · ')
+  return [o.vehiculoChapa ?? 'Sin chapa', o.vehiculoMarca, o.vehiculoColor]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 function textoPago(o: OrdenServicio): string {
   if (o.tipoPago !== 'Crédito') return 'Contado'
-  return o.fechaPagoPrevista ? `Crédito · pago previsto ${fechaPrevista(o.fechaPagoPrevista)}` : 'Crédito'
+  return o.fechaPagoPrevista
+    ? `Crédito · pago previsto ${fechaPrevista(o.fechaPagoPrevista)}`
+    : 'Crédito'
 }
 
-export function HistorialOrdenes({ clienteId, vehiculoId, fechaDesde, fechaHasta }: Props): React.JSX.Element {
+export function HistorialOrdenes({
+  clienteId,
+  vehiculoId,
+  fechaDesde,
+  fechaHasta
+}: Props): React.JSX.Element {
   const { token } = useAuth()
-  const { datos: ordenes, cargando, error } = useOrdenesServicio(token, {
+  const {
+    datos: ordenes,
+    cargando,
+    error
+  } = useOrdenesServicio(token, {
     clienteId,
     vehiculoId,
     fechaDesde,
@@ -67,7 +80,11 @@ export function HistorialOrdenes({ clienteId, vehiculoId, fechaDesde, fechaHasta
   if (cargando) return <p style={{ margin: 0, color: 'var(--color-text-muted)' }}>Cargando…</p>
   if (error) return <p style={{ margin: 0, color: 'var(--color-alert)', fontSize: 13 }}>{error}</p>
   if (ordenes.length === 0) {
-    return <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-muted)' }}>No hay órdenes de servicio registradas.</p>
+    return (
+      <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-muted)' }}>
+        No hay órdenes de servicio registradas.
+      </p>
+    )
   }
 
   return (
@@ -128,8 +145,14 @@ function FilaOrden({
           background: estaAbierta ? 'var(--color-bg)' : 'transparent'
         }}
       >
-        <td className="font-data" style={{ padding: 8, whiteSpace: 'nowrap' }}>{fechaOrden(orden.fecha)}</td>
-        {verVehiculo && <td className="font-data" style={{ padding: 8 }}>{textoVehiculo(orden)}</td>}
+        <td className="font-data" style={{ padding: 8, whiteSpace: 'nowrap' }}>
+          {fechaOrden(orden.fecha)}
+        </td>
+        {verVehiculo && (
+          <td className="font-data" style={{ padding: 8 }}>
+            {textoVehiculo(orden)}
+          </td>
+        )}
         {verCliente && <td style={{ padding: 8 }}>{orden.clienteNombre ?? 'Cliente casual'}</td>}
         <td style={{ padding: 8 }}>{orden.servicios.map((s) => s.tipoServicio).join(', ')}</td>
         <td className="font-data" style={{ padding: 8, textAlign: 'right', whiteSpace: 'nowrap' }}>
@@ -141,7 +164,10 @@ function FilaOrden({
         <tr style={{ background: 'var(--color-bg)' }}>
           <td colSpan={columnas} style={{ padding: '4px 8px 12px 8px' }}>
             {orden.servicios.map((s) => (
-              <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}>
+              <div
+                key={s.id}
+                style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}
+              >
                 <span>
                   {s.tipoServicio}
                   {s.detalle ? ` (${s.detalle})` : ''}
@@ -155,7 +181,8 @@ function FilaOrden({
             </div>
             {orden.kilometraje !== null && (
               <div style={{ fontSize: 12, marginTop: 2 }}>
-                Kilometraje: <span className="font-data">{orden.kilometraje.toLocaleString('es-PY')} km</span>
+                Kilometraje:{' '}
+                <span className="font-data">{orden.kilometraje.toLocaleString('es-PY')} km</span>
                 {orden.proximoMantenimientoKm !== null &&
                   ` · Próximo mantenimiento: ${orden.proximoMantenimientoKm.toLocaleString('es-PY')} km`}
               </div>

@@ -26,5 +26,9 @@ export const vehiculosApi = {
   // hacer cualquier usuario; cambiar un dueño ya registrado es solo del
   // Administrador (el servidor responde 403 si no).
   asignarDueno: (token: string | null, id: number, clienteId: number) =>
-    apiFetch<Vehiculo>(`/api/vehiculos/${id}/dueno`, { method: 'PATCH', body: { clienteId }, token })
+    apiFetch<Vehiculo>(`/api/vehiculos/${id}/dueno`, {
+      method: 'PATCH',
+      body: { clienteId },
+      token
+    })
 }

@@ -85,7 +85,10 @@ function hoyIso(): string {
 }
 
 // Saldo total y detalle de deudas de un Cliente (HU-11).
-export async function calcularSaldoCliente(db: Db, clienteId: number): Promise<Resultado<SaldoCliente>> {
+export async function calcularSaldoCliente(
+  db: Db,
+  clienteId: number
+): Promise<Resultado<SaldoCliente>> {
   const [cliente] = await db.select().from(clientes).where(eq(clientes.id, clienteId))
   if (!cliente) return { ok: false, status: 404, mensaje: 'Cliente no encontrado.' }
 

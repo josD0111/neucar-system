@@ -84,7 +84,13 @@ const estiloEtiqueta = {
   marginBottom: 4
 }
 
-function Panel({ children, title }: { children: React.ReactNode; title?: string }): React.JSX.Element {
+function Panel({
+  children,
+  title
+}: {
+  children: React.ReactNode
+  title?: string
+}): React.JSX.Element {
   return (
     <div
       style={{
@@ -95,7 +101,9 @@ function Panel({ children, title }: { children: React.ReactNode; title?: string 
         marginBottom: 'var(--space-3)'
       }}
     >
-      {title && <h3 style={{ margin: '0 0 var(--space-3) 0', fontSize: 14, fontWeight: 600 }}>{title}</h3>}
+      {title && (
+        <h3 style={{ margin: '0 0 var(--space-3) 0', fontSize: 14, fontWeight: 600 }}>{title}</h3>
+      )}
       {children}
     </div>
   )
@@ -210,7 +218,11 @@ function textoVehiculo(v: Vehiculo): string {
 
 // Se separa de la pantalla para que, al registrar otra orden, el formulario se
 // monte de nuevo y useNavegacionConEnter vuelva a poner el cursor en el primer campo.
-function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) => void }): React.JSX.Element {
+function FormularioOrden({
+  onRegistrada
+}: {
+  onRegistrada: (o: OrdenServicio) => void
+}): React.JSX.Element {
   const { token, usuario } = useAuth()
   const esAdmin = usuario?.rol === 'Administrador'
 
@@ -242,7 +254,9 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
   const { datos: vehiculosEncontrados } = useVehiculos(token, { q: qVeh })
   const { datos: clientesEncontrados } = useClientes(token, qCli)
   // Vehículos del cliente elegido. Sin cliente no se pide nada (token null = lista vacía).
-  const { datos: vehiculosDelCliente } = useVehiculos(cliente ? token : null, { clienteId: cliente?.id })
+  const { datos: vehiculosDelCliente } = useVehiculos(cliente ? token : null, {
+    clienteId: cliente?.id
+  })
 
   // Catálogo de tipos de servicio (solo los activos).
   const { datos: tipos } = useTiposServicio(token)
@@ -276,7 +290,7 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
   const total = filasCotizacion.reduce((suma, f) => suma + f.monto, 0)
 
   // --- Validaciones de pantalla (el servidor vuelve a validar todo) ---
-   const faltaClienteCredito = tipoPago === 'Crédito' && cliente === null
+  const faltaClienteCredito = tipoPago === 'Crédito' && cliente === null
   // El campo de próximo mantenimiento aparece solo para el Administrador y solo si alguna
   // tarea es de un tipo de mantenimiento.
   const hayMantenimiento = lineas.some((l) => tipoDe(l)?.esMantenimiento === true)
@@ -354,7 +368,11 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
   // cliente de la orden (si hay), así que el cliente no cambia; por si la
   // respuesta no trae el nombre del dueño, se completa con el del cliente.
   const vehiculoCreado = (v: Vehiculo): void => {
-    setVehiculo(v.clienteId !== null && !v.clienteNombre && cliente ? { ...v, clienteNombre: cliente.nombre } : v)
+    setVehiculo(
+      v.clienteId !== null && !v.clienteNombre && cliente
+        ? { ...v, clienteNombre: cliente.nombre }
+        : v
+    )
     setBusquedaVeh('')
     setErrorDueno(null)
   }
@@ -406,12 +424,17 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
 
   // Enter pasa al campo siguiente; en el último campo (la fecha de pago, si es
   // a crédito) registra la orden.
-  const nav = useNavegacionConEnter(() => {
+  // Desestructurado (no `nav.ref`/`nav.onKeyDown`): el acceso por punto al
+  // retorno del hook, aunque sea el mismo valor en el mismo momento, hace
+  // que el linter no pueda rastrearlo y lo marque como lectura de un ref
+  // durante el render (react-hooks/refs) — falso positivo verificado con un
+  // repro aislado; desestructurar lo resuelve sin tocar comportamiento.
+  const { ref, onKeyDown } = useNavegacionConEnter(() => {
     if (puedeRegistrar) void registrar()
   })
 
   return (
-    <div ref={nav.ref} onKeyDown={nav.onKeyDown}>
+    <div ref={ref} onKeyDown={onKeyDown}>
       <h2 style={{ marginTop: 0 }}>Nueva orden de servicio</h2>
       <p style={{ color: 'var(--color-text-muted)', fontSize: 13, marginTop: -8 }}>
         Elegí el cliente (si corresponde) y su vehículo; cada tarea se agrega como una línea aparte.
@@ -421,7 +444,14 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
       <Panel title="Cliente">
         {cliente ? (
           <div>
-            <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center', flexWrap: 'wrap' }}>
+            <div
+              style={{
+                display: 'flex',
+                gap: 'var(--space-3)',
+                alignItems: 'center',
+                flexWrap: 'wrap'
+              }}
+            >
               <span style={{ fontSize: 13 }}>
                 Cliente: <strong>{cliente.nombre}</strong>
                 {vehiculo !== null && vehiculo.clienteId === cliente.id && (
@@ -433,15 +463,28 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
               </button>
             </div>
             {avisoCliente && (
-              <p style={{ margin: 'var(--space-2) 0 0 0', fontSize: 12, color: 'var(--color-text-muted)' }}>
+              <p
+                style={{
+                  margin: 'var(--space-2) 0 0 0',
+                  fontSize: 12,
+                  color: 'var(--color-text-muted)'
+                }}
+              >
                 {avisoCliente}
               </p>
             )}
           </div>
         ) : (
           <div>
-            <p style={{ margin: '0 0 var(--space-2) 0', fontSize: 13, color: 'var(--color-text-muted)' }}>
-              Sin cliente = cliente casual. Para una orden a crédito hace falta un cliente registrado.
+            <p
+              style={{
+                margin: '0 0 var(--space-2) 0',
+                fontSize: 13,
+                color: 'var(--color-text-muted)'
+              }}
+            >
+              Sin cliente = cliente casual. Para una orden a crédito hace falta un cliente
+              registrado.
             </p>
             <InputLimpiable
               value={busquedaCli}
@@ -462,10 +505,19 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
                         type="button"
                         key={c.id}
                         onClick={() => elegirCliente({ id: c.id, nombre: c.nombre })}
-                        style={{ ...estiloBotonSecundario, display: 'block', width: '100%', textAlign: 'left', marginBottom: 4 }}
+                        style={{
+                          ...estiloBotonSecundario,
+                          display: 'block',
+                          width: '100%',
+                          textAlign: 'left',
+                          marginBottom: 4
+                        }}
                       >
                         {c.nombre}
-                        <span className="font-data" style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
+                        <span
+                          className="font-data"
+                          style={{ fontSize: 12, color: 'var(--color-text-muted)' }}
+                        >
                           {c.cedula ? `  —  ${c.cedula}` : ''}
                         </span>
                       </button>
@@ -482,7 +534,11 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
             <div style={{ marginTop: 'var(--space-3)' }}>
               {/* Solo el Administrador da de alta clientes (el servidor también lo exige). */}
               {esAdmin ? (
-                <button type="button" onClick={() => setModalCliente(true)} style={estiloBotonSecundario}>
+                <button
+                  type="button"
+                  onClick={() => setModalCliente(true)}
+                  style={estiloBotonSecundario}
+                >
                   + Cliente nuevo
                 </button>
               ) : (
@@ -492,7 +548,10 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
               )}
               {modalCliente && (
                 <Modal titulo="Cliente nuevo" ancho={460} onCerrar={() => setModalCliente(false)}>
-                  <FormularioCliente onCerrar={() => setModalCliente(false)} onGuardado={clienteCreado} />
+                  <FormularioCliente
+                    onCerrar={() => setModalCliente(false)}
+                    onGuardado={clienteCreado}
+                  />
                 </Modal>
               )}
             </div>
@@ -504,10 +563,19 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
       <Panel title="Vehículo">
         {vehiculo ? (
           <div>
-            <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center', flexWrap: 'wrap' }}>
+            <div
+              style={{
+                display: 'flex',
+                gap: 'var(--space-3)',
+                alignItems: 'center',
+                flexWrap: 'wrap'
+              }}
+            >
               <span className="font-data">{textoVehiculo(vehiculo)}</span>
               <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
-                {vehiculo.clienteNombre ? `Dueño: ${vehiculo.clienteNombre}` : 'Sin dueño registrado'}
+                {vehiculo.clienteNombre
+                  ? `Dueño: ${vehiculo.clienteNombre}`
+                  : 'Sin dueño registrado'}
               </span>
               <button
                 type="button"
@@ -535,11 +603,18 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
                   </button>
                 ) : (
                   <p style={{ margin: 0, fontSize: 12, color: 'var(--color-text-muted)' }}>
-                    Este vehículo no tiene dueño. Si elegís un cliente arriba, podés dejarlo registrado como su dueño.
+                    Este vehículo no tiene dueño. Si elegís un cliente arriba, podés dejarlo
+                    registrado como su dueño.
                   </p>
                 )}
                 {errorDueno && (
-                  <div style={{ color: 'var(--color-alert)', fontSize: 13, marginTop: 'var(--space-2)' }}>
+                  <div
+                    style={{
+                      color: 'var(--color-alert)',
+                      fontSize: 13,
+                      marginTop: 'var(--space-2)'
+                    }}
+                  >
                     {errorDueno}
                   </div>
                 )}
@@ -596,7 +671,13 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
                         type="button"
                         key={v.id}
                         onClick={() => elegirVehiculo(v)}
-                        style={{ ...estiloBotonSecundario, display: 'block', width: '100%', textAlign: 'left', marginBottom: 4 }}
+                        style={{
+                          ...estiloBotonSecundario,
+                          display: 'block',
+                          width: '100%',
+                          textAlign: 'left',
+                          marginBottom: 4
+                        }}
                       >
                         <span className="font-data">{textoVehiculo(v)}</span>
                         <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
@@ -614,7 +695,11 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
               </div>
             )}
             <div style={{ marginTop: 'var(--space-3)' }}>
-              <button type="button" onClick={() => setModalVehiculo(true)} style={estiloBotonSecundario}>
+              <button
+                type="button"
+                onClick={() => setModalVehiculo(true)}
+                style={estiloBotonSecundario}
+              >
                 + Registrar vehículo nuevo{cliente ? ` (de ${cliente.nombre})` : ''}
               </button>
               {modalVehiculo && (
@@ -631,7 +716,7 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
           </div>
         )}
       </Panel>
-            {/* ---------- Kilometraje (HU-41) ---------- */}
+      {/* ---------- Kilometraje (HU-41) ---------- */}
       <Panel title="Kilometraje (opcional)">
         <InputLimpiable
           value={formatearMiles(kilometraje)}
@@ -646,7 +731,9 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
             Debe ser un número entero entre 0 y 9.999.999.
           </p>
         )}
-        <p style={{ margin: 'var(--space-2) 0 0 0', fontSize: 12, color: 'var(--color-text-muted)' }}>
+        <p
+          style={{ margin: 'var(--space-2) 0 0 0', fontSize: 12, color: 'var(--color-text-muted)' }}
+        >
           Kilometraje del vehículo en esta visita.
         </p>
       </Panel>
@@ -679,7 +766,10 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
                 l.precioManual !== baseTipo
 
               return (
-                <tr key={l.id} style={{ borderTop: '1px solid var(--color-border)', verticalAlign: 'top' }}>
+                <tr
+                  key={l.id}
+                  style={{ borderTop: '1px solid var(--color-border)', verticalAlign: 'top' }}
+                >
                   <td style={{ padding: '8px 8px 8px 0' }}>
                     <select
                       value={l.tipoServicioId ?? ''}
@@ -728,7 +818,9 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
                         maxLength={15}
                         // Vaciar el campo vuelve al precio base (si el tipo tiene uno fijo) o
                         // lo deja vacío (si no tiene).
-                        onCambiar={(v) => actualizarLinea(l.id, { precioManual: v === '' ? null : v })}
+                        onCambiar={(v) =>
+                          actualizarLinea(l.id, { precioManual: v === '' ? null : v })
+                        }
                         className="font-data"
                         style={{
                           ...estiloInput,
@@ -738,12 +830,17 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
                         }}
                       />
                       {tipo?.requiereRuedas && (
-                        <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>por rueda</span>
+                        <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
+                          por rueda
+                        </span>
                       )}
                     </div>
                     {/* Monto de la línea: precio × ruedas */}
                     {tipo?.requiereRuedas && montoLinea !== null && (
-                      <div className="font-data" style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}>
+                      <div
+                        className="font-data"
+                        style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}
+                      >
                         × {l.cantidadRuedas} = Gs. {gs(montoLinea)}
                       </div>
                     )}
@@ -790,12 +887,16 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
             })}
           </tbody>
         </table>
-        <button type="button" onClick={agregarLinea} style={{ ...estiloBotonSecundario, marginTop: 'var(--space-3)' }}>
+        <button
+          type="button"
+          onClick={agregarLinea}
+          style={{ ...estiloBotonSecundario, marginTop: 'var(--space-3)' }}
+        >
           + Agregar otra tarea a esta visita
         </button>
       </Panel>
       {/* ---------- Próximo mantenimiento (HU-41): solo Administrador, solo con servicio de mantenimiento ---------- */}
-            {pideProximoKm && (
+      {pideProximoKm && (
         <Panel title="Próximo mantenimiento (opcional)">
           <label style={estiloEtiqueta}>Cada cuántos km (según este vehículo)</label>
           <InputLimpiable
@@ -807,11 +908,15 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
             style={{ ...estiloInput, width: 160 }}
           />
           {kilometraje === '' ? (
-            <p style={{ margin: 'var(--space-2) 0 0 0', fontSize: 12, color: 'var(--color-alert)' }}>
+            <p
+              style={{ margin: 'var(--space-2) 0 0 0', fontSize: 12, color: 'var(--color-alert)' }}
+            >
               Anotá primero el kilometraje de la visita: el sistema le suma estos km.
             </p>
           ) : !intervaloValido(intervaloKm, kilometraje) ? (
-            <p style={{ margin: 'var(--space-2) 0 0 0', fontSize: 12, color: 'var(--color-alert)' }}>
+            <p
+              style={{ margin: 'var(--space-2) 0 0 0', fontSize: 12, color: 'var(--color-alert)' }}
+            >
               Debe ser un entero mayor a cero, y el total no puede pasar de 9.999.999 km.
             </p>
           ) : proximoCalculado !== null ? (
@@ -822,7 +927,13 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
               </span>
             </p>
           ) : (
-            <p style={{ margin: 'var(--space-2) 0 0 0', fontSize: 12, color: 'var(--color-text-muted)' }}>
+            <p
+              style={{
+                margin: 'var(--space-2) 0 0 0',
+                fontSize: 12,
+                color: 'var(--color-text-muted)'
+              }}
+            >
               El sistema suma estos km al kilometraje de la visita (5.000, 8.000, 10.000, etc.).
             </p>
           )}
@@ -838,12 +949,17 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
           <div style={{ fontSize: 13 }}>
             {filasCotizacion.map(({ linea, tipo, monto }) => {
               const extras = [
-                tipo.requiereRuedas ? `${linea.cantidadRuedas} ruedas × Gs. ${gs(Number(precioDeLinea(linea, tipo)))}` : null,
+                tipo.requiereRuedas
+                  ? `${linea.cantidadRuedas} ruedas × Gs. ${gs(Number(precioDeLinea(linea, tipo)))}`
+                  : null,
                 linea.detalle.trim() || null
               ].filter(Boolean)
 
               return (
-                <div key={linea.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}>
+                <div
+                  key={linea.id}
+                  style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}
+                >
                   <span>
                     {tipo.nombre}
                     {extras.length > 0 ? ` (${extras.join(' · ')})` : ''}
@@ -854,23 +970,43 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
             })}
             <div
               className="font-data"
-              style={{ borderTop: '1px solid var(--color-border)', marginTop: 6, paddingTop: 6, fontSize: 18, textAlign: 'right' }}
+              style={{
+                borderTop: '1px solid var(--color-border)',
+                marginTop: 6,
+                paddingTop: 6,
+                fontSize: 18,
+                textAlign: 'right'
+              }}
             >
               Total: Gs. {gs(total)}
             </div>
           </div>
         )}
-        <p style={{ margin: 'var(--space-2) 0 0 0', fontSize: 12, color: 'var(--color-text-muted)' }}>
-          Es solo informativa: no se guarda. El total definitivo lo calcula el sistema al registrar la orden.
+        <p
+          style={{ margin: 'var(--space-2) 0 0 0', fontSize: 12, color: 'var(--color-text-muted)' }}
+        >
+          Es solo informativa: no se guarda. El total definitivo lo calcula el sistema al registrar
+          la orden.
         </p>
       </Panel>
 
       {/* ---------- Pago ---------- */}
       <Panel title="Forma de pago de la visita">
-        <div style={{ display: 'flex', gap: 'var(--space-4)', alignItems: 'flex-end', flexWrap: 'wrap' }}>
+        <div
+          style={{
+            display: 'flex',
+            gap: 'var(--space-4)',
+            alignItems: 'flex-end',
+            flexWrap: 'wrap'
+          }}
+        >
           <div>
             <label style={estiloEtiqueta}>Forma de pago (aplica a toda la visita)</label>
-            <select value={tipoPago} onChange={(e) => setTipoPago(e.target.value as TipoPago)} style={estiloInput}>
+            <select
+              value={tipoPago}
+              onChange={(e) => setTipoPago(e.target.value as TipoPago)}
+              style={estiloInput}
+            >
               <option value="Contado">Contado</option>
               <option value="Crédito">Crédito</option>
             </select>
@@ -904,7 +1040,14 @@ function FormularioOrden({ onRegistrada }: { onRegistrada: (o: OrdenServicio) =>
         )}
         {/* Avisos de lo que falta para habilitar el botón */}
         {faltantes.length > 0 && (
-          <div style={{ color: 'var(--color-alert)', fontSize: 14, marginTop: 'var(--space-3)', textAlign: 'right' }}>
+          <div
+            style={{
+              color: 'var(--color-alert)',
+              fontSize: 14,
+              marginTop: 'var(--space-3)',
+              textAlign: 'right'
+            }}
+          >
             <strong>Para registrar falta:</strong>
             {faltantes.map((f) => (
               <div key={f}>{f}</div>
@@ -952,7 +1095,9 @@ export function OrdenServicioScreen(): React.JSX.Element {
           <p style={{ fontSize: 13, margin: '0 0 var(--space-2) 0' }}>
             Vehículo:{' '}
             <span className="font-data">
-              {[registrada.vehiculoChapa, registrada.vehiculoMarca, registrada.vehiculoColor].filter(Boolean).join(' · ')}
+              {[registrada.vehiculoChapa, registrada.vehiculoMarca, registrada.vehiculoColor]
+                .filter(Boolean)
+                .join(' · ')}
             </span>
             {' — '}
             {registrada.clienteNombre ?? 'Cliente casual'}
@@ -962,9 +1107,10 @@ export function OrdenServicioScreen(): React.JSX.Element {
               Pago previsto: {fechaParaMostrar(registrada.fechaPagoPrevista)}
             </p>
           )}
-                    {registrada.kilometraje !== null && (
+          {registrada.kilometraje !== null && (
             <p style={{ fontSize: 13, margin: '0 0 var(--space-2) 0' }}>
-              Kilometraje: <span className="font-data">{registrada.kilometraje.toLocaleString('es-PY')} km</span>
+              Kilometraje:{' '}
+              <span className="font-data">{registrada.kilometraje.toLocaleString('es-PY')} km</span>
               {registrada.proximoMantenimientoKm !== null &&
                 ` · Próximo mantenimiento: ${registrada.proximoMantenimientoKm.toLocaleString('es-PY')} km`}
             </p>

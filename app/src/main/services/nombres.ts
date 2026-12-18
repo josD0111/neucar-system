@@ -12,12 +12,12 @@
 // Nombre listo para guardar: Unicode normalizado, sin espacios en los
 // extremos y con los espacios repetidos colapsados.
 export function limpiarNombre(valor: string): string {
-  return valor.normalize("NFC").trim().replace(/\s+/g, " ");
+  return valor.normalize('NFC').trim().replace(/\s+/g, ' ')
 }
 
 // Clave de comparación: el nombre limpio, en minúsculas.
 export function claveNombre(valor: string): string {
-  return limpiarNombre(valor).toLowerCase();
+  return limpiarNombre(valor).toLowerCase()
 }
 
 // ¿Hay en `existentes` otro registro (distinto de `exceptoId`) con el mismo
@@ -25,8 +25,8 @@ export function claveNombre(valor: string): string {
 export function hayNombreRepetido(
   existentes: { id: number; nombre: string }[],
   nombre: string,
-  exceptoId?: number,
+  exceptoId?: number
 ): boolean {
-  const clave = claveNombre(nombre);
-  return existentes.some((f) => f.id !== exceptoId && claveNombre(f.nombre) === clave);
+  const clave = claveNombre(nombre)
+  return existentes.some((f) => f.id !== exceptoId && claveNombre(f.nombre) === clave)
 }

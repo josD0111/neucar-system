@@ -39,7 +39,13 @@ const estiloInput = {
 }
 
 // Contenedor visual con título opcional (misma apariencia que el prototipo).
-function Panel({ children, title }: { children: React.ReactNode; title?: string }) {
+function Panel({
+  children,
+  title
+}: {
+  children: React.ReactNode
+  title?: string
+}): React.JSX.Element {
   return (
     <div
       style={{
@@ -50,7 +56,9 @@ function Panel({ children, title }: { children: React.ReactNode; title?: string 
         marginBottom: 'var(--space-3)'
       }}
     >
-      {title && <h3 style={{ margin: '0 0 var(--space-3) 0', fontSize: 14, fontWeight: 600 }}>{title}</h3>}
+      {title && (
+        <h3 style={{ margin: '0 0 var(--space-3) 0', fontSize: 14, fontWeight: 600 }}>{title}</h3>
+      )}
       {children}
     </div>
   )
@@ -90,7 +98,9 @@ export function ClienteScreen(): React.JSX.Element {
   // anterior seguía en pantalla (saldo.clienteId ya no coincide con el
   // seleccionado → sigue "cargando" hasta que llegue el nuevo).
   const cargandoSaldo =
-    seleccionado !== null && errorSaldo === null && (saldo === null || saldo.clienteId !== seleccionado.id)
+    seleccionado !== null &&
+    errorSaldo === null &&
+    (saldo === null || saldo.clienteId !== seleccionado.id)
 
   // --- Créditos vencidos, listado global (HU-10.2) ---
   const [creditosVencidos, setCreditosVencidos] = useState<CreditoVencido[]>([])
@@ -194,7 +204,14 @@ export function ClienteScreen(): React.JSX.Element {
   const abrirClientePorCredito = (c: CreditoVencido): void => {
     const existente = clientes.find((cl) => cl.id === c.clienteId)
     setSeleccionado(
-      existente ?? { id: c.clienteId, nombre: c.clienteNombre, cedula: null, celular: null, ruc: null, activo: true }
+      existente ?? {
+        id: c.clienteId,
+        nombre: c.clienteNombre,
+        cedula: null,
+        celular: null,
+        ruc: null,
+        activo: true
+      }
     )
   }
 
@@ -235,52 +252,65 @@ export function ClienteScreen(): React.JSX.Element {
               con muchos créditos vencidos la tabla no empuja el resto de la
               pantalla. Encabezado fijo. */}
           <div style={{ maxHeight: 360, overflowY: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-            <thead style={{ position: 'sticky', top: 0, background: 'var(--color-surface)' }}>
-              <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
-                <th style={{ paddingBottom: 8 }}>Cliente</th>
-                <th style={{ paddingBottom: 8 }}>Origen</th>
-                <th style={{ paddingBottom: 8 }}>Pago previsto</th>
-                <th style={{ paddingBottom: 8 }}>Días vencido</th>
-                <th style={{ paddingBottom: 8 }}>Saldo (Gs.)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {creditosVencidos.map((c) => (
-                <tr
-                  key={`${c.tipo}-${c.id}`}
-                  onClick={() => abrirClientePorCredito(c)}
-                  style={{ borderTop: '1px solid var(--color-border)', cursor: 'pointer' }}
-                >
-                  <td style={{ padding: 8 }}>{c.clienteNombre}</td>
-                  <td style={{ padding: 8 }}>{c.tipo === 'venta' ? `Venta` : `Orden de servicio`} #{c.id}</td>
-                  <td className="font-data" style={{ padding: 8 }}>{c.fechaPagoPrevista}</td>
-                  <td style={{ padding: 8 }}>
-                    <span
-                      style={{
-                        background: 'var(--color-alert-bg)',
-                        color: 'var(--color-alert)',
-                        borderRadius: 'var(--radius)',
-                        padding: '2px 8px',
-                        fontWeight: 600,
-                        fontSize: 12
-                      }}
-                    >
-                      {c.diasVencido} {c.diasVencido === 1 ? 'día' : 'días'}
-                    </span>
-                  </td>
-                  <td className="font-data" style={{ padding: 8 }}>{c.saldoPendiente.toLocaleString('es-PY')}</td>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+              <thead style={{ position: 'sticky', top: 0, background: 'var(--color-surface)' }}>
+                <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
+                  <th style={{ paddingBottom: 8 }}>Cliente</th>
+                  <th style={{ paddingBottom: 8 }}>Origen</th>
+                  <th style={{ paddingBottom: 8 }}>Pago previsto</th>
+                  <th style={{ paddingBottom: 8 }}>Días vencido</th>
+                  <th style={{ paddingBottom: 8 }}>Saldo (Gs.)</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {creditosVencidos.map((c) => (
+                  <tr
+                    key={`${c.tipo}-${c.id}`}
+                    onClick={() => abrirClientePorCredito(c)}
+                    style={{ borderTop: '1px solid var(--color-border)', cursor: 'pointer' }}
+                  >
+                    <td style={{ padding: 8 }}>{c.clienteNombre}</td>
+                    <td style={{ padding: 8 }}>
+                      {c.tipo === 'venta' ? `Venta` : `Orden de servicio`} #{c.id}
+                    </td>
+                    <td className="font-data" style={{ padding: 8 }}>
+                      {c.fechaPagoPrevista}
+                    </td>
+                    <td style={{ padding: 8 }}>
+                      <span
+                        style={{
+                          background: 'var(--color-alert-bg)',
+                          color: 'var(--color-alert)',
+                          borderRadius: 'var(--radius)',
+                          padding: '2px 8px',
+                          fontWeight: 600,
+                          fontSize: 12
+                        }}
+                      >
+                        {c.diasVencido} {c.diasVencido === 1 ? 'día' : 'días'}
+                      </span>
+                    </td>
+                    <td className="font-data" style={{ padding: 8 }}>
+                      {c.saldoPendiente.toLocaleString('es-PY')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </Panel>
       )}
 
       {/* Lista con búsqueda */}
       <Panel>
-        <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
+        <div
+          style={{
+            display: 'flex',
+            gap: 'var(--space-3)',
+            alignItems: 'center',
+            marginBottom: 'var(--space-3)'
+          }}
+        >
           <input
             placeholder="Buscar por nombre, cédula o celular"
             value={busqueda}
@@ -288,7 +318,11 @@ export function ClienteScreen(): React.JSX.Element {
             style={{ ...estiloInput, minWidth: 280 }}
           />
           <label style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center' }}>
-            <input type="checkbox" checked={verInactivos} onChange={(e) => setVerInactivos(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={verInactivos}
+              onChange={(e) => setVerInactivos(e.target.checked)}
+            />
             Mostrar deshabilitados
           </label>
           {esAdmin && (
@@ -310,91 +344,116 @@ export function ClienteScreen(): React.JSX.Element {
         </div>
 
         {errorLista && (
-          <div style={{ color: 'var(--color-alert)', fontSize: 13, marginBottom: 'var(--space-2)' }}>{errorLista}</div>
+          <div
+            style={{ color: 'var(--color-alert)', fontSize: 13, marginBottom: 'var(--space-2)' }}
+          >
+            {errorLista}
+          </div>
         )}
 
         {cargando ? (
           <p style={{ margin: 0, color: 'var(--color-text-muted)' }}>Cargando…</p>
         ) : clientes.length === 0 ? (
-          <p style={{ margin: 0, color: 'var(--color-text-muted)' }}>No hay clientes que coincidan.</p>
+          <p style={{ margin: 0, color: 'var(--color-text-muted)' }}>
+            No hay clientes que coincidan.
+          </p>
         ) : (
           // Altura limitada con scroll propio: con muchos clientes la lista no
           // empuja hacia abajo la ficha ni el saldo. El encabezado queda fijo.
           <div style={{ maxHeight: 360, overflowY: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-            <thead style={{ position: 'sticky', top: 0, background: 'var(--color-surface)' }}>
-              <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
-                <th style={{ paddingBottom: 8 }}>Nombre</th>
-                <th style={{ paddingBottom: 8 }}>Cédula</th>
-                <th style={{ paddingBottom: 8 }}>Celular</th>
-                <th style={{ paddingBottom: 8 }}>RUC</th>
-                <th style={{ paddingBottom: 8 }}>Estado</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {clientes.map((c) => (
-                <tr
-                  key={c.id}
-                  onClick={() => setSeleccionado(c)} // clic en la fila = ver la ficha
-                  // Sprint 5.2, punto 2: `.fila-clickeable` (main.css) solo se
-                  // aplica cuando la fila NO está seleccionada — la fila
-                  // seleccionada ya se distingue con su propia clase
-                  // (`.fila-seleccionada`, main.css) y no necesita hover. Si
-                  // se aplicara siempre, el fondo de la fila seleccionada
-                  // pisaría el `:hover` de la clase igual, pero además no
-                  // tendría sentido resaltar al pasar el mouse una fila que
-                  // ya está resaltada como "actual".
-                  className={seleccionado?.id === c.id ? 'fila-seleccionada' : 'fila-clickeable'}
-                  style={{
-                    borderTop: '1px solid var(--color-border)',
-                    // `cursor: pointer` queda acá, fijo, porque la fila
-                    // seleccionada no recibe la clase `.fila-clickeable`
-                    // (ver más arriba) y de otro modo perdería el puntero.
-                    cursor: 'pointer',
-                    opacity: c.activo ? 1 : 0.55 // los deshabilitados se ven atenuados
-                  }}
-                >
-                  <td style={{ padding: 8 }}>{c.nombre}</td>
-                  <td className="font-data" style={{ padding: 8 }}>{c.cedula ?? '—'}</td>
-                  <td className="font-data" style={{ padding: 8 }}>{c.celular ?? '—'}</td>
-                  <td className="font-data" style={{ padding: 8 }}>{c.ruc ?? '—'}</td>
-                  <td style={{ padding: 8 }}>{c.activo ? 'Activo' : 'Deshabilitado'}</td>
-                  <td style={{ padding: 8, whiteSpace: 'nowrap' }}>
-                    {esAdmin && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation() // evita que el clic también seleccione la fila
-                          setModalCliente(c)
-                        }}
-                        style={{ padding: '4px 10px', fontSize: 12, border: '1px solid var(--color-text-muted)', borderRadius: 'var(--radius)', background: 'var(--color-bg)', marginRight: 4 }}
-                      >
-                        Editar
-                      </button>
-                    )}
-                    {esAdmin && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          cambiarEstado(c)
-                        }}
-                        // Sprint 5.2, punto 2: antes `background: 'transparent'` —
-                        // al no tener fondo propio, se veía el fondo de la fila
-                        // por detrás, así que este botón "cambiaba de color" con
-                        // el hover/selección de la fila sin tener ningún estilo
-                        // propio para eso. Fondo fijo (`--color-surface`, blanco)
-                        // para que no dependa de lo que haya debajo, igual que ya
-                        // hace "Editar" con `--color-bg`.
-                        style={{ padding: '4px 10px', fontSize: 12, border: '1px solid var(--color-text-muted)', borderRadius: 'var(--radius)', background: 'var(--color-surface)' }}
-                      >
-                        {c.activo ? 'Deshabilitar' : 'Habilitar'}
-                      </button>
-                    )}
-                  </td>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+              <thead style={{ position: 'sticky', top: 0, background: 'var(--color-surface)' }}>
+                <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
+                  <th style={{ paddingBottom: 8 }}>Nombre</th>
+                  <th style={{ paddingBottom: 8 }}>Cédula</th>
+                  <th style={{ paddingBottom: 8 }}>Celular</th>
+                  <th style={{ paddingBottom: 8 }}>RUC</th>
+                  <th style={{ paddingBottom: 8 }}>Estado</th>
+                  <th />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {clientes.map((c) => (
+                  <tr
+                    key={c.id}
+                    onClick={() => setSeleccionado(c)} // clic en la fila = ver la ficha
+                    // Sprint 5.2, punto 2: `.fila-clickeable` (main.css) solo se
+                    // aplica cuando la fila NO está seleccionada — la fila
+                    // seleccionada ya se distingue con su propia clase
+                    // (`.fila-seleccionada`, main.css) y no necesita hover. Si
+                    // se aplicara siempre, el fondo de la fila seleccionada
+                    // pisaría el `:hover` de la clase igual, pero además no
+                    // tendría sentido resaltar al pasar el mouse una fila que
+                    // ya está resaltada como "actual".
+                    className={seleccionado?.id === c.id ? 'fila-seleccionada' : 'fila-clickeable'}
+                    style={{
+                      borderTop: '1px solid var(--color-border)',
+                      // `cursor: pointer` queda acá, fijo, porque la fila
+                      // seleccionada no recibe la clase `.fila-clickeable`
+                      // (ver más arriba) y de otro modo perdería el puntero.
+                      cursor: 'pointer',
+                      opacity: c.activo ? 1 : 0.55 // los deshabilitados se ven atenuados
+                    }}
+                  >
+                    <td style={{ padding: 8 }}>{c.nombre}</td>
+                    <td className="font-data" style={{ padding: 8 }}>
+                      {c.cedula ?? '—'}
+                    </td>
+                    <td className="font-data" style={{ padding: 8 }}>
+                      {c.celular ?? '—'}
+                    </td>
+                    <td className="font-data" style={{ padding: 8 }}>
+                      {c.ruc ?? '—'}
+                    </td>
+                    <td style={{ padding: 8 }}>{c.activo ? 'Activo' : 'Deshabilitado'}</td>
+                    <td style={{ padding: 8, whiteSpace: 'nowrap' }}>
+                      {esAdmin && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation() // evita que el clic también seleccione la fila
+                            setModalCliente(c)
+                          }}
+                          style={{
+                            padding: '4px 10px',
+                            fontSize: 12,
+                            border: '1px solid var(--color-text-muted)',
+                            borderRadius: 'var(--radius)',
+                            background: 'var(--color-bg)',
+                            marginRight: 4
+                          }}
+                        >
+                          Editar
+                        </button>
+                      )}
+                      {esAdmin && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            cambiarEstado(c)
+                          }}
+                          // Sprint 5.2, punto 2: antes `background: 'transparent'` —
+                          // al no tener fondo propio, se veía el fondo de la fila
+                          // por detrás, así que este botón "cambiaba de color" con
+                          // el hover/selección de la fila sin tener ningún estilo
+                          // propio para eso. Fondo fijo (`--color-surface`, blanco)
+                          // para que no dependa de lo que haya debajo, igual que ya
+                          // hace "Editar" con `--color-bg`.
+                          style={{
+                            padding: '4px 10px',
+                            fontSize: 12,
+                            border: '1px solid var(--color-text-muted)',
+                            borderRadius: 'var(--radius)',
+                            background: 'var(--color-surface)'
+                          }}
+                        >
+                          {c.activo ? 'Deshabilitar' : 'Habilitar'}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </Panel>
@@ -499,8 +558,13 @@ export function ClienteScreen(): React.JSX.Element {
                   }}
                 >
                   <div>
-                    <div style={{ color: 'var(--color-text-muted)', fontSize: 12 }}>Saldo total</div>
-                    <div className="font-data" style={{ fontSize: 20, fontWeight: 700, color: 'var(--color-alert)' }}>
+                    <div style={{ color: 'var(--color-text-muted)', fontSize: 12 }}>
+                      Saldo total
+                    </div>
+                    <div
+                      className="font-data"
+                      style={{ fontSize: 20, fontWeight: 700, color: 'var(--color-alert)' }}
+                    >
                       Gs. {saldo.saldoTotal.toLocaleString('es-PY')}
                     </div>
                   </div>
@@ -523,9 +587,18 @@ export function ClienteScreen(): React.JSX.Element {
                     (igual que en Historial de servicios, arriba) — el modal
                     ya tiene un único scroll para todo su contenido (ver
                     Modal.tsx). */}
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, tableLayout: 'fixed' }}>
+                <table
+                  style={{
+                    width: '100%',
+                    borderCollapse: 'collapse',
+                    fontSize: 13,
+                    tableLayout: 'fixed'
+                  }}
+                >
                   <thead>
-                    <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
+                    <tr
+                      style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}
+                    >
                       <th style={{ paddingBottom: 8, width: '27%' }}>Origen</th>
                       <th style={{ paddingBottom: 8, width: '13%' }}>Fecha</th>
                       <th style={{ paddingBottom: 8, width: '15%' }}>Pago previsto</th>
@@ -536,7 +609,8 @@ export function ClienteScreen(): React.JSX.Element {
                   <tbody>
                     {saldo.deudas.map((d) => {
                       const vencido =
-                        d.fechaPagoPrevista !== null && d.fechaPagoPrevista < new Date().toISOString().slice(0, 10)
+                        d.fechaPagoPrevista !== null &&
+                        d.fechaPagoPrevista < new Date().toISOString().slice(0, 10)
                       const clave = `${d.tipo}-${d.tipo === 'venta' ? d.ventaId : d.ordenServicioId}`
                       return (
                         // Una sola fila por deuda (Sprint 4, punto 7): el cobro, ahora

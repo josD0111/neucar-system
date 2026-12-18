@@ -18,6 +18,25 @@ export default defineConfig(
     }
   },
   {
+    // Convención ya usada en todo el proyecto: un `_` adelante marca una
+    // variable, argumento o posición de desestructuración como
+    // intencionalmente sin usar (ver server.ts, routes/productos.ts, etc.).
+    rules: {
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', destructuredArrayIgnorePattern: '^_' }
+      ]
+    }
+  },
+  {
+    // Scripts ejecutados directamente con `node` (no se compilan): no se les
+    // puede exigir anotación de tipo de retorno sin romper la sintaxis JS.
+    files: ['scripts/**/*.mjs'],
+    rules: {
+      '@typescript-eslint/explicit-function-return-type': 'off'
+    }
+  },
+  {
     files: ['**/*.{ts,tsx}'],
     plugins: {
       'react-hooks': eslintPluginReactHooks,

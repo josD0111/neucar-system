@@ -73,8 +73,7 @@ export function HistorialComprasScreen(): React.JSX.Element {
   const [proveedorId, setProveedorId] = useState<number | ''>('')
   const [fechaDesde, setFechaDesde] = useState('')
   const [fechaHasta, setFechaHasta] = useState('')
-  const hayFiltros =
-    texto !== '' || proveedorId !== '' || fechaDesde !== '' || fechaHasta !== ''
+  const hayFiltros = texto !== '' || proveedorId !== '' || fechaDesde !== '' || fechaHasta !== ''
 
   const [compras, setCompras] = useState<CompraListado[]>([])
   const [cargando, setCargando] = useState(true)
@@ -183,7 +182,12 @@ export function HistorialComprasScreen(): React.JSX.Element {
 
       <div style={panel}>
         <div
-          style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'flex-end', flexWrap: 'wrap' }}
+          style={{
+            display: 'flex',
+            gap: 'var(--space-3)',
+            alignItems: 'flex-end',
+            flexWrap: 'wrap'
+          }}
         >
           <div>
             <label style={{ fontSize: 11, color: 'var(--color-text)', display: 'block' }}>
@@ -285,11 +289,17 @@ export function HistorialComprasScreen(): React.JSX.Element {
                 <tbody>
                   {g.compras.map((c) => (
                     <tr key={c.id} style={{ borderTop: '1px solid var(--color-border)' }}>
-                      <td style={{ padding: '6px 8px 6px 0', fontWeight: 600 }}>{c.productoNombre}</td>
+                      <td style={{ padding: '6px 8px 6px 0', fontWeight: 600 }}>
+                        {c.productoNombre}
+                      </td>
                       <td style={{ padding: 6 }}>{c.marcaNombre ?? '—'}</td>
                       <td style={{ padding: 6 }}>{c.proveedorNombre}</td>
-                      <td className="font-data" style={{ padding: 6 }}>{c.cantidad}</td>
-                      <td className="font-data" style={{ padding: 6 }}>{gs(c.precioCompra)}</td>
+                      <td className="font-data" style={{ padding: 6 }}>
+                        {c.cantidad}
+                      </td>
+                      <td className="font-data" style={{ padding: 6 }}>
+                        {gs(c.precioCompra)}
+                      </td>
                       <td className="font-data" style={{ padding: 6 }}>
                         {gs(Number(c.precioCompra) * c.cantidad)}
                       </td>

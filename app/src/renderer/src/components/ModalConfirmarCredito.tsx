@@ -74,6 +74,12 @@ export function ModalConfirmarCredito({
   // fecha de la última venta quedaban "pegados" al abrir el modal de nuevo.
   useEffect(() => {
     if (abierto) {
+      // El modal nunca se desmonta entre ventas (se reabre el mismo
+      // componente), así que hace falta resetear a mano acá en vez de
+      // confiar en el estado inicial de useState. Alternativa (key-remount)
+      // evaluada y descartada: cambia el ciclo de vida del componente para
+      // resolver solo un lint, sin bug real detrás.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setMonto('')
       setMetodoPago('Efectivo')
       setFechaPrevista(hoyMasUnMes())

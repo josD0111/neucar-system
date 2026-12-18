@@ -35,9 +35,10 @@ export function Modal({
   const idPila = useRef(Symbol(titulo))
 
   useEffect(() => {
-    pilaModales.push(idPila.current)
+    const id = idPila.current
+    pilaModales.push(id)
     return () => {
-      const i = pilaModales.indexOf(idPila.current)
+      const i = pilaModales.indexOf(id)
       if (i !== -1) pilaModales.splice(i, 1)
     }
   }, [])

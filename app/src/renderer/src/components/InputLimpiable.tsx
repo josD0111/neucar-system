@@ -8,8 +8,10 @@
 import { useRef } from 'react'
 import type { CSSProperties, InputHTMLAttributes } from 'react'
 
-interface InputLimpiableProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'style'> {
+interface InputLimpiableProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'value' | 'onChange' | 'style'
+> {
   value: string
   onChange: (valor: string) => void
   style?: CSSProperties
