@@ -6,19 +6,38 @@
  */
 
 :root {
-  /* Color */
-  --color-bg: #f4f3f0;
+  /* Color — paleta "azul", elegida por el dueño sobre
+   * prototipos/propuesta_visual_neucar.html (ver sprint-6-backlog.md, B.6.1).
+   * Base tomada de [data-tema="claro"] + overrides de [data-tema="azul"]
+   * del prototipo; --color-info/--color-ok y los *-bg de badges son
+   * valores nuevos, no definidos en el prototipo (sujetos a ajuste visual).
+   */
+  --color-bg: #eef0f3;
   --color-surface: #ffffff;
-  --color-text: #22262b;
-  --color-text-muted: #5c6570;
-  --color-border: #dedad2;
+  --color-text: #0f1317;
+  --color-text-muted: #343c46;
+  --color-border: #9aa3ae;
+  --color-control-border: #4a535e;   /* borde de inputs/selects, más marcado que --color-border */
 
-  --color-accent: #e38b29;       /* ámbar de señalización — acciones principales */
-  --color-accent-ink: #7a4713;   /* texto sobre acento claro / hover oscuro */
-  --color-info: #3e5c68;         /* azul acero — estados informativos */
-  --color-ok: #4b7a5b;           /* verde oliva — pagado / disponible */
-  --color-alert: #b23b3b;        /* rojo ladrillo — saldo pendiente / error */
-  --color-alert-bg: #f6e6e2;
+  --color-accent: #0a4aa8;           /* azul — acciones principales */
+  --color-on-accent: #ffffff;        /* texto/iconos sobre --color-accent, --color-alert, --color-ok */
+
+  --color-sidebar-bg: #ffffff;
+  --color-sidebar-text: #0f1317;
+
+  --color-focus: #d96a00;            /* anillo de foco de teclado (:focus-visible) */
+
+  --color-info: #3b7a7d;             /* teal — estados informativos (distinto del acento azul) */
+  --color-info-bg: #e3f0f0;
+  --color-ok: #3f7a4e;               /* verde — pagado / disponible */
+  --color-ok-bg: #e2f3e5;
+  --color-alert: #9b1c1c;            /* rojo — saldo pendiente / error */
+  --color-alert-bg: #fde3e3;
+
+  /* --color-accent-ink existía antes (#7a4713) pero no tenía ningún uso
+   * en el código (grep sin resultados en src/) — se quita de acá; si
+   * hacía falta en algún estilo pendiente, recrearla con un tono acorde
+   * al nuevo azul en vez de restaurar el valor ámbar viejo. */
 
   /* Tipografía */
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -74,6 +93,14 @@ body {
  * problemas. Por eso además se sacó el `calc(100vh / var(--zoom-ui))` que
  * había en App.tsx, Sidebar.tsx y LoginScreen.tsx — ya no hace falta
  * compensar nada a mano, un simple `100vh` alcanza. */
+
+/* Foco de teclado accesible (nuevo — antes no existía ningún estilo de
+ * foco en toda la app, salvo el outline puntual de edición de
+ * TablaDetalleVenta.tsx, que es un concepto distinto y se deja aparte). */
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
 
 button {
   font-family: inherit;
