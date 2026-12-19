@@ -87,13 +87,18 @@ No tocar código de este punto hasta resolver la pregunta general.
 Confirmado con el equipo: no se toca la columna de la base de datos ni la
 propiedad `precioBase` en el código — solo el texto que ve el usuario.
 
-- [ ] Unificar la etiqueta a "Precio de venta" en los lugares donde ya es
+- [x] Unificar la etiqueta a "Precio de venta" en los lugares donde ya es
   inconsistente: `FormularioProductoNuevo.tsx` ("Precio base (venta)"),
   `FormularioEdicionProducto.tsx` ("Precio base") y `StockScreen.tsx`
   (encabezado "Precio base"). Revisar también `FormularioItemEdicion.tsx`,
   `BuscadorProductos.tsx`, `FooterVenta.tsx`, `VentaScreen.tsx`,
   `OrdenServicioScreen.tsx` y `HistorialServiciosScreen.tsx` por si alguno
   muestra el texto al usuario (no solo el nombre interno del campo).
+  **Hecho:** actualizados 7 textos en `FormularioProductoNuevo.tsx`,
+  `FormularioEdicionProducto.tsx`, `StockScreen.tsx`, `BuscadorProductos.tsx`
+  (ajustado después a "Precio Venta" por ancho de columna) y `VentaScreen.tsx`.
+  `OrdenServicioScreen.tsx`/`HistorialServiciosScreen.tsx` quedan sin tocar:
+  su "precio base" es el de un tipo de servicio, otro concepto.
 
 ### B.2 Nueva compra — Más productos en el listado de "Producto existente"
 

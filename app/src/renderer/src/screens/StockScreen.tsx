@@ -521,7 +521,7 @@ export function StockScreen(): React.JSX.Element {
                 <th style={{ paddingBottom: 8 }} />
                 <th style={{ paddingBottom: 8 }}>Producto</th>
                 <th style={{ paddingBottom: 8 }}>Categoría</th>
-                <th style={{ paddingBottom: 8 }}>Precio base</th>
+                <th style={{ paddingBottom: 8 }}>Precio de venta</th>
                 <th style={{ paddingBottom: 8 }}>Stock total</th>
                 {esAdmin && <th style={{ paddingBottom: 8 }} />}
               </tr>

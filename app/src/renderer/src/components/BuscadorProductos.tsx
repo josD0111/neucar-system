@@ -133,7 +133,7 @@ export function BuscadorProductos({
               <th style={celdaCabecera}>Producto</th>
               <th style={{ ...celdaCabecera, width: 120 }}>Marca</th>
               <th style={{ ...celdaCabecera, textAlign: 'center', width: 80 }}>Stock</th>
-              <th style={{ ...celdaCabecera, textAlign: 'right', width: 110 }}>Precio base</th>
+              <th style={{ ...celdaCabecera, textAlign: 'right', width: 110 }}>Precio venta</th>
             </tr>
           </thead>
           <tbody>

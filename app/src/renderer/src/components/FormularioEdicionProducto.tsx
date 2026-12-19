@@ -70,7 +70,7 @@ export function FormularioEdicionProducto({
       return
     }
     if (precioBase === '') {
-      setError('El precio base es obligatorio.')
+      setError('El precio de venta es obligatorio.')
       return
     }
     setGuardando(true)
@@ -140,7 +140,7 @@ export function FormularioEdicionProducto({
           placeholderBuscar="Buscar marca..."
           placeholderNuevo="Nombre de la marca"
         />
-        <Campo label="Precio base">
+        <Campo label="Precio de venta">
           <InputMonto
             valor={precioBase}
             onCambiar={setPrecioBase}

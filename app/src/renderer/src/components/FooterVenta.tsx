@@ -14,7 +14,7 @@
 // calcada 1:1 del archivo que pasaste.
 //
 // Rol Empleado (calculadora, HU-17): sin método de pago, sin botones de
-// confirmación — solo ve el total a precio base. No llama nunca a
+// confirmación — solo ve el total a precio de venta. No llama nunca a
 // POST /api/ventas (la decisión de no mostrarle botones acá es, de hecho,
 // la defensa de UI; el servidor igual rechaza el registro por rol).
 

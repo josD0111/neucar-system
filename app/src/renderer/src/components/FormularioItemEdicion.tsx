@@ -27,7 +27,7 @@
 //    tocado ya existe en el servidor (services/ventas.ts) — ver sección 2
 //    de plan-tecnico-reparto-lotes.md.
 //  - Rol Empleado (HU-17, calculadora): sin lotes, sin garantía, sin precio
-//    editable — solo cantidad, a precio base. Mismo criterio que antes.
+//    editable — solo cantidad, a precio de venta. Mismo criterio que antes.
 //
 // Carga los lotes del producto por su cuenta (GET /api/productos/:id) al
 // cambiar `producto`, igual que BuscadorProductos pide sus propios datos:

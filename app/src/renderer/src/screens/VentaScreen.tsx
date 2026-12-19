@@ -15,7 +15,7 @@
 // Soporte de roles:
 //   - Administrador: flujo completo con reparto automático editable entre lotes,
 //     precio unitario negociable, garantía, condición de crédito y confirmación final.
-//   - Empleado: modo calculadora (HU-17), ve totales a precio base sin opción de confirmar.
+//   - Empleado: modo calculadora (HU-17), ve totales a precio de venta sin opción de confirmar.
 //
 // Actualizado en Sprint 4 (HU-40 actualizada — ver context/03-gestion-proyecto/
 // plan-tecnico-reparto-lotes.md, sección 7.3): FormularioItemEdicion.tsx ya no
@@ -422,7 +422,7 @@ export function VentaScreen(): React.JSX.Element {
           <p style={{ margin: '2px 0 0 0', fontSize: 13, color: 'var(--color-text-muted)' }}>
             {esAdmin
               ? 'Flujo completo: cliente, selección manual de lote, precio editable y confirmación.'
-              : 'Modo calculadora: el Empleado solo calcula presupuestos a precio base.'}
+              : 'Modo calculadora: el Empleado solo calcula presupuestos a precio de venta.'}
           </p>
         </div>
       </div>

@@ -95,7 +95,7 @@ export function FormularioProductoNuevo({
       return
     }
     if (precioBase === '') {
-      setError('El precio de venta (precio base) es obligatorio.')
+      setError('El precio de venta es obligatorio.')
       return
     }
     setGuardando(true)
@@ -250,7 +250,7 @@ export function FormularioProductoNuevo({
       <div style={separador}>
         <p style={subtitulo}>Precio de venta y stock</p>
         <div style={filaCampos}>
-          <Campo label="Precio base (venta)">
+          <Campo label="Precio de venta">
             <InputMonto
               valor={precioBase}
               onCambiar={setPrecioBase}
