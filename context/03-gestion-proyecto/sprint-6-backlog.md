@@ -105,9 +105,13 @@ propiedad `precioBase` en el código — solo el texto que ve el usuario.
 *Corregido: la pantalla es `CompraScreen.tsx` ("Nueva compra"), no
 `HistorialComprasScreen.tsx` como decía el documento de planificación.*
 
-- [ ] `useProductos({ ..., porPagina: 8 })` trae un tamaño fijo de 8.
+- [x] `useProductos({ ..., porPagina: 8 })` trae un tamaño fijo de 8.
   Aumentarlo (o agregar "cargar más") para ver más productos sin acotar
-  la búsqueda.
+  la búsqueda. **Hecho:** `porPagina` como estado (arranca en 10, se
+  reinicia al cambiar la búsqueda), con botón "Cargar más" (+10) visible
+  solo si `total > items.length`, reusando `.tarjeta-clickeable` para el
+  hover. De paso: botón "×" + Escape para limpiar el buscador, input a
+  400px, y ajustes de tipografía/alineación en la lista de resultados.
 
 ### B.3 Nueva venta
 

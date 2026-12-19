@@ -61,10 +61,19 @@ export function CompraScreen(): React.JSX.Element {
     return () => clearTimeout(id)
   }, [texto])
 
+  // Sprint 6, B.2: cuántos productos existentes mostrar en el buscador.
+  // Arranca en 10 y crece de a 10 con el botón "Cargar más". Se reinicia
+  // cuando cambia la búsqueda para no arrastrar una página larga de la
+  // búsqueda anterior.
+  const [porPagina, setPorPagina] = useState(10)
+  useEffect(() => {
+    setPorPagina(10)
+  }, [q])
+
   const proveedores = useProveedores(token)
   const categorias = useCategorias(token)
   const marcas = useMarcas(token)
-  const resultados = useProductos({ q: q || undefined, pagina: 1, porPagina: 8 })
+  const resultados = useProductos({ q: q || undefined, pagina: 1, porPagina })
 
   // id de marca -> nombre, para mostrar la marca de cada producto.
   const nombreMarca = useMemo(
@@ -132,21 +141,48 @@ export function CompraScreen(): React.JSX.Element {
         </div>
       ) : (
         <div style={panel}>
-          <label style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'block' }}>
+          <label style={{ fontSize: 16, color: 'var(--color-text-muted)', display: 'block' }}>
             Buscar producto
           </label>
-          <input
-            autoFocus
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            placeholder="Ej: batería, filtro..."
-            style={{
-              padding: 4,
-              width: 260,
-              border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius)'
-            }}
-          />
+          <div style={{ position: 'relative', width: 400 }}>
+            <input
+              autoFocus
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setTexto('')
+              }}
+              placeholder="Ej: batería, filtro..."
+              style={{
+                padding: '4px 28px 4px 4px',
+                width: '100%',
+                border: '1px solid var(--color-border)',
+                borderRadius: 'var(--radius)'
+              }}
+            />
+            {texto && (
+              <button
+                type="button"
+                aria-label="Limpiar búsqueda"
+                onClick={() => setTexto('')}
+                style={{
+                  position: 'absolute',
+                  right: 4,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  border: 'none',
+                  background: 'transparent',
+                  color: 'var(--color-text-muted)',
+                  fontSize: 16,
+                  lineHeight: 1,
+                  padding: 4,
+                  cursor: 'pointer'
+                }}
+              >
+                ×
+              </button>
+            )}
+          </div>
           <div
             style={{
               display: 'flex',
@@ -169,14 +205,14 @@ export function CompraScreen(): React.JSX.Element {
                   gridTemplateColumns: COLUMNAS_LISTA,
                   gap: 8,
                   padding: '0 10px',
-                  fontSize: 11,
+                  fontSize: 14,
                   color: 'var(--color-text-muted)'
                 }}
               >
                 <span>Producto</span>
                 <span>Marca</span>
-                <span style={{ textAlign: 'right' }}>Stock</span>
-                <span style={{ textAlign: 'right' }}>Stock mín.</span>
+                <span style={{ textAlign: 'center' }}>Stock</span>
+                <span style={{ textAlign: 'center' }}>Stock mín.</span>
               </div>
             )}
 
@@ -199,24 +235,34 @@ export function CompraScreen(): React.JSX.Element {
                 }}
               >
                 <span>{p.nombre}</span>
-                <span style={{ color: 'var(--color-text-muted)' }}>
-                  {p.marcaId !== null ? (nombreMarca.get(p.marcaId) ?? '—') : '—'}
-                </span>
-                <span className="font-data" style={{ textAlign: 'right' }}>
+                <span>{p.marcaId !== null ? (nombreMarca.get(p.marcaId) ?? '—') : '—'}</span>
+                <span className="font-data" style={{ textAlign: 'center' }}>
                   {p.stock}
                 </span>
                 <span
                   className="font-data"
-                  style={{ textAlign: 'right', color: 'var(--color-text-muted)' }}
+                  style={{ textAlign: 'center', color: 'var(--color-text-muted)' }}
                 >
                   {p.stockMinimo ?? '—'}
                 </span>
               </button>
             ))}
             {resultados.datos.total > resultados.datos.items.length && (
-              <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
-                Hay {resultados.datos.total} productos: afiná la búsqueda para ver los demás.
-              </span>
+              <button
+                className="tarjeta-clickeable"
+                onClick={() => setPorPagina((p) => p + 10)}
+                style={{
+                  marginTop: 4,
+                  padding: '4px 10px',
+                  alignSelf: 'flex-start',
+                  fontSize: 12,
+                  borderRadius: 'var(--radius)',
+                  color: 'var(--color-text)',
+                  fontWeight: 600
+                }}
+              >
+                Cargar más ({resultados.datos.items.length} de {resultados.datos.total})
+              </button>
             )}
           </div>
         </div>
