@@ -28,6 +28,7 @@ import { apiFetch } from '../api/client'
 import type { Cliente, TipoPago } from '../api/types'
 import { useRetardo } from '../screens/useRetardo'
 import { InputLimpiable } from './InputLimpiable'
+import { Modal } from './Modal'
 
 interface PanelClienteCondicionProps {
   tipoPago: TipoPago
@@ -317,31 +318,15 @@ export function PanelClienteCondicion({
 
       {/* Modal de alta rápida (solo Administrador) */}
       {esAdmin && modalAbierto && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.45)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 50
-          }}
-        >
+        <Modal titulo="Registrar nuevo cliente" ancho={380} onCerrar={() => setModalAbierto(false)}>
           <form
             onSubmit={guardarNuevoCliente}
             style={{
-              background: 'var(--color-surface)',
-              borderRadius: 'var(--radius)',
-              padding: 'var(--space-4)',
-              width: 380,
               display: 'flex',
               flexDirection: 'column',
               gap: 'var(--space-2)'
             }}
           >
-            <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>Registrar nuevo cliente</h3>
-
             <Campo label="Nombre completo / razón social *">
               <input
                 required
@@ -407,7 +392,7 @@ export function PanelClienteCondicion({
               </button>
             </div>
           </form>
-        </div>
+        </Modal>
       )}
     </div>
   )

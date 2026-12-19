@@ -120,9 +120,11 @@ propiedad `precioBase` en el código — solo el texto que ve el usuario.
   línea. **Hecho:** `<ul>`/`<li>` en `VentaScreen.tsx`, un producto por
   línea con formato "nombre (stock: X - min: Y)"; se agregó `stockMinimo`
   al estado `productosStockBajo` (antes solo guardaba `nombre`/`stock`).
-- [ ] El modal de nuevo cliente no cierra con Esc porque no usa el
+- [x] El modal de nuevo cliente no cierra con Esc porque no usa el
   componente compartido `Modal.tsx` (es un overlay armado a mano, sin el
-  manejo de Esc que sí tiene `Modal.tsx`). Migrar a `Modal.tsx`.
+  manejo de Esc que sí tiene `Modal.tsx`). Migrar a `Modal.tsx`. **Hecho:**
+  migrado en `PanelClienteCondicion.tsx` (overlay, título y botón "×" ahora
+  los pone `Modal.tsx`); el `<form>` y `guardarNuevoCliente` no se tocaron.
 
 ### B.4 Historial de ventas
 
