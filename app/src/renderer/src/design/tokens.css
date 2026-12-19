@@ -99,7 +99,11 @@ body {
  * TablaDetalleVenta.tsx, que es un concepto distinto y se deja aparte). */
 :focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  /* Antes 2px: dejaba un hueco entre el borde del campo y el anillo, y el
+   * anillo quedaba más separado arriba que a los costados/abajo porque
+   * rozaba la etiqueta de arriba. En 0 queda pegado al borde del campo,
+   * parejo en los 4 lados. */
+  outline-offset: 0;
 }
 
 button {

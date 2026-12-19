@@ -5,17 +5,18 @@ control de stock por lotes de compra, clientes, proveedores, ventas,
 órdenes de servicio y crédito/pagos. Reemplaza el cuaderno en papel que
 se usaba hasta ahora.
 
-> **Estado actual (03/12/2026):** Sprint 4 en curso (rama `dev/sprint04`) — ver
-> [`context/03-gestion-proyecto/sprint-4-backlog.md`](context/03-gestion-proyecto/sprint-4-backlog.md).
-> Ya cerrados: el reparto automático editable entre lotes en Ventas (punto 1,
-> reemplaza la selección manual del Sprint 3), la conversión a modales de
-> Productos/Compras/cobro de pagos (puntos 2, 3 y 7), ajustes de Historial de
-> compras (punto 4) y la mayor parte del rediseño de kilometraje/próximo
-> mantenimiento (punto 6, salvo la migración de datos de prueba). Quedan
-> pendientes: ajustes transversales (punto 8), restricciones de lectura del
-> rol Empleado (punto 9, arrastrado del Sprint 3), el cierre formal de la
-> separación Compras/Stock (punto 10) y la propuesta visual (punto 11,
-> bloqueada hasta validar con el dueño).
+> **Estado actual (19/12/2026):** Sprint 6 en curso (rama `dev/sprint06`) — ver
+> [`context/03-gestion-proyecto/sprint-6-backlog.md`](context/03-gestion-proyecto/sprint-6-backlog.md).
+> Ya cerrados: 0 errores de lint y de type-check, y el cambio de paleta a
+> azul en `tokens.css` (elegida por el dueño sobre el prototipo completo de
+> `propuesta_visual_neucar.html`, no solo el tono de acento), incluyendo el
+> pulido visual del Sidebar y del anillo de foco de teclado. Quedan
+> pendientes las tres decisiones de diseño del Bloque A (gestión de
+> usuarios del sistema, trazabilidad de un producto, y el alcance del rol
+> Empleado al registrar una orden de servicio) y los ítems acotados del
+> Bloque B (B.1 a B.5: etiqueta "precio base", paginación de productos en
+> Nueva compra, UX de Nueva venta, búsqueda por producto y dashboard de
+> ventas en el Historial, hover en Ficha de cliente).
 
 ## Estructura del repositorio
 

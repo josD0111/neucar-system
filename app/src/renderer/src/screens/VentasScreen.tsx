@@ -190,7 +190,7 @@ function ItemDetalle({ item }: { item: ItemVentaDetalle }): React.JSX.Element {
 
         {item.garantiaOfrecida != null && (
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <span style={estiloBadge('var(--color-info)', '#e4ebed')}>
+            <span style={estiloBadge('var(--color-info)', 'var(--color-info-bg)')}>
               {item.garantiaOfrecida}m garantía
             </span>
           </div>
@@ -288,7 +288,7 @@ function DetalleVenta({
           <span
             style={estiloBadge(
               venta.tipoPago === 'Crédito' ? 'var(--color-alert)' : 'var(--color-ok)',
-              venta.tipoPago === 'Crédito' ? 'var(--color-alert-bg)' : '#e7efe9'
+              venta.tipoPago === 'Crédito' ? 'var(--color-alert-bg)' : 'var(--color-ok-bg)'
             )}
           >
             {venta.tipoPago}
@@ -795,7 +795,7 @@ export function VentasScreen(): React.JSX.Element {
                                   {v.cantidadItems} ítem{v.cantidadItems === 1 ? '' : 's'}
                                 </div>
 
-                                <span style={estiloBadge('var(--color-info)', '#e4ebed')}>
+                                <span style={estiloBadge('var(--color-info)', 'var(--color-info-bg)')}>
                                   {v.metodoPago}
                                 </span>
 
@@ -804,7 +804,7 @@ export function VentasScreen(): React.JSX.Element {
                                     style={
                                       v.tieneSaldoPendiente
                                         ? estiloBadge('var(--color-alert)', 'var(--color-alert-bg)')
-                                        : estiloBadge('var(--color-ok)', '#e7efe9')
+                                        : estiloBadge('var(--color-ok)', 'var(--color-ok-bg)')
                                     }
                                   >
                                     {v.tieneSaldoPendiente

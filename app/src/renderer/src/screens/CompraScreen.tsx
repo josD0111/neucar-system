@@ -42,7 +42,7 @@ function botonModo(activo: boolean): React.CSSProperties {
     border: `1px solid ${activo ? 'var(--color-accent)' : 'var(--color-border)'}`,
     borderRadius: 'var(--radius)',
     background: activo ? 'var(--color-accent)' : 'var(--color-surface)',
-    color: activo ? '#fff' : 'var(--color-text)',
+    color: activo ? 'var(--color-on-accent)' : 'var(--color-text)',
     fontWeight: activo ? 600 : 400
   }
 }

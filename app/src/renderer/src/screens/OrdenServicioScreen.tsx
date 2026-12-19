@@ -1064,7 +1064,7 @@ function FormularioOrden({
               border: 'none',
               borderRadius: 'var(--radius)',
               background: puedeRegistrar ? 'var(--color-accent)' : 'var(--color-border)',
-              color: '#fff',
+              color: 'var(--color-on-accent)',
               fontWeight: 600,
               cursor: puedeRegistrar ? 'pointer' : 'not-allowed'
             }}
@@ -1137,7 +1137,7 @@ export function OrdenServicioScreen(): React.JSX.Element {
               border: 'none',
               borderRadius: 'var(--radius)',
               background: 'var(--color-accent)',
-              color: '#fff',
+              color: 'var(--color-on-accent)',
               fontWeight: 600,
               marginTop: 'var(--space-2)'
             }}

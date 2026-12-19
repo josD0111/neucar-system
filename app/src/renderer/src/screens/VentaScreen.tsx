@@ -425,21 +425,6 @@ export function VentaScreen(): React.JSX.Element {
               : 'Modo calculadora: el Empleado solo calcula presupuestos a precio base.'}
           </p>
         </div>
-        <div>
-          <span
-            style={{
-              fontSize: 12,
-              fontWeight: 600,
-              padding: '4px 10px',
-              borderRadius: 999,
-              background: esAdmin ? '#eff6ff' : 'var(--color-bg)',
-              color: esAdmin ? '#2563eb' : 'var(--color-text-muted)',
-              border: '1px solid var(--color-border)'
-            }}
-          >
-            Rol: {usuario?.rol ?? 'Desconocido'}
-          </span>
-        </div>
       </div>
 
       {/* Banner de error
@@ -618,8 +603,8 @@ export function VentaScreen(): React.JSX.Element {
                   width: 40,
                   height: 40,
                   borderRadius: '50%',
-                  background: '#dcfce7',
-                  color: '#166534',
+                  background: 'var(--color-ok-bg)',
+                  color: 'var(--color-ok)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -742,7 +727,7 @@ export function VentaScreen(): React.JSX.Element {
                   borderRadius: 'var(--radius)',
                   border: 'none',
                   background: 'var(--color-accent)',
-                  color: '#fff',
+                  color: 'var(--color-on-accent)',
                   fontSize: 13,
                   fontWeight: 600,
                   cursor: 'pointer'

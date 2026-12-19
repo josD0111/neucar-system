@@ -131,11 +131,36 @@ propiedad `precioBase` en el código — solo el texto que ve el usuario.
 
 ### B.6 Sistema
 
-- [ ] Cambiar la paleta al tema azul elegido por el dueño. Ojo: el
-  prototipo (`propuesta_visual_neucar.html`) usa variables que
-  `tokens.css` no tiene todavía (`--color-on-accent`, `--color-sidebar-bg`,
-  `--color-focus`, etc.) — revisar si ya tienen equivalente en el CSS
-  actual antes de sumarlas.
+- [x] Cambiar la paleta al tema azul elegido por el dueño. **Hecho:** el
+  dueño confirmó que aprobó el prototipo completo (no solo el tono de
+  acento), así que se adoptó la base de `[data-tema="claro"]` +
+  overrides de `[data-tema="azul"]` de `propuesta_visual_neucar.html`.
+  `tokens.css` suma `--color-on-accent`, `--color-sidebar-bg`,
+  `--color-sidebar-text`, `--color-control-border` y `--color-focus`
+  (antes no existían, confirmado que no había equivalente ni usos
+  previos de `--color-focus`, salvo el `outline` puntual de edición en
+  `TablaDetalleVenta.tsx`, que se dejó aparte a propósito). `--color-info`
+  y `--color-ok` (y sus `-bg`) son valores nuevos propuestos para no
+  chocar con el acento azul, no definidos en el prototipo — quedan
+  sujetos a ajuste si no convencen visualmente. Se agregó
+  `:focus-visible` global con `--color-focus` (pendiente del backlog, se
+  resolvió de paso). Se encontraron y corrigieron ~19 colores
+  hardcodeados en 16 archivos que no usaban variables (badges de
+  info/ok, texto blanco sobre botones) y se sacó un badge de rol
+  redundante en `VentaScreen.tsx` (el rol ya se muestra en el Sidebar).
+  Ajustes adicionales de pulido pedidos después de ver el resultado:
+  recuadro por ítem del Sidebar (antes solo fondo sin borde, se
+  parecía poco al prototipo), ítem activo con fondo azul sólido en vez
+  de gris oscuro (mejor contraste de texto), hover agregado al botón
+  "Cerrar sesión" (no tenía), menos separación entre el título del
+  Sidebar y la lista de opciones, y el anillo de `:focus-visible` pegado
+  al borde del campo (`outline-offset` de 2px a 0). El color naranja de
+  `--color-focus` se mantuvo a propósito pese a no ser azul: es el valor
+  que ya definía el prototipo para el tema azul, y un foco de alto
+  contraste contra el acento es práctica común de accesibilidad (ej.
+  GOV.UK), no un resto de la paleta vieja. Verificado manualmente en
+  Control de stock, Proveedores y Nueva venta; falta recorrer el resto
+  de las pantallas listadas en el plan de QA.
 - [x] Resolver errores de lint (51, bajó de 52) y type (0). **Hecho:**
   `npm run lint` y `npm run typecheck` dan 0 errores y 0 warnings.
   `eslint --fix` resolvió ~1548 warnings de formato (prettier) que no

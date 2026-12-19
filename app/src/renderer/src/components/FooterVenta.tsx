@@ -157,7 +157,7 @@ const estiloBotonGuardar: React.CSSProperties = {
   borderRadius: 'var(--radius)',
   border: 'none',
   background: 'var(--color-ok)',
-  color: '#fff',
+  color: 'var(--color-on-accent)',
   fontWeight: 600,
   fontSize: 13,
   cursor: 'pointer'

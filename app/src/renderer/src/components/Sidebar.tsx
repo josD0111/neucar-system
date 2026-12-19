@@ -89,7 +89,7 @@ export function Sidebar({ pantallaActiva, onCambiarPantalla }: SidebarProps): Re
         overflowX: 'hidden'
       }}
     >
-      <div style={{ padding: '0 var(--space-4)', marginBottom: 'var(--space-5)' }}>
+      <div style={{ padding: '0 var(--space-4)', marginBottom: 'var(--space-3)' }}>
         <div
           style={{
             fontFamily: 'var(--font-data)',
@@ -103,48 +103,39 @@ export function Sidebar({ pantallaActiva, onCambiarPantalla }: SidebarProps): Re
         <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Sistema de taller</div>
       </div>
 
-      <nav style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <nav style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '0 var(--space-3)' }}>
         {items
           .filter((item) => !item.soloAdmin || usuario?.rol === 'Administrador')
           .map((item) => (
             <button
               key={item.id}
               onClick={() => onCambiarPantalla(item.id)}
-              // Sprint 5.2, punto 8: el hover (fondo + transición) vive en la
-              // clase `.item-sidebar` (main.css), no acá. Solo se aplica si el
-              // ítem no está activo — el activo ya tiene su propio fondo fijo
-              // más abajo y no debe mostrar además un hover (mismo criterio
-              // que `.fila-clickeable`/`.fila-seleccionada` en
-              // ClienteScreen.tsx).
-              className={pantallaActiva === item.id ? undefined : 'item-sidebar'}
+              // El recuadro (borde + fondo sutil + hover) vive siempre en la
+              // clase `.item-sidebar` (main.css) — ahora se aplica también
+              // al ítem activo, a diferencia de antes: el inline de abajo
+              // pisa background/border-color/color igual, porque un inline
+              // style le gana a cualquier regla de la hoja de estilos,
+              // :hover incluido (mismo motivo por el que antes se evitaba
+              // mezclar clase e inline en .tarjeta-clickeable, pero acá no
+              // hace falta esa precaución porque no competimos por la misma
+              // propiedad sin pisarla a propósito).
+              className="item-sidebar"
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 textAlign: 'left',
-                padding: 'var(--space-2) var(--space-4)',
-                border: 'none',
-                // Sin fondo inline cuando no está activo: lo resuelve
-                // `.item-sidebar` en CSS (reposo transparente, hover
-                // --color-border, el que ya funcionaba bien) — un valor
-                // inline le ganaría siempre a su :hover, igual que ya
-                // pasaba en .tarjeta-clickeable.
-                // Activo: oscurece --color-border con `color-mix()`, mismo
-                // mecanismo que `.fila-seleccionada` (ClienteScreen.tsx)
-                // pero al 24% en vez de 12% — acá el punto de partida del
-                // hover ya es --color-border (no uno más claro como en
-                // Cliente), así que con 12% la diferencia entre activo y
-                // hover no se notaba.
-                background:
-                  pantallaActiva === item.id
-                    ? 'color-mix(in srgb, var(--color-border), black 24%)'
-                    : undefined,
-                borderLeft:
-                  pantallaActiva === item.id
-                    ? '3px solid var(--color-accent)'
-                    : '3px solid transparent',
+                padding: 'var(--space-2) var(--space-3)',
+                // Activo: antes era un gris oscuro (`color-mix` sobre
+                // --color-border) con texto --color-text casi negro, poco
+                // legible. Ahora usa --color-accent sólido + borde del mismo
+                // color, como el prototipo de paleta azul, con texto
+                // --color-on-accent. Inactivo: sin pisar nada, así se ve el
+                // recuadro sutil + hover que define `.item-sidebar`.
+                background: pantallaActiva === item.id ? 'var(--color-accent)' : undefined,
+                borderColor: pantallaActiva === item.id ? 'var(--color-accent)' : undefined,
                 fontWeight: pantallaActiva === item.id ? 600 : 400,
-                color: 'var(--color-text)'
+                color: pantallaActiva === item.id ? 'var(--color-on-accent)' : 'var(--color-text)'
               }}
             >
               <span>{item.label}</span>
@@ -159,7 +150,7 @@ export function Sidebar({ pantallaActiva, onCambiarPantalla }: SidebarProps): Re
                   style={{
                     fontSize: 11,
                     fontWeight: 700,
-                    color: '#fff',
+                    color: 'var(--color-on-accent)',
                     background: 'var(--color-alert)',
                     borderRadius: 999,
                     minWidth: 18,
@@ -188,12 +179,15 @@ export function Sidebar({ pantallaActiva, onCambiarPantalla }: SidebarProps): Re
         </div>
         <button
           onClick={() => cerrarSesion()}
+          // Antes tenía un borde fijo sin hover (único botón del sidebar sin
+          // feedback al pasar el mouse) y un borde-radio propio distinto al
+          // del resto. Reutiliza `.item-sidebar` (main.css) para el mismo
+          // recuadro + hover que los ítems de navegación, en vez de un
+          // estilo aparte.
+          className="item-sidebar"
           style={{
             width: '100%',
             padding: 'var(--space-2)',
-            border: '1px solid var(--color-border)',
-            borderRadius: 'var(--radius)',
-            background: 'transparent',
             color: 'var(--color-text)'
           }}
         >

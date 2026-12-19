@@ -168,13 +168,25 @@ body {
  * (ver Sidebar.tsx) porque acá el "hover" de partida ya es ese mismo token,
  * no uno más claro como en Cliente: con el mismo 12% que usa
  * `.fila-seleccionada` no alcanzaba a notarse la diferencia. */
+/* B.6.1 (paleta azul): recuadro por ítem como en
+ * prototipos/propuesta_visual_neucar.html. Usa `currentColor` (el `color`
+ * inline de cada botón) en vez de --color-border, para que el borde del
+ * ítem activo (texto --color-on-accent) y el de los inactivos (texto
+ * --color-text) salgan bien en cualquier combinación de tema, igual que en
+ * el prototipo. El ítem activo pisa background/border-color por inline
+ * style (Sidebar.tsx) — inline le gana a :hover de acá sin problema. */
 .item-sidebar {
-  background: transparent;
-  transition: background 0.1s ease-out;
+  border: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  transition:
+    background 0.1s ease-out,
+    border-color 0.1s ease-out;
 }
 
 .item-sidebar:hover {
-  background: var(--color-border);
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 18%, transparent);
 }
 
 code {

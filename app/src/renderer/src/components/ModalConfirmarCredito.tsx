@@ -244,7 +244,7 @@ export function ModalConfirmarCredito({
           <button
             type="submit"
             disabled={confirmando}
-            style={{ ...estiloBoton, background: 'var(--color-ok)', color: '#fff' }}
+            style={{ ...estiloBoton, background: 'var(--color-ok)', color: 'var(--color-on-accent)' }}
           >
             {confirmando ? 'Guardando...' : 'Confirmar y guardar venta'}
           </button>

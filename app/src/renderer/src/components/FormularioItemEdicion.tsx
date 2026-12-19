@@ -761,7 +761,7 @@ const estiloBotonPrimario: React.CSSProperties = {
   borderRadius: 'var(--radius)',
   border: 'none',
   background: 'var(--color-accent)',
-  color: '#fff',
+  color: 'var(--color-on-accent)',
   fontWeight: 600,
   fontSize: 13,
   cursor: 'pointer',

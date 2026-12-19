@@ -34,7 +34,7 @@ const botonPrincipal: React.CSSProperties = {
   border: 'none',
   borderRadius: 'var(--radius)',
   background: 'var(--color-accent)',
-  color: '#fff',
+  color: 'var(--color-on-accent)',
   fontWeight: 600
 }
 const botonSecundario: React.CSSProperties = {

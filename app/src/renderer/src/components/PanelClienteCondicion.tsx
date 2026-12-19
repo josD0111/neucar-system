@@ -173,7 +173,7 @@ export function PanelClienteCondicion({
                 border: 'none',
                 cursor: 'pointer',
                 background: tipoPago === opcion ? 'var(--color-accent)' : 'transparent',
-                color: tipoPago === opcion ? '#fff' : 'var(--color-text-muted)'
+                color: tipoPago === opcion ? 'var(--color-on-accent)' : 'var(--color-text-muted)'
               }}
             >
               {opcion}
@@ -249,7 +249,7 @@ export function PanelClienteCondicion({
               borderRadius: 'var(--radius)',
               border: 'none',
               background: 'var(--color-accent)',
-              color: '#fff',
+              color: 'var(--color-on-accent)',
               cursor: 'pointer',
               whiteSpace: 'nowrap',
               flexShrink: 0
@@ -401,7 +401,7 @@ export function PanelClienteCondicion({
               <button
                 type="submit"
                 disabled={guardando}
-                style={{ ...estiloBoton, background: 'var(--color-accent)', color: '#fff' }}
+                style={{ ...estiloBoton, background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}
               >
                 {guardando ? 'Guardando...' : 'Guardar y asignar'}
               </button>

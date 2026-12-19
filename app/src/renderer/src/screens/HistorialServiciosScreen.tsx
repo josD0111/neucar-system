@@ -768,7 +768,7 @@ export function HistorialServiciosScreen(): React.JSX.Element {
                                 <span
                                   style={estiloBadge(
                                     esCredito ? 'var(--color-alert)' : 'var(--color-ok)',
-                                    esCredito ? 'var(--color-alert-bg)' : '#e7efe9'
+                                    esCredito ? 'var(--color-alert-bg)' : 'var(--color-ok-bg)'
                                   )}
                                 >
                                   {o.tipoPago}

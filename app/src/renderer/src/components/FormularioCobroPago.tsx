@@ -216,7 +216,7 @@ export function FormularioCobroPago({
             fontSize: 13,
             fontWeight: 600,
             background: 'var(--color-ok)',
-            color: '#fff',
+            color: 'var(--color-on-accent)',
             borderColor: 'var(--color-ok)'
           }}
         >

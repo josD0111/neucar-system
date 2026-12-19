@@ -120,7 +120,7 @@ export function LoginScreen(): React.JSX.Element {
             border: 'none',
             borderRadius: 'var(--radius)',
             background: 'var(--color-accent)',
-            color: '#fff',
+            color: 'var(--color-on-accent)',
             fontWeight: 600,
             opacity: enviando || !usuarioLogin || !contrasena ? 0.6 : 1
           }}
