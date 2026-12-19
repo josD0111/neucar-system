@@ -64,7 +64,7 @@ interface VentaExitosaInfo {
   // Productos vendidos en esta venta que, después de descontar el stock,
   // quedaron en su stock mínimo o por debajo — se resuelve consultando cada
   // producto recién después de guardar (ver ejecutarRegistroVenta).
-  productosStockBajo: { nombre: string; stock: number }[]
+  productosStockBajo: { nombre: string; stock: number; stockMinimo: number }[]
 }
 
 export function VentaScreen(): React.JSX.Element {
@@ -355,15 +355,16 @@ export function VentaScreen(): React.JSX.Element {
       const productosUnicos = Array.from(
         new Map(items.map((it) => [it.producto.id, it.producto])).values()
       )
-      const productosStockBajo: { nombre: string; stock: number }[] = []
+      const productosStockBajo: { nombre: string; stock: number; stockMinimo: number }[] = []
       await Promise.all(
         productosUnicos.map(async (p) => {
           const r = await productosApi.obtener(token, p.id)
           // Ver comentario arriba: si falla, no interrumpe el flujo de éxito.
           if (!r.ok) return
           const actualizado = r.data
-          if (actualizado.stockMinimo != null && actualizado.stock <= actualizado.stockMinimo) {
-            productosStockBajo.push({ nombre: actualizado.nombre, stock: actualizado.stock })
+          const stockMinimo = actualizado.stockMinimo
+          if (stockMinimo != null && actualizado.stock <= stockMinimo) {
+            productosStockBajo.push({ nombre: actualizado.nombre, stock: actualizado.stock, stockMinimo })
           }
         })
       )
@@ -689,8 +690,14 @@ export function VentaScreen(): React.JSX.Element {
                   color: 'var(--color-text)'
                 }}
               >
-                <strong>⚠ Stock bajo:</strong> quedaron en su stock mínimo o por debajo —{' '}
-                {ventaExitosa.productosStockBajo.map((p) => `${p.nombre} (${p.stock})`).join(', ')}.
+                <strong>⚠ Stock bajo:</strong> quedaron en su stock mínimo o por debajo:
+                <ul style={{ margin: '4px 0 0 0', paddingLeft: 'var(--space-3)' }}>
+                  {ventaExitosa.productosStockBajo.map((p) => (
+                    <li key={p.nombre}>
+                      {p.nombre} (stock: {p.stock} - min: {p.stockMinimo})
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
 
