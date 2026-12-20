@@ -1082,6 +1082,22 @@ function FormularioOrden({
 export function OrdenServicioScreen(): React.JSX.Element {
   const [registrada, setRegistrada] = useState<OrdenServicio | null>(null)
 
+  // Enter en la pantalla de confirmación equivale a "Registrar otra orden"
+  // (mismo pedido que el de VentaScreen.tsx, 20/12/2026). Esta pantalla no
+  // es un formulario con campos (no aplica useNavegacionConEnter) ni usa
+  // Modal.tsx (ni siquiera es un overlay: reemplaza el contenido de la
+  // pantalla), así que no hereda ningún manejo de teclado propio — se
+  // agrega acá un listener puntual, mismo patrón que el de Escape en
+  // Modal.tsx.
+  useEffect(() => {
+    if (!registrada) return
+    const manejar = (e: KeyboardEvent): void => {
+      if (e.key === 'Enter') setRegistrada(null)
+    }
+    document.addEventListener('keydown', manejar)
+    return () => document.removeEventListener('keydown', manejar)
+  }, [registrada])
+
   if (registrada) {
     const esCredito = registrada.tipoPago === 'Crédito'
     return (

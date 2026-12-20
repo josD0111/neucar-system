@@ -215,10 +215,14 @@ export function ClienteScreen(): React.JSX.Element {
     )
   }
 
-  // Cliente guardado desde el modal (alta o edición): se deja abierta su ficha
-  // y se vuelve a pedir la lista.
+  // Cliente guardado desde el modal (alta o edición): si la ficha de ESE
+  // cliente ya estaba abierta, se actualiza con los datos nuevos (para que no
+  // quede desactualizada). Si no estaba abierta (ej.: "Editar" desde la
+  // tabla sin haber abierto la ficha), no se abre sola — antes `setSeleccionado(c)`
+  // se llamaba siempre, así que guardar una edición abría la ficha del
+  // cliente aunque no se la hubiera pedido.
   const clienteGuardado = (c: ClienteGuardado): void => {
-    setSeleccionado(c)
+    setSeleccionado((actual) => (actual?.id === c.id ? c : actual))
     cargar()
   }
 

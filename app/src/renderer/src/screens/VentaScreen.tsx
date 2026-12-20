@@ -26,7 +26,7 @@
 // por cada lote del reparto de esa línea de producto). Ver handleConfirmarItem,
 // handleEditarItem y handleEliminarItem más abajo.
 
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../data/AuthContext'
 import { useStockAlert } from '../data/StockAlertContext'
 import { ventasApi } from '../api/ventas'
@@ -102,6 +102,27 @@ export function VentaScreen(): React.JSX.Element {
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [ventaExitosa, setVentaExitosa] = useState<VentaExitosaInfo | null>(null)
+
+  // Enter en el modal de venta exitosa equivale a "Aceptar / Nueva venta"
+  // (reportado 20/12/2026). Este modal no usa el componente compartido
+  // Modal.tsx (no es un formulario con campos, no aplica
+  // useNavegacionConEnter) ni tampoco Modal.tsx en sí, así que no hereda
+  // su manejo de teclado: se agrega acá un listener puntual, mismo patrón
+  // que el de Escape en Modal.tsx.
+  useEffect(() => {
+    if (!ventaExitosa) return
+    const manejar = (e: KeyboardEvent): void => {
+      if (e.key !== 'Enter') return
+      // Si el foco está en "Imprimir comprobante PDF", Enter ya lo activa
+      // de forma nativa (es un <button>) — no hace falta ni conviene
+      // duplicarlo cerrando el modal al mismo tiempo.
+      const activo = document.activeElement
+      if (activo instanceof HTMLButtonElement && activo.textContent?.includes('Imprimir')) return
+      setVentaExitosa(null)
+    }
+    document.addEventListener('keydown', manejar)
+    return () => document.removeEventListener('keydown', manejar)
+  }, [ventaExitosa])
 
   // Se incrementa después de cada venta registrada para forzar a
   // BuscadorProductos (Franja A1) a volver a pedir el catálogo: su stock

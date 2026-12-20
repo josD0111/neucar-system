@@ -27,6 +27,7 @@ import { useAuth } from '../data/AuthContext'
 import { apiFetch } from '../api/client'
 import type { Cliente, TipoPago } from '../api/types'
 import { useRetardo } from '../screens/useRetardo'
+import { useNavegacionConEnter } from '../screens/useNavegacionConEnter'
 import { InputLimpiable } from './InputLimpiable'
 import { Modal } from './Modal'
 
@@ -100,8 +101,11 @@ export function PanelClienteCondicion({
     setModalAbierto(true)
   }
 
-  const guardarNuevoCliente = async (e: FormEvent): Promise<void> => {
-    e.preventDefault()
+  // Lógica de guardado sin depender de un FormEvent, para que la pueda
+  // disparar tanto el onSubmit nativo del form (botón / Enter en un campo
+  // de tipo submit) como useNavegacionConEnter (Enter en el último campo,
+  // que no pasa por un submit real — ver ese hook).
+  const guardarNuevoCliente = async (): Promise<void> => {
     setGuardando(true)
     setErrorForm(null)
     const r = await apiFetch<Cliente>('/api/clientes', {
@@ -122,6 +126,19 @@ export function PanelClienteCondicion({
     setModalAbierto(false)
     elegirCliente(r.data)
   }
+
+  const manejarSubmit = (e: FormEvent): void => {
+    e.preventDefault()
+    void guardarNuevoCliente()
+  }
+
+  // Mismo patrón de navegación por Enter que el resto de los formularios
+  // del sistema (ver useNavegacionConEnter.ts): Enter avanza al siguiente
+  // campo y, en el último, dispara el guardado — en vez del submit nativo
+  // del <form>, que es lo que pasaba acá (bug reportado 20/12/2026).
+  const nav = useNavegacionConEnter(() => {
+    void guardarNuevoCliente()
+  })
 
   return (
     <div
@@ -319,81 +336,83 @@ export function PanelClienteCondicion({
       {/* Modal de alta rápida (solo Administrador) */}
       {esAdmin && modalAbierto && (
         <Modal titulo="Registrar nuevo cliente" ancho={380} onCerrar={() => setModalAbierto(false)}>
-          <form
-            onSubmit={guardarNuevoCliente}
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 'var(--space-2)'
-            }}
-          >
-            <Campo label="Nombre completo / razón social *">
-              <input
-                required
-                autoFocus
-                value={form.nombre}
-                onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-                style={estiloInput}
-              />
-            </Campo>
-            <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-              <Campo label="Cédula">
-                <input
-                  value={form.cedula}
-                  onChange={(e) => setForm({ ...form, cedula: e.target.value })}
-                  style={estiloInput}
-                />
-              </Campo>
-              <Campo label="RUC">
-                <input
-                  value={form.ruc}
-                  onChange={(e) => setForm({ ...form, ruc: e.target.value })}
-                  style={estiloInput}
-                />
-              </Campo>
-            </div>
-            <Campo label="Celular">
-              <input
-                value={form.celular}
-                onChange={(e) => setForm({ ...form, celular: e.target.value })}
-                style={estiloInput}
-              />
-            </Campo>
-
-            {errorForm && (
-              <div style={{ color: 'var(--color-alert)', fontSize: 12 }}>{errorForm}</div>
-            )}
-
+          <form onSubmit={manejarSubmit}>
             <div
+              {...nav}
               style={{
                 display: 'flex',
-                justifyContent: 'flex-end',
-                gap: 'var(--space-2)',
-                marginTop: 'var(--space-2)'
+                flexDirection: 'column',
+                gap: 'var(--space-2)'
               }}
             >
-              <button
-                type="button"
-                onClick={() => setModalAbierto(false)}
+              <Campo label="Nombre completo / razón social *">
+                <input
+                  required
+                  autoFocus
+                  value={form.nombre}
+                  onChange={(e) => setForm({ ...form, nombre: e.target.value })}
+                  style={estiloInput}
+                />
+              </Campo>
+              <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+                <Campo label="Cédula">
+                  <input
+                    value={form.cedula}
+                    onChange={(e) => setForm({ ...form, cedula: e.target.value })}
+                    style={estiloInput}
+                  />
+                </Campo>
+                <Campo label="RUC">
+                  <input
+                    value={form.ruc}
+                    onChange={(e) => setForm({ ...form, ruc: e.target.value })}
+                    style={estiloInput}
+                  />
+                </Campo>
+              </div>
+              <Campo label="Celular">
+                <input
+                  value={form.celular}
+                  onChange={(e) => setForm({ ...form, celular: e.target.value })}
+                  style={estiloInput}
+                />
+              </Campo>
+
+              {errorForm && (
+                <div style={{ color: 'var(--color-alert)', fontSize: 12 }}>{errorForm}</div>
+              )}
+
+              <div
                 style={{
-                  ...estiloBoton,
-                  background: 'var(--color-bg)',
-                  color: 'var(--color-text)'
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  gap: 'var(--space-2)',
+                  marginTop: 'var(--space-2)'
                 }}
               >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={guardando}
-                style={{
-                  ...estiloBoton,
-                  background: 'var(--color-accent)',
-                  color: 'var(--color-on-accent)'
-                }}
-              >
-                {guardando ? 'Guardando...' : 'Guardar y asignar'}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setModalAbierto(false)}
+                  style={{
+                    ...estiloBoton,
+                    background: 'var(--color-bg)',
+                    color: 'var(--color-text)'
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={guardando}
+                  style={{
+                    ...estiloBoton,
+                    background: 'var(--color-accent)',
+                    color: 'var(--color-on-accent)'
+                  }}
+                >
+                  {guardando ? 'Guardando...' : 'Guardar y asignar'}
+                </button>
+              </div>
             </div>
           </form>
         </Modal>

@@ -17,7 +17,7 @@ import { proveedoresApi } from '../api/proveedores'
 import { comprasApi } from '../api/compras'
 import { ApiClientError } from '../api/client'
 import { useAuth } from '../data/AuthContext'
-import type { Marca, Proveedor } from '../api/types'
+import type { Compra, Marca, Proveedor } from '../api/types'
 import { useNavegacionConEnter } from '../screens/useNavegacionConEnter'
 import { InputMonto } from './InputMonto'
 import {
@@ -53,7 +53,11 @@ export function FormularioProductoNuevo({
   onMarcaCreada: () => void
   onProveedorCreado: () => void
   onCerrar: () => void
-  onGuardado: () => void
+  // Devuelve el lote recién creado junto con el nombre del producto y de la
+  // marca elegidos en este mismo formulario: CompraScreen no los conoce de
+  // otra forma, porque acá es donde se da de alta el producto (a diferencia
+  // de FormularioCompra, que compra sobre un producto ya existente).
+  onGuardado: (compra: Compra, productoNombre: string, marcaNombre: string | null) => void
   enModal?: boolean
 }): React.JSX.Element {
   const { token } = useAuth()
@@ -101,7 +105,7 @@ export function FormularioProductoNuevo({
     setGuardando(true)
     setError(null)
     try {
-      await comprasApi.registrar(token, {
+      const compra = await comprasApi.registrar(token, {
         productoNuevo: {
           nombre: nombre.trim(),
           categoriaId,
@@ -116,7 +120,8 @@ export function FormularioProductoNuevo({
         garantiaProveedor: garantia === '' ? null : garantia,
         factura: factura.trim() || null
       })
-      onGuardado()
+      const marcaNombre = marcaId ? (marcas.find((m) => m.id === marcaId)?.nombre ?? null) : null
+      onGuardado(compra, nombre.trim(), marcaNombre)
       onCerrar()
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'No se pudo registrar el producto.')

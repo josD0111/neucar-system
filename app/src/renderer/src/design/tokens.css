@@ -99,11 +99,28 @@ body {
  * TablaDetalleVenta.tsx, que es un concepto distinto y se deja aparte). */
 :focus-visible {
   outline: 2px solid var(--color-focus);
-  /* Antes 2px: dejaba un hueco entre el borde del campo y el anillo, y el
-   * anillo quedaba más separado arriba que a los costados/abajo porque
-   * rozaba la etiqueta de arriba. En 0 queda pegado al borde del campo,
-   * parejo en los 4 lados. */
-  outline-offset: 0;
+  /* -2px (mismo valor que el ancho del outline, en negativo): el anillo
+   * queda DENTRO de la caja del campo en vez de sobresalir 2px hacia
+   * afuera (que es lo que hacía con offset: 0 — ver el historial de este
+   * comentario más abajo). Con el anillo hacia adentro nunca sobresale de
+   * la caja del campo, así que no hay nada que un ancestro con overflow
+   * recortable (ver próximo párrafo) le pueda recortar.
+   *
+   * Antes offset: 0 (parejo en los 4 lados, pegado al borde del campo, en
+   * vez del hueco que dejaba un valor positivo). Bug descubierto en
+   * Sprint 6: con 0 el anillo sobresalía 2px por fuera del borde del
+   * campo, y cualquier campo que tocara el borde lateral del `<div>` con
+   * `overflowY: 'auto'` de Modal.tsx (agregado para que el header quede
+   * fijo al hacer scroll) se veía con ese lado del anillo cortado — ese
+   * `<div>` no tiene padding propio, y la regla de CSS que computa
+   * `overflow-x` como recortable en cuanto `overflow-y` no es `visible`
+   * (aunque no se haya pedido scroll horizontal) hace que cualquier
+   * pintura que sobresalga de la caja de un campo (como un outline
+   * positivo) se pierda justo en ese borde. Un campo en medio de una fila
+   * no lo sufría (tenía aire de sobra a los costados antes de llegar a
+   * ese borde), pero uno que ocupara todo el ancho o fuera el primero/
+   * último de una fila sí. */
+  outline-offset: -2px;
 }
 
 button {

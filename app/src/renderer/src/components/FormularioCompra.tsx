@@ -10,7 +10,7 @@ import { proveedoresApi } from '../api/proveedores'
 import { comprasApi } from '../api/compras'
 import { ApiClientError } from '../api/client'
 import { useAuth } from '../data/AuthContext'
-import type { Proveedor } from '../api/types'
+import type { Compra, Proveedor } from '../api/types'
 import { useNavegacionConEnter } from '../screens/useNavegacionConEnter'
 import { InputMonto } from './InputMonto'
 import {
@@ -33,7 +33,10 @@ export function FormularioCompra({
   proveedores: Proveedor[]
   onProveedorCreado: () => void
   onCerrar: () => void
-  onGuardado: () => void
+  // Devuelve el lote recién creado (CompraScreen arma con esto el modal de
+  // éxito, sumando el nombre del producto y de la marca, que acá no se
+  // conocen — este formulario solo recibe `productoId`).
+  onGuardado: (compra: Compra) => void
 }): React.JSX.Element {
   const { token } = useAuth()
   const [proveedorId, setProveedorId] = useState<number | ''>('')
@@ -61,7 +64,7 @@ export function FormularioCompra({
     setGuardando(true)
     setError(null)
     try {
-      await comprasApi.registrar(token, {
+      const compra = await comprasApi.registrar(token, {
         productoId,
         proveedorId,
         fecha,
@@ -70,7 +73,7 @@ export function FormularioCompra({
         garantiaProveedor: garantia === '' ? null : garantia,
         factura: factura.trim() || null
       })
-      onGuardado()
+      onGuardado(compra)
       onCerrar()
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'No se pudo registrar la compra.')
