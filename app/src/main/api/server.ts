@@ -34,6 +34,7 @@ import { vehiculosRouter } from './routes/vehiculos'
 import { ordenesServicioRouter } from './routes/ordenesServicio'
 import { tiposServicioRouter } from './routes/tiposServicio'
 import { marcasRouter } from './routes/marcas'
+import { usuariosRouter } from './routes/usuarios'
 // Puerto y dirección en los que escucha el servidor local.
 export const API_PORT = 4000
 export const API_HOST = '127.0.0.1'
@@ -97,6 +98,8 @@ export function createServer(db: Db): Express {
   app.use('/api/ordenes-servicio', ordenesServicioRouter(db))
   // Catálogo de tipos de servicio (monto base y ruedas), protegido por sesión.
   app.use('/api/tipos-servicio', tiposServicioRouter(db))
+  // Gestión de usuarios del sistema (A.1, sprint 6), exclusiva de Administrador.
+  app.use('/api/usuarios', usuariosRouter(db))
   // Manejador de errores: cualquier handler que llame a next(err), o que
   // lance una excepción dentro de una ruta async envuelta correctamente,
   // termina acá en vez de hacer caer el proceso de Electron.

@@ -10,6 +10,12 @@
 // Requiere que la app esté corriendo (`npm run dev` en otra terminal), para
 // que el servidor Express local esté escuchando en 127.0.0.1:4000.
 //
+// Desde que categorías, proveedores y compras exigen sesión (06/12/2026,
+// ver routes/categorias.ts), el script necesita loguearse como Administrador
+// antes de poder usar la API: pide el usuario y la contraseña por consola al
+// arrancar (ver `iniciarSesion`, más abajo). Si el sistema todavía no tiene
+// ningún usuario, hay que completar primero el setup inicial desde la app.
+//
 // Uso:
 //   node scripts/seed.mjs
 //
@@ -27,18 +33,54 @@
 // generaría nombres distintos cada vez y nunca los detectaría como "ya
 // existe".
 
+import { createInterface } from 'node:readline/promises'
+
 const API_BASE = 'http://127.0.0.1:4000/api'
+
+// Token de sesión, seteado por `iniciarSesion()` antes de cargar ningún
+// dato. `api()` lo manda en todas las peticiones una vez que existe.
+let token = null
 
 async function api(path, options) {
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
-    headers: { 'Content-Type': 'application/json', ...options?.headers }
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options?.headers
+    }
   })
   const body = await res.json()
   if (!body.ok) {
     throw new Error(`${options?.method ?? 'GET'} ${path} → ${body.error.message}`)
   }
   return body.data
+}
+
+// Pide usuario y contraseña de Administrador por consola e inicia sesión
+// contra la API (GET /categorías, /proveedores y POST /compras exigen
+// sesión desde el 06/12/2026). El token obtenido queda guardado en `token`
+// para que `api()` lo use en el resto de las peticiones.
+async function iniciarSesion() {
+  const { hayUsuarios } = await api('/auth/estado')
+  if (!hayUsuarios) {
+    throw new Error(
+      'El sistema todavía no tiene ningún usuario. Abrí la app y completá el setup ' +
+        'inicial (crea el primer Administrador) antes de correr este script.'
+    )
+  }
+
+  const rl = createInterface({ input: process.stdin, output: process.stdout })
+  const usuarioLogin = await rl.question('Usuario (debe ser Administrador): ')
+  const contrasena = await rl.question('Contraseña: ')
+  rl.close()
+
+  const datos = await api('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ usuarioLogin, contrasena })
+  })
+  token = datos.token
+  console.log(`Sesión iniciada como "${usuarioLogin}" (${datos.usuario.rol}).\n`)
 }
 
 async function esperarServidor() {
@@ -82,10 +124,16 @@ const proveedoresData = [
 // Cada producto trae su categoría (por nombre, ver categoriasData) y uno o
 // más lotes de compra (cada lote trae su proveedor, por nombre). El primer
 // lote de cada producto es el que lo da de alta (ver routes/compras.ts).
+// `marca` es opcional (por nombre, ver obtenerOCrearMarca): se deja sin
+// marca a los productos cuya variante relevante es un modelo de vehículo
+// (filtros, frenos, correas) o cuando no hay un dato de marca real para
+// ese producto (lubricantes genéricos); se completa solo donde hay una
+// marca de repuesto concreta que tenga sentido (batería, neumático, bujía).
 const productosData = [
   {
     nombre: 'Batería 12V 60Ah',
     categoria: 'Baterías',
+    marca: 'Bosch',
     precioBase: 420000,
     stockMinimo: 3,
     lotes: [
@@ -208,6 +256,7 @@ const productosData = [
   {
     nombre: 'Neumático 185/65 R15',
     categoria: 'Neumáticos',
+    marca: 'Pirelli',
     precioBase: 495000,
     stockMinimo: 4,
     lotes: [
@@ -224,6 +273,7 @@ const productosData = [
   {
     nombre: 'Bujía NGK',
     categoria: 'Encendido',
+    marca: 'NGK',
     precioBase: 28000,
     stockMinimo: 12,
     lotes: [
@@ -286,6 +336,31 @@ function fechaDesde(diasAtras) {
 // aplica el repuesto, según corresponda). El nombre final es
 // "<base> — <variante>", por ejemplo "Pastillas de freno delanteras —
 // Chevrolet Onix".
+//
+// `marcaPorVariante: true` indica que la variante ES una marca real (ej.
+// "Bosch" en Baterías), y no un modelo de vehículo o una medida. En ese
+// caso la marca NO se repite en el nombre (ya queda guardada en
+// `marcaId`, y la UI la muestra en su propia columna — ver StockScreen):
+// el nombre final es solo la base ("Batería 12V 45Ah"), y distintos
+// productos de la misma base pero distinta marca comparten ese mismo
+// nombre, diferenciados por `marcaId` (por diseño: son el mismo tipo de
+// producto en distintas marcas, no productos con nombres distintos).
+//
+// Cuando no está presente `marcaPorVariante` ni `basesConMarca`, la
+// variante es un modelo de vehículo (Filtros, Frenos, Correas) o un
+// volumen (Lubricantes), no una marca: ahí la variante SÍ va en el
+// nombre (es información propia del producto) y el producto queda sin
+// marca (`marcaId: null`), a propósito — no hay un dato de marca de
+// repuesto para esos casos con el criterio actual.
+//
+// Encendido es el caso especial: la variante es el vehículo (va en el
+// nombre, como en Filtros/Frenos), pero además cada base tiene una marca
+// fija propia (una bujía NGK y una Bosch son bases distintas, no
+// variantes de una misma base). Por eso usa `basesConMarca` en vez de
+// `bases`: una lista de { base, marca }, con `marca: null` para las
+// bases que no tienen marca (ej. "Cable de bujía (juego)"). La marca NO
+// va pegada al texto de la base (antes era "Bujía NGK"; ahora es
+// "Bujía", con marca "NGK" aparte) para no duplicarla con el nombre.
 const plantillasDeRelleno = [
   {
     categoria: 'Baterías',
@@ -298,6 +373,7 @@ const plantillasDeRelleno = [
       'Batería 24V 100Ah'
     ],
     variantes: ['Bosch', 'Moura', 'Solite', 'Fulgor', 'Heliar', 'Willard'],
+    marcaPorVariante: true,
     precioBase: 300000,
     garantiaMeses: 12
   },
@@ -365,12 +441,18 @@ const plantillasDeRelleno = [
       '215/60 R16'
     ],
     variantes: ['Pirelli', 'Goodyear', 'Bridgestone', 'Continental', 'Firestone'],
+    marcaPorVariante: true,
     precioBase: 420000,
     garantiaMeses: 24
   },
   {
     categoria: 'Encendido',
-    bases: ['Bujía NGK', 'Bujía Bosch', 'Cable de bujía (juego)', 'Bobina de encendido'],
+    basesConMarca: [
+      { base: 'Bujía', marca: 'NGK' },
+      { base: 'Bujía', marca: 'Bosch' },
+      { base: 'Cable de bujía (juego)', marca: null },
+      { base: 'Bobina de encendido', marca: null }
+    ],
     variantes: [
       'Toyota Corolla',
       'Chevrolet Onix',
@@ -408,7 +490,15 @@ function generarProductosDeRelleno() {
   let contador = 0
 
   for (const plantilla of plantillasDeRelleno) {
-    for (const base of plantilla.bases) {
+    // Normaliza las dos formas de declarar bases a una sola lista de
+    // { base, marcaFija }: las plantillas comunes (`bases: string[]`) no
+    // traen una marca fija por base (`marcaFija: null`); Encendido, con
+    // `basesConMarca`, sí la trae (ver comentario de `plantillasDeRelleno`).
+    const entradasBase = plantilla.basesConMarca
+      ? plantilla.basesConMarca.map((e) => ({ base: e.base, marcaFija: e.marca }))
+      : plantilla.bases.map((base) => ({ base, marcaFija: null }))
+
+    for (const { base, marcaFija } of entradasBase) {
       for (const variante of plantilla.variantes) {
         contador++
 
@@ -424,9 +514,29 @@ function generarProductosDeRelleno() {
         const stockMinimo = 3 + (contador % 6) // entre 3 y 8
         const proveedor = PROVEEDORES_NOMBRES[contador % PROVEEDORES_NOMBRES.length]
 
+        // Marca (opcional, ver comentario de `plantillasDeRelleno`): fija
+        // por base (Encendido), o la propia variante cuando esta es una
+        // marca real (Baterías, Neumáticos). Si ninguna de las dos aplica,
+        // el producto queda sin marca.
+        let marca = null
+        if (marcaFija !== null) {
+          marca = marcaFija
+        } else if (plantilla.marcaPorVariante) {
+          marca = variante
+        }
+
+        // Nombre: cuando la marca sale de la variante (Baterías,
+        // Neumáticos), la variante NO se repite acá — ya queda guardada en
+        // `marcaId` y la UI la muestra en su propia columna. En los demás
+        // casos la variante sigue siendo parte del nombre (vehículo al que
+        // aplica, volumen, etc. — información propia del producto, no una
+        // marca).
+        const nombre = plantilla.marcaPorVariante ? base : `${base} — ${variante}`
+
         productos.push({
-          nombre: `${base} — ${variante}`,
+          nombre,
           categoria: plantilla.categoria,
+          marca,
           precioBase,
           stockMinimo,
           lotes: [
@@ -470,22 +580,45 @@ async function obtenerOCrearProveedor(nombre, contacto) {
   return creado.id
 }
 
-async function buscarProductoPorNombre(nombre) {
+async function obtenerOCrearMarca(nombre) {
+  const existentes = await api('/marcas')
+  const encontrada = existentes.find((m) => m.nombre.toLowerCase() === nombre.toLowerCase())
+  if (encontrada) return encontrada.id
+  const creada = await api('/marcas', { method: 'POST', body: JSON.stringify({ nombre }) })
+  console.log(`  + marca creada: ${nombre}`)
+  return creada.id
+}
+
+// `marcaId` es obligatorio pasarlo (null si el producto no tiene marca):
+// desde que el nombre dejó de llevar pegada la marca (Baterías,
+// Neumáticos, Encendido — ver `plantillasDeRelleno`), varios productos
+// distintos comparten el mismo nombre exacto y solo se diferencian por su
+// marca (ej. "Batería 12V 45Ah" existe una vez por cada una de las 6
+// marcas de la plantilla). Buscar solo por nombre ya no alcanza: el
+// primer resultado que matchee el nombre podría ser el de otra marca, y
+// el script creería que ese producto ya existe sin haber cargado el que
+// realmente le tocaba a esta marca.
+async function buscarProductoPorNombre(nombre, marcaId) {
   // GET /api/productos ahora pagina desde el backend (ver routes/productos.ts,
   // 20/10/2026) y devuelve { items, total, pagina, porPagina } en vez de un
   // array plano — de ahí `.items`, no el resultado directo. Se pide
   // `porPagina=100`: alcanza para que el nombre buscado nunca quede fuera de
   // la página si `q` llega a matchear por nombre parcial a varios productos
   // (ej. "Filtro de aceite" matchea también "Filtro de aceite — Toyota
-  // Corolla", etc.).
+  // Corolla", etc.), incluyendo ahora varias marcas de un mismo nombre.
   const { items } = await api(`/productos?q=${encodeURIComponent(nombre)}&porPagina=100`)
-  return items.find((p) => p.nombre.toLowerCase() === nombre.toLowerCase()) ?? null
+  return (
+    items.find(
+      (p) => p.nombre.toLowerCase() === nombre.toLowerCase() && (p.marcaId ?? null) === marcaId
+    ) ?? null
+  )
 }
 
 async function main() {
   await esperarServidor()
+  await iniciarSesion()
 
-  console.log('\nCategorías:')
+  console.log('Categorías:')
   const categoriaIds = {}
   for (const nombre of categoriasData) {
     categoriaIds[nombre] = await obtenerOCrearCategoria(nombre)
@@ -499,12 +632,26 @@ async function main() {
 
   console.log('\nProductos y compras:')
   const todosLosProductos = [...productosData, ...generarProductosDeRelleno()]
+
+  console.log('\nMarcas:')
+  const marcaIds = {}
+  const nombresDeMarca = new Set(
+    todosLosProductos.map((p) => p.marca).filter((nombre) => nombre != null)
+  )
+  for (const nombre of nombresDeMarca) {
+    marcaIds[nombre] = await obtenerOCrearMarca(nombre)
+  }
+
   let productosCreados = 0
   let lotesCreados = 0
   for (const producto of todosLosProductos) {
-    const existente = await buscarProductoPorNombre(producto.nombre)
+    const marcaIdDelProducto = producto.marca ? marcaIds[producto.marca] : null
+    const existente = await buscarProductoPorNombre(producto.nombre, marcaIdDelProducto)
     if (existente) {
-      console.log(`  = ya existe, se omite: ${producto.nombre}`)
+      console.log(
+        `  = ya existe, se omite: ${producto.nombre}` +
+          (producto.marca ? ` (${producto.marca})` : '')
+      )
       continue
     }
 
@@ -516,6 +663,7 @@ async function main() {
         productoNuevo: {
           nombre: producto.nombre,
           categoriaId: categoriaIds[producto.categoria],
+          marcaId: marcaIdDelProducto,
           precioBase: producto.precioBase,
           stockMinimo: producto.stockMinimo
         },
@@ -546,7 +694,11 @@ async function main() {
       lotesCreados++
     }
 
-    console.log(`  + producto creado: ${producto.nombre} (${producto.lotes.length} lote/s)`)
+    console.log(
+      `  + producto creado: ${producto.nombre}` +
+        (producto.marca ? ` (${producto.marca})` : '') +
+        ` — ${producto.lotes.length} lote/s`
+    )
   }
 
   console.log(

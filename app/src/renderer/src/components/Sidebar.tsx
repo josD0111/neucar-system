@@ -22,6 +22,7 @@ export type Pantalla =
   | 'tiposServicio'
   | 'cliente'
   | 'marcas'
+  | 'usuarios'
 export type Rol = 'Administrador' | 'Empleado'
 
 interface SidebarProps {
@@ -49,7 +50,9 @@ const items: { id: Pantalla; label: string; soloAdmin?: boolean }[] = [
   { id: 'historialServicios', label: 'Historial de servicios' },
   // Catálogo de tipos de servicio: lo gestiona solo el Administrador.
   { id: 'tiposServicio', label: 'Tipos de servicio', soloAdmin: true },
-  { id: 'cliente', label: 'Ficha de cliente' }
+  { id: 'cliente', label: 'Ficha de cliente' },
+  // Gestión de usuarios del sistema (A.1, sprint 6): enteramente administrativa.
+  { id: 'usuarios', label: 'Usuarios', soloAdmin: true }
 ]
 
 export function Sidebar({ pantallaActiva, onCambiarPantalla }: SidebarProps): React.JSX.Element {

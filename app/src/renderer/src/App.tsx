@@ -26,6 +26,7 @@ import { Sidebar, type Pantalla } from './components/Sidebar'
 import { AuthProvider, useAuth } from './data/AuthContext'
 import { StockAlertProvider } from './data/StockAlertContext'
 import { LoginScreen } from './screens/LoginScreen'
+import { SetupInicialScreen } from './screens/SetupInicialScreen'
 import { StockScreen } from './screens/StockScreen'
 import { CategoriaScreen } from './screens/CategoriaScreen'
 import { ProveedorScreen } from './screens/ProveedorScreen'
@@ -38,6 +39,7 @@ import { TiposServicioScreen } from './screens/TiposServicioScreen'
 import { MarcaScreen } from './screens/MarcaScreen'
 import { CompraScreen } from './screens/CompraScreen'
 import { HistorialComprasScreen } from './screens/HistorialComprasScreen'
+import { UsuariosScreen } from './screens/UsuariosScreen'
 
 // Parte de la app que solo se ve con sesión iniciada. Al cerrar sesión este
 // componente se desmonta, así que la pantalla activa vuelve a "stock" sola.
@@ -83,6 +85,7 @@ function AppAutenticada(): React.JSX.Element {
           {pantalla === 'historialServicios' && <HistorialServiciosScreen />}
           {pantalla === 'tiposServicio' && <TiposServicioScreen />}
           {pantalla === 'cliente' && <ClienteScreen />}
+          {pantalla === 'usuarios' && <UsuariosScreen />}
         </main>
       </div>
     </StockAlertProvider>
@@ -91,12 +94,15 @@ function AppAutenticada(): React.JSX.Element {
 
 // Decide qué mostrar según el estado de la sesión.
 function Contenido(): React.JSX.Element {
-  const { usuario, cargando } = useAuth()
+  const { usuario, cargando, hayUsuarios } = useAuth()
 
   // Mientras se verifica si había una sesión guardada, evitamos mostrar el login por un instante.
   if (cargando) {
     return <div style={{ padding: 'var(--space-5)' }}>Cargando…</div>
   }
+  // Sin usuario autenticado y sin ningún usuario en el sistema todavía
+  // (instalación recién hecha): setup inicial en vez de login (A.1, sprint 6).
+  if (!usuario && hayUsuarios === false) return <SetupInicialScreen />
   // Sin usuario autenticado: pantalla de login.
   if (!usuario) return <LoginScreen />
   // Con usuario: el sistema. Cada pantalla que necesita el rol lo lee de

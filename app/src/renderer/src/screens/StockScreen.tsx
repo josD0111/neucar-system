@@ -520,6 +520,7 @@ export function StockScreen(): React.JSX.Element {
               <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
                 <th style={{ paddingBottom: 8 }} />
                 <th style={{ paddingBottom: 8 }}>Producto</th>
+                <th style={{ paddingBottom: 8 }}>Marca</th>
                 <th style={{ paddingBottom: 8 }}>Categoría</th>
                 <th style={{ paddingBottom: 8 }}>Precio de venta</th>
                 <th style={{ paddingBottom: 8 }}>Stock total</th>
@@ -558,20 +559,9 @@ export function StockScreen(): React.JSX.Element {
                           {abierto ? '▾' : '▸'}
                         </button>
                       </td>
-                      <td style={{ padding: 8, fontWeight: abierto ? 600 : 400 }}>
-                        {p.nombre}
-                        {p.marcaId != null && (
-                          <span
-                            style={{
-                              marginLeft: 6,
-                              fontSize: 11,
-                              fontWeight: 400,
-                              color: 'var(--color-text-muted)'
-                            }}
-                          >
-                            · {nombreMarca(p.marcaId)}
-                          </span>
-                        )}
+                      <td style={{ padding: 8, fontWeight: abierto ? 600 : 400 }}>{p.nombre}</td>
+                      <td style={{ padding: 8, color: 'var(--color-text-muted)' }}>
+                        {p.marcaId != null ? nombreMarca(p.marcaId) : '—'}
                       </td>
                       <td style={{ padding: 8, color: 'var(--color-text-muted)' }}>
                         {nombreCategoria(p.categoriaId)}
@@ -636,7 +626,7 @@ export function StockScreen(): React.JSX.Element {
                       // izquierda lo conecta con la fila que lo abrió.
                       <tr style={{ background: 'var(--color-bg)' }}>
                         <td
-                          colSpan={esAdmin ? 6 : 5}
+                          colSpan={esAdmin ? 7 : 6}
                           style={{
                             padding: '0 8px 16px 32px',
                             borderLeft: '3px solid var(--color-accent)'

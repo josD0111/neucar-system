@@ -19,9 +19,22 @@ interface AuthContextValue {
   usuario: Usuario | null // null = nadie logueado
   token: string | null
   cargando: boolean // true mientras se verifica una sesión guardada al abrir la app
+  // null mientras no se consultó todavía (ver "cargando"); false = ya hay al
+  // menos un usuario (login normal); true = sistema recién instalado, sin
+  // ningún usuario (setup inicial). Ver A.1, sprint 6.
+  hayUsuarios: boolean | null
   // Devuelve null si el login fue exitoso, o el mensaje de error si falló.
   iniciarSesion: (usuarioLogin: string, contrasena: string) => Promise<string | null>
   cerrarSesion: () => Promise<void>
+  // Usada por SetupInicialScreen tras crear el primer Administrador: deja la
+  // sesión abierta igual que un login exitoso, sin volver a pedir credenciales.
+  setupCompletado: (token: string, usuario: Usuario) => void
+  // Actualiza el usuario logueado en memoria con los campos indicados, sin
+  // pedirle de nuevo al servidor. La usa UsuariosScreen cuando el propio
+  // usuario logueado se edita a sí mismo desde la gestión de usuarios (el
+  // estado `usuario` de este contexto es independiente de la lista que lee
+  // esa pantalla, así que si no se llama a esto el Sidebar queda desactualizado).
+  actualizarUsuarioActual: (datos: Partial<Usuario>) => void
 }
 
 // Clave bajo la cual se guarda el token en sessionStorage, para que una
@@ -51,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
   const [usuario, setUsuario] = useState<Usuario | null>(null)
   const [token, setToken] = useState<string | null>(null)
   const [cargando, setCargando] = useState(true)
+  const [hayUsuarios, setHayUsuarios] = useState<boolean | null>(null)
 
   // Si el servidor rechaza el token en cualquier petición, cerramos la sesión
   // local y la app vuelve sola a la pantalla de login.
@@ -63,17 +77,24 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     return () => registrarSesionVencida(null)
   }, [])
   // Al abrir la app: si había un token guardado, le preguntamos al servidor
-  // si sigue siendo válido (GET /api/auth/me) para restaurar la sesión.
+  // si sigue siendo válido (GET /api/auth/me) para restaurar la sesión. Si
+  // no había token, en cambio, hay que averiguar si el sistema ya tiene
+  // usuarios (GET /api/auth/estado) para decidir entre login y setup
+  // inicial — ver A.1, sprint 6.
   useEffect(() => {
     const guardado = leerToken()
     if (!guardado) {
-      // Rama sin fetch: no hay sesión guardada para verificar, así que acá
-      // termina directo la verificación inicial (mismo "cargando: false"
-      // que la rama con fetch pone en su .then()/.finally lógico más abajo).
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCargando(false)
+      apiFetch<{ hayUsuarios: boolean }>('/api/auth/estado').then((r) => {
+        // Si la consulta falla (servidor no respondió todavía), asumimos que
+        // sí hay usuarios: es el caso normal y evita mostrar por error el
+        // setup inicial en una instalación que ya está configurada.
+        setHayUsuarios(r.ok ? r.data.hayUsuarios : true)
+        setCargando(false)
+      })
       return
     }
+    // Hay un token guardado: necesariamente ya existía al menos un usuario.
+    setHayUsuarios(true)
     apiFetch<{ usuario: Usuario }>('/api/auth/me', { token: guardado }).then((r) => {
       if (r.ok) {
         setUsuario(r.data.usuario)
@@ -109,8 +130,32 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     setUsuario(null)
   }, [token])
 
+  // Deja la sesión abierta con lo que devolvió POST /api/auth/setup-inicial,
+  // igual que hace iniciarSesion con /login.
+  const setupCompletado = useCallback((tokenNuevo: string, usuarioNuevo: Usuario): void => {
+    guardarToken(tokenNuevo)
+    setToken(tokenNuevo)
+    setUsuario(usuarioNuevo)
+    setHayUsuarios(true)
+  }, [])
+
+  const actualizarUsuarioActual = useCallback((datos: Partial<Usuario>): void => {
+    setUsuario((prev) => (prev ? { ...prev, ...datos } : prev))
+  }, [])
+
   return (
-    <AuthContext.Provider value={{ usuario, token, cargando, iniciarSesion, cerrarSesion }}>
+    <AuthContext.Provider
+      value={{
+        usuario,
+        token,
+        cargando,
+        hayUsuarios,
+        iniciarSesion,
+        cerrarSesion,
+        setupCompletado,
+        actualizarUsuarioActual
+      }}
+    >
       {children}
     </AuthContext.Provider>
   )

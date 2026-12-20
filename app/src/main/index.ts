@@ -5,7 +5,7 @@ import type { Server } from 'node:http'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { initDb } from './db/client'
 import { startServer } from './api/server'
-import { seedTiposServicio, seedUsuarios } from './db/seed'
+import { seedTiposServicio } from './db/seed'
 let apiServer: Server | null = null
 
 // Referencia a la última ventana de visualización de PDF abierta (ver
@@ -217,8 +217,9 @@ app.whenReady().then(async () => {
   // Prueba temporal de persistencia (ver stack-tecnologico.md, sección 7):
   // se puede borrar este bloque una vez confirmado que funciona.
   const db = await initDb()
-  // TEMPORAL de diagnóstico: muestra la causa real del error del seed.
-  await seedUsuarios(db)
+  // Ya no se siembra ningún usuario (ver A.1, sprint 6, y el comentario al
+  // inicio de db/seed.ts): el primer Administrador lo crea el propio dueño
+  // del sistema desde la pantalla de setup inicial.
   await seedTiposServicio(db)
   // --- Servidor local (Express) que expone la lógica de negocio ---
   // Ver src/main/api/server.ts y stack-tecnologico.md, sección 3.

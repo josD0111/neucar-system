@@ -21,19 +21,49 @@ es un script de recuperación manual por línea de comandos, no un flujo de
 uso normal; no hay función en `services/auth.ts` para crear usuario o
 cambiar contraseña; no hay router `/api/usuarios` ni pantalla.
 
-- [ ] Seed: crear solo el Admin por defecto (ya no el Empleado fijo "rey").
-- [ ] Diálogo de primer arranque en la UI mostrando la contraseña
+- [x] Seed: crear solo el Admin por defecto (ya no el Empleado fijo "rey").
+  **Hecho:** se descartó el seed con contraseña fija (ni la del Admin ni la
+  del Empleado "rey"): en su lugar, si el sistema arranca sin usuarios
+  muestra una pantalla de **setup inicial** (`SetupInicialScreen.tsx`) donde
+  el dueño define su propio usuario y contraseña de Administrador. Ver
+  decisión 2 de `plan-gestion-usuarios.md`.
+- [x] Diálogo de primer arranque en la UI mostrando la contraseña
   autogenerada del Admin (hoy solo sale por consola). Definir cómo se
   entera el renderer de que acaba de pasar (flag en login, IPC al arrancar).
-- [ ] Backend: función para crear usuario y para cambiar contraseña
+  **Hecho:** resuelto distinto a como estaba planteado el ítem — no hay
+  contraseña autogenerada que mostrar, porque la decisión final fue que el
+  propio dueño la define en el setup inicial (`GET /api/auth/estado` le dice
+  al renderer si mostrar login o setup).
+- [x] Backend: función para crear usuario y para cambiar contraseña
   (reusar `hashContrasena`), router `/api/usuarios` (listar, crear, cambiar
-  contraseña), todo restringido a Administrador.
-- [ ] Pantalla nueva de gestión de usuarios, solo-admin (agregar al
+  contraseña), todo restringido a Administrador. **Hecho:**
+  `services/auth.ts` (`crearUsuario`, `cambiarContrasena`, `editarUsuario`,
+  `eliminarUsuario`, `contarUsuarios`, `contarAdministradores`) +
+  `routes/usuarios.ts` (`GET/POST /`, `PUT /:id`, `PUT /:id/contrasena`,
+  `DELETE /:id`), todo bajo `requireAuth` + `requireRole('Administrador')`.
+- [x] Pantalla nueva de gestión de usuarios, solo-admin (agregar al
   Sidebar con `soloAdmin: true`, mismo patrón que Historial de ventas).
+  **Hecho:** `UsuariosScreen.tsx` — alta de usuario, edición de
+  nombre/usuario/rol, cambio de contraseña y baja, con navegación por Enter
+  en los tres formularios (igual que el resto del sistema). El propio
+  usuario logueado se muestra separado en un panel "Tu usuario" arriba
+  (sin botón Eliminar) y el resto en una tabla "Otros usuarios" debajo;
+  editar el propio nombre desde acá actualiza el Sidebar al toque
+  (`AuthContext.actualizarUsuarioActual`).
 
-Pendiente de decidir entre los dos: qué pasa si se intenta borrar/degradar
-al único Administrador, y si el login de usuario es editable después de
-creado.
+Decidido entre los dos (ambas cosas ya implementadas y probadas):
+- Qué pasa si se intenta borrar/degradar al único Administrador: se
+  rechaza en el backend (`contarAdministradores` en `editarUsuario` y
+  `eliminarUsuario`), sin importar quién lo pida.
+- El login de usuario (nombre de usuario y nombre completo) sí es editable
+  después de creado, vía `PUT /api/usuarios/:id`.
+- Decisión adicional que surgió al probar el punto anterior (no estaba
+  prevista en la planificación original): un Administrador tampoco puede
+  bajarse su propio rol a Empleado, aunque haya otros Administradores —
+  evita quedar con una sesión de Administrador a medias (Sidebar y datos
+  de un rol que ya no tiene). Rechazado en `PUT /api/usuarios/:id` cuando
+  `id === req.usuario.id` y se pide rol `'Empleado'`, y el selector de rol
+  se deshabilita en el frontend al editar el propio usuario.
 
 ### A.2 Seguimiento/trazabilidad de un producto (nuevo)
 

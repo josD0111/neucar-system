@@ -23,6 +23,8 @@ import { vehiculosApi } from './vehiculos'
 import { ordenesServicioApi } from './ordenesServicio'
 import { tiposServicioApi } from './tiposServicio'
 import { marcasApi } from './marcas'
+import { usuariosApi } from './usuarios'
+import type { Usuario } from '../data/AuthContext'
 import type {
   Categoria,
   FiltrosOrdenesServicio,
@@ -209,6 +211,17 @@ export function useMarcas(token: string | null): RecursoAsync<Marca[]> {
   return useRecursoAsync<Marca[]>(
     [],
     async () => (token ? desenvolver(await marcasApi.listar(token)) : []),
+    [token]
+  )
+}
+
+// Usuarios del sistema (A.1, sprint 6) — solo la pide UsuariosScreen, que ya
+// está detrás de soloAdmin en el Sidebar, pero igual se frena sin token por
+// el mismo criterio que el resto de estos hooks.
+export function useUsuarios(token: string | null): RecursoAsync<Usuario[]> {
+  return useRecursoAsync<Usuario[]>(
+    [],
+    async () => (token ? desenvolver(await usuariosApi.listar(token)) : []),
     [token]
   )
 }
