@@ -88,23 +88,52 @@ A definir entre los dos antes de implementar:
 Empleado sí puede interactuar con Historial de servicios — eso no es un
 hueco, HU-36 no lo restringe. Lo que falta decidir es el alcance del
 Empleado en el **registro** de una orden, con dos partes de la misma
-pregunta sin resolver:*
+pregunta.*
+
+**Actualización 20/12/2026 — indicio fuerte, todavía NO confirmado
+puntualmente con el dueño:** releyendo `reunion-sprint05--2026-12-16.md`
+(y su traslado a `desiciones-alcance.md`, sección 11.1), el dueño vio el
+sistema funcionando con el rol Empleado y confirmó sin objeciones, entre
+otras cosas, que el Empleado "puede registrar una orden de servicio" y
+"ver el historial de servicios". Esto apunta a **registro completo**
+(no modo calculadora) para la primera parte de este ítem, y refuerza que
+el historial de servicios no necesita restricción `soloAdmin`.
+
+**Por qué esto no cierra el ítem todavía:**
+- Esa confirmación fue general, al mostrarle la pantalla tal cual está hoy
+  (sin distinción de rol en ningún campo) — no hubo una pregunta puntual
+  del tipo "¿y si deja la orden a crédito?". El caso de crédito (HU-27:
+  "Como Administrador, quiero registrar... a crédito") sigue sin
+  confirmación explícita.
+- Ya pasó antes en este proyecto que una confirmación de palabra en
+  reunión no reflejaba lo que el dueño terminaba de querer al precisarlo
+  después (ver HU-41: el equipo implementó un modelo de kilometraje a
+  partir de una mención rápida y tuvo que rehacerlo cuando el dueño
+  precisó la regla real — nota de cambio de alcance 26/11/2026). Por eso
+  no se da este punto por cerrado solo con el acta: se trata como
+  indicio a confirmar, no como decisión tomada.
+- No tocar código de este punto hasta tener esa confirmación puntual
+  (sigue aplicando la nota original de este ítem).
 
 - [ ] **¿Qué tan completo es el registro para el Empleado?** HU-22 dice en
-  general "Administrador y Empleado pueden registrar", pero no está
+  general "Administrador y Empleado pueden registrar", pero no estaba
   definido si eso es registro completo (persiste, como el Administrador) o
   si, igual que en Nueva Venta (donde el Empleado solo usa la pantalla como
   calculadora, sin persistir — HU-36), Órdenes de Servicio debería
   limitarse del mismo modo. Hoy `OrdenServicioScreen.tsx` no distingue nada
   por rol en el registro general, y `crearOrden` lo permite a cualquier
-  rol autenticado.
-- [ ] **El caso de crédito depende de esta misma decisión.** HU-27 dice
-  "Como Administrador, quiero registrar... a crédito" — hoy cualquier
-  Empleado puede hacerlo (`tipoPago: 'Crédito'` no valida rol ni en
-  `crearOrden` ni en el frontend). Si se decide "calculadora" para el
-  Empleado en general, este caso queda resuelto como parte de eso; si se
-  decide que el Empleado sí registra normalmente, este caso puntual (solo
-  crédito) necesita su propia validación de rol.
+  rol autenticado. **Indicio (sin confirmar puntualmente): registro
+  completo**, según sección 11.1 de `desiciones-alcance.md` — pendiente
+  confirmar con el dueño antes de dar por buena la implementación actual.
+- [ ] **El caso de crédito depende de esta misma decisión, y sigue sin
+  ningún indicio.** HU-27 dice "Como Administrador, quiero registrar... a
+  crédito" — hoy cualquier Empleado puede hacerlo (`tipoPago: 'Crédito'`
+  no valida rol ni en `crearOrden` ni en el frontend). Si se confirma
+  "registro completo" para el Empleado en general, este caso puntual
+  (solo crédito) probablemente necesite su propia validación de rol de
+  todos modos, dado el texto de HU-27 — pero es una pregunta aparte que
+  todavía no se le hizo al dueño y conviene llevarle junto con la
+  anterior.
 
 No tocar código de este punto hasta resolver la pregunta general.
 

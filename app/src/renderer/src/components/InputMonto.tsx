@@ -2,7 +2,8 @@
 //
 // Input de montos en guaraníes con punto de miles mientras se escribe
 // (regla 2 del dueño: 200.000 en vez de 200000). Extrae la lógica que ya
-// usaba ModalConfirmarCredito: solo acepta dígitos, formatea en vivo y
+// usaba ModalConfirmarCredito.tsx (hoy FormularioConfirmarCredito, mismo
+// archivo): solo acepta dígitos, formatea en vivo y
 // conserva la posición del cursor. El valor que maneja el padre es un
 // número normal (o '' si está vacío); el formato es solo visual.
 //

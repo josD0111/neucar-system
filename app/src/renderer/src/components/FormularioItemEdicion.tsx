@@ -195,10 +195,13 @@ export function FormularioItemEdicion({
       // Panel vacío (recién se agregó/actualizó un ítem, o se canceló la
       // edición): limpiar también los campos editables, para que no quede
       // "pegado" lo último cargado a la vista aunque estén deshabilitados.
-      // Mismo caso que ModalConfirmarCredito.tsx: el panel nunca se
-      // desmonta entre productos, por eso el reset manual acá en vez de
-      // key-remount (evaluado y descartado por el mismo motivo: cambia el
-      // ciclo de vida del componente sin que haya un bug real de por medio).
+      // Este panel (a diferencia de ModalConfirmarCredito.tsx desde Sprint 6)
+      // no vive dentro de un <Modal> que se monta/desmonta solo: el panel de
+      // edición es parte fija de la Franja B, siempre presente en pantalla,
+      // así que nunca se desmonta entre productos — de ahí el reset manual
+      // acá en vez de key-remount (evaluado y descartado por el mismo
+      // motivo: cambia el ciclo de vida del componente sin que haya un bug
+      // real de por medio).
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLotesDisponibles([])
       setCantidad(1)

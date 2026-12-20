@@ -1,7 +1,8 @@
 // src/renderer/src/components/Modal.tsx
 //
-// Contenedor genérico de modales (Sprint 4, punto 2). Misma estética que
-// ModalConfirmarCredito. El padre lo monta SOLO cuando hay que mostrarlo
+// Contenedor genérico de modales (Sprint 4, punto 2; desde Sprint 6 también
+// usado por ModalConfirmarCredito.tsx, migrado para no duplicar overlay/×/Esc).
+// El padre lo monta SOLO cuando hay que mostrarlo
 // (`{abierto && <Modal ...>}`), así los formularios de adentro se montan al
 // abrir y su foco inicial (useNavegacionConEnter) funciona.
 //
@@ -109,7 +110,30 @@ export function Modal({
           // el overlay, así que el margen que deja `calc()` se reparte solo,
           // mitad arriba y mitad abajo).
           maxHeight: 'min(640px, calc(100% - 64px))',
-          overflowY: 'auto'
+          // Sprint 6: el botón de cerrar quedaba fuera de vista al scrollear
+          // contenido largo (ej. deudas en Ficha de cliente), obligando a
+          // volver hasta arriba para cerrar. Una primera solución con
+          // `position: sticky` en el header de abajo se descartó: este
+          // `<div>` vive dentro de <EscalaApp> (ver más arriba en este mismo
+          // archivo), que agranda la interfaz con `transform: scale()` — un
+          // `transform` en un ancestro (no hace falta que sea el scroll
+          // container mismo) rompe `position: sticky` en los navegadores
+          // basados en Chromium: el header queda mal posicionado, pegado a
+          // mitad de camino en vez de fijo arriba (se vio en captura, con
+          // contenido tapando el header en lugar de quedar debajo). Mismo
+          // tipo de incompatibilidad que ya está documentada acá arriba para
+          // `position: fixed`.
+          //
+          // La solución robusta es no depender de `sticky` en absoluto:
+          // este `<div>` pasa a ser un contenedor flex en columna que NO
+          // scrollea (se saca `overflowY` de acá), con el header como hijo
+          // de alto fijo y un segundo `<div>` interno, más abajo, que es el
+          // único que scrollea (`overflowY: auto` ahí, envolviendo solo a
+          // `children`). Así el header queda SIEMPRE fuera del área de
+          // scroll — no hace falta ningún posicionamiento especial ni
+          // zIndex para evitar que el contenido se vea "por debajo".
+          display: 'flex',
+          flexDirection: 'column'
         }}
       >
         <div
@@ -117,7 +141,8 @@ export function Modal({
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            marginBottom: 'var(--space-3)'
+            marginBottom: 'var(--space-3)',
+            flexShrink: 0
           }}
         >
           <h3 id={tituloId} style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>
@@ -141,7 +166,12 @@ export function Modal({
             ×
           </button>
         </div>
-        {children}
+        {/* Único scroll del modal: antes vivía en el <div> padre (acá arriba),
+            ahora queda acotado a este envoltorio para que el header de arriba
+            quede siempre fuera del área que se desplaza. `minHeight: 0` es
+            necesario: sin eso, un hijo flex no se encoge por debajo del alto
+            de su contenido y el `overflowY` nunca llega a activarse. */}
+        <div style={{ overflowY: 'auto', minHeight: 0 }}>{children}</div>
       </div>
     </div>
   )

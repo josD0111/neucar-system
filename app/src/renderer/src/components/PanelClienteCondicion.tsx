@@ -386,7 +386,11 @@ export function PanelClienteCondicion({
               <button
                 type="submit"
                 disabled={guardando}
-                style={{ ...estiloBoton, background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}
+                style={{
+                  ...estiloBoton,
+                  background: 'var(--color-accent)',
+                  color: 'var(--color-on-accent)'
+                }}
               >
                 {guardando ? 'Guardando...' : 'Guardar y asignar'}
               </button>

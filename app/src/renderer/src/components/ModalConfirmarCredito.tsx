@@ -6,6 +6,22 @@
 // directo, sin pasar por acá — ver plan técnico). Pide el pago inicial
 // (HU-39) y la fecha prevista de pago (HU-10.2).
 //
+// Sprint 6: migrado para usar el <Modal> compartido (components/Modal.tsx)
+// en vez de su propio overlay a mano. Esto cambia el contrato del
+// componente: antes el padre lo renderizaba SIEMPRE (`<ModalConfirmarCredito
+// abierto={...} .../>`, sin desmontarlo nunca) y acá adentro se resolvía
+// con `if (!abierto) return null` — por eso hacía falta un useEffect que
+// reseteara el formulario a mano en cada apertura (si no, quedaban
+// "pegados" los datos de la venta anterior). <Modal> sigue el patrón
+// contrario: el padre lo monta SOLO cuando hay que mostrarlo
+// (`{abierto && <Modal>...}`), así que cada apertura es un componente
+// nuevo con estado limpio por defecto — ya no hace falta resetear nada a
+// mano, y de paso el `autoFocus` del campo de monto vuelve a funcionar en
+// cada apertura (antes, al no desmontarse nunca el input, solo funcionaba
+// la primera vez). Por eso este archivo ya NO exporta un modal completo:
+// exporta el formulario de adentro (`FormularioConfirmarCredito`), para que
+// el padre (VentaScreen.tsx) lo monte envuelto en `<Modal>`.
+//
 // Reglas de negocio (ver desiciones-alcance.md, secciones 2.4, 7.6 y 9.1):
 //  - Toda venta a crédito exige un pago inicial MAYOR A CERO. El dueño no
 //    precisó un mínimo — "mayor a cero" es una decisión PROVISIONAL del
@@ -27,7 +43,7 @@
 // aparte a POST /api/ventas/:id/pagos con estos mismos datos — confirmar
 // con el compañero cuál de las dos formas se va a implementar.
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { gs, posicionTrasNDigitos } from './formatoMoneda'
 
@@ -40,8 +56,7 @@ export interface DatosConfirmacionCredito {
   fechaPagoPrevista: string // 'YYYY-MM-DD'
 }
 
-interface ModalConfirmarCreditoProps {
-  abierto: boolean
+interface FormularioConfirmarCreditoProps {
   total: number
   onConfirmar: (datos: DatosConfirmacionCredito) => void
   onCancelar: () => void
@@ -56,38 +71,20 @@ function hoyMasUnMes(): string {
   return d.toISOString().slice(0, 10)
 }
 
-export function ModalConfirmarCredito({
-  abierto,
+export function FormularioConfirmarCredito({
   total,
   onConfirmar,
   onCancelar,
   confirmando = false
-}: ModalConfirmarCreditoProps): React.JSX.Element | null {
+}: FormularioConfirmarCreditoProps): React.JSX.Element {
+  // Sin useEffect de reseteo: el padre monta este componente de cero en
+  // cada apertura (ver <Modal> en VentaScreen.tsx), así que el estado
+  // inicial de cada useState ya alcanza para arrancar siempre limpio.
   const [monto, setMonto] = useState<number | ''>('')
   const refInputMonto = useRef<HTMLInputElement>(null)
   const [metodoPago, setMetodoPago] = useState<MetodoPago>('Efectivo')
   const [fechaPrevista, setFechaPrevista] = useState(hoyMasUnMes())
   const [error, setError] = useState<string | null>(null)
-
-  // El formulario es un solo componente que se reabre venta tras venta (no
-  // se desmonta), así que sin esto el pago inicial, la forma de pago y la
-  // fecha de la última venta quedaban "pegados" al abrir el modal de nuevo.
-  useEffect(() => {
-    if (abierto) {
-      // El modal nunca se desmonta entre ventas (se reabre el mismo
-      // componente), así que hace falta resetear a mano acá en vez de
-      // confiar en el estado inicial de useState. Alternativa (key-remount)
-      // evaluada y descartada: cambia el ciclo de vida del componente para
-      // resolver solo un lint, sin bug real detrás.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setMonto('')
-      setMetodoPago('Efectivo')
-      setFechaPrevista(hoyMasUnMes())
-      setError(null)
-    }
-  }, [abierto])
-
-  if (!abierto) return null
 
   const confirmar = (e: FormEvent): void => {
     e.preventDefault()
@@ -136,121 +133,99 @@ export function ModalConfirmarCredito({
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="tituloModalCredito"
+    <form
+      onSubmit={confirmar}
       style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0,0,0,0.45)',
         display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 60
+        flexDirection: 'column',
+        gap: 'var(--space-2)'
       }}
     >
-      <form
-        onSubmit={confirmar}
-        style={{
-          background: 'var(--color-surface)',
-          borderRadius: 'var(--radius)',
-          padding: 'var(--space-4)',
-          width: 400,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--space-2)'
-        }}
-      >
-        <h3 id="tituloModalCredito" style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>
-          Venta a crédito — pago inicial
-        </h3>
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-muted)' }}>
-          Total de la venta: <strong style={{ color: 'var(--color-text)' }}>Gs. {gs(total)}</strong>
-          . Toda venta a crédito necesita un pago inicial mayor a cero.
-        </p>
+      <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-muted)' }}>
+        Total de la venta: <strong style={{ color: 'var(--color-text)' }}>Gs. {gs(total)}</strong>.
+        Toda venta a crédito necesita un pago inicial mayor a cero.
+      </p>
 
-        <Campo label="Monto del pago inicial *">
-          <input
-            ref={refInputMonto}
-            type="text"
-            inputMode="numeric"
-            autoFocus
-            value={monto === '' ? '' : gs(monto)}
-            onChange={cambiarMonto}
-            placeholder="0"
-            style={estiloInput}
-          />
-        </Campo>
+      <Campo label="Monto del pago inicial *">
+        <input
+          ref={refInputMonto}
+          type="text"
+          inputMode="numeric"
+          autoFocus
+          value={monto === '' ? '' : gs(monto)}
+          onChange={cambiarMonto}
+          placeholder="0"
+          style={estiloInput}
+        />
+      </Campo>
 
-        <Campo label="Forma de pago del inicial">
-          <select
-            value={metodoPago}
-            onChange={(e) => setMetodoPago(e.target.value as MetodoPago)}
-            style={estiloInput}
-          >
-            {METODOS_PAGO.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-        </Campo>
+      <Campo label="Forma de pago del inicial">
+        <select
+          value={metodoPago}
+          onChange={(e) => setMetodoPago(e.target.value as MetodoPago)}
+          style={estiloInput}
+        >
+          {METODOS_PAGO.map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </select>
+      </Campo>
 
-        <Campo label="Fecha prevista de pago (sugerida: hoy + 1 mes, editable)">
-          <input
-            type="date"
-            value={fechaPrevista}
-            onChange={(e) => setFechaPrevista(e.target.value)}
-            style={estiloInput}
-          />
-        </Campo>
+      <Campo label="Fecha prevista de pago (sugerida: hoy + 1 mes, editable)">
+        <input
+          type="date"
+          value={fechaPrevista}
+          onChange={(e) => setFechaPrevista(e.target.value)}
+          style={estiloInput}
+        />
+      </Campo>
 
-        {monto !== '' && monto > 0 && (
-          <div
-            style={{
-              padding: '8px 10px',
-              borderRadius: 'var(--radius)',
-              background: 'var(--color-bg)',
-              border: '1px solid var(--color-border)'
-            }}
-          >
-            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text)' }}>
-              Saldo que queda pendiente:{' '}
-            </span>
-            <strong style={{ fontSize: 17, fontWeight: 800, color: 'var(--color-accent)' }}>
-              Gs. {gs(Math.max(0, total - monto))}
-            </strong>
-          </div>
-        )}
-
-        {error && <div style={{ color: 'var(--color-alert)', fontSize: 12 }}>{error}</div>}
-
+      {monto !== '' && monto > 0 && (
         <div
           style={{
-            display: 'flex',
-            justifyContent: 'flex-end',
-            gap: 'var(--space-2)',
-            marginTop: 'var(--space-2)'
+            padding: '8px 10px',
+            borderRadius: 'var(--radius)',
+            background: 'var(--color-bg)',
+            border: '1px solid var(--color-border)'
           }}
         >
-          <button
-            type="button"
-            onClick={onCancelar}
-            style={{ ...estiloBoton, background: 'var(--color-bg)', color: 'var(--color-text)' }}
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={confirmando}
-            style={{ ...estiloBoton, background: 'var(--color-ok)', color: 'var(--color-on-accent)' }}
-          >
-            {confirmando ? 'Guardando...' : 'Confirmar y guardar venta'}
-          </button>
+          <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text)' }}>
+            Saldo que queda pendiente:{' '}
+          </span>
+          <strong style={{ fontSize: 17, fontWeight: 800, color: 'var(--color-accent)' }}>
+            Gs. {gs(Math.max(0, total - monto))}
+          </strong>
         </div>
-      </form>
-    </div>
+      )}
+
+      {error && <div style={{ color: 'var(--color-alert)', fontSize: 12 }}>{error}</div>}
+
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'flex-end',
+          gap: 'var(--space-2)',
+          marginTop: 'var(--space-2)'
+        }}
+      >
+        <button
+          type="button"
+          onClick={onCancelar}
+          style={{ ...estiloBoton, background: 'var(--color-bg)', color: 'var(--color-text)' }}
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          disabled={confirmando}
+          style={{ ...estiloBoton, background: 'var(--color-ok)', color: 'var(--color-on-accent)' }}
+        >
+          {confirmando ? 'Guardando...' : 'Confirmar y guardar venta'}
+        </button>
+      </div>
+    </form>
   )
 }
 

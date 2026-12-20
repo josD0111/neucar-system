@@ -16,8 +16,9 @@
 // Al vivir dentro de un <Modal> (que el padre monta solo mientras está
 // abierto — ver Modal.tsx), este componente se monta de cero cada vez que
 // se abre, así que no necesita un useEffect para resetear sus campos al
-// reabrir (a diferencia de ModalConfirmarCredito.tsx, que reutiliza un
-// mismo formulario que nunca se desmonta).
+// reabrir (mismo patrón que ModalConfirmarCredito.tsx desde que se migró a
+// <Modal> en Sprint 6 — antes de eso reutilizaba un mismo formulario que
+// nunca se desmontaba y necesitaba un reseteo manual).
 //
 // Navegación con Enter (ajuste 05/12/2026): en la primera versión de este
 // archivo se reimplementó a mano el mismo patrón "Enter avanza al siguiente

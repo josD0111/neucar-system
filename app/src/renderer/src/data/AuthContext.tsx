@@ -93,9 +93,14 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       })
       return
     }
-    // Hay un token guardado: necesariamente ya existía al menos un usuario.
-    setHayUsuarios(true)
     apiFetch<{ usuario: Usuario }>('/api/auth/me', { token: guardado }).then((r) => {
+      // Hay un token guardado: necesariamente ya existía al menos un usuario.
+      // Se fija acá (junto con el resto) en vez de sincrónico en el cuerpo
+      // del efecto, para no disparar un setState síncrono dentro de un
+      // useEffect (react-hooks/set-state-in-effect) — el resultado es el
+      // mismo, solo que ahora se actualiza junto con usuario/token en un
+      // solo batch, en vez de en dos renders separados.
+      setHayUsuarios(true)
       if (r.ok) {
         setUsuario(r.data.usuario)
         setToken(guardado)

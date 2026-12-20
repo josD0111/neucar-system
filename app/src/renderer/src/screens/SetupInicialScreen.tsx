@@ -64,7 +64,9 @@ export function SetupInicialScreen(): React.JSX.Element {
   const nav = useNavegacionConEnter(() => void enviar())
 
   return (
-    <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div
+      style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+    >
       <form
         onSubmit={manejarEnvio}
         style={{

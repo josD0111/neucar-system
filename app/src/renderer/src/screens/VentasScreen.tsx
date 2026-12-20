@@ -795,7 +795,9 @@ export function VentasScreen(): React.JSX.Element {
                                   {v.cantidadItems} ítem{v.cantidadItems === 1 ? '' : 's'}
                                 </div>
 
-                                <span style={estiloBadge('var(--color-info)', 'var(--color-info-bg)')}>
+                                <span
+                                  style={estiloBadge('var(--color-info)', 'var(--color-info-bg)')}
+                                >
                                   {v.metodoPago}
                                 </span>
 

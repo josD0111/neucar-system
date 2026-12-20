@@ -9,8 +9,9 @@
 //   - Franja B: Formulario de edición del ítem seleccionado (manual por lote).
 //   - Franja C: Tabla de detalle de ítems de la venta (edición al hacer clic).
 //   - Franja D: Footer con totales, método de pago y confirmación.
-//   - Modales: ModalConfirmarCredito (pago inicial obligatorio > 0 + fecha prevista)
-//              y diálogo de éxito con acceso directo al comprobante PDF (HU-21).
+//   - Modales: FormularioConfirmarCredito, dentro de <Modal> (pago inicial
+//              obligatorio > 0 + fecha prevista) y diálogo de éxito con
+//              acceso directo al comprobante PDF (HU-21).
 //
 // Soporte de roles:
 //   - Administrador: flujo completo con reparto automático editable entre lotes,
@@ -42,9 +43,10 @@ import {
 import { TablaDetalleVenta, type LineaVenta } from '../components/TablaDetalleVenta'
 import { FooterVenta, type MetodoPago } from '../components/FooterVenta'
 import {
-  ModalConfirmarCredito,
+  FormularioConfirmarCredito,
   type DatosConfirmacionCredito
 } from '../components/ModalConfirmarCredito'
+import { Modal } from '../components/Modal'
 
 // Mismo criterio de formato que CobroCredito.tsx / VentasScreen.tsx /
 // HistorialServiciosScreen.tsx / TablaDetalleVenta.tsx / FooterVenta.tsx:
@@ -364,7 +366,11 @@ export function VentaScreen(): React.JSX.Element {
           const actualizado = r.data
           const stockMinimo = actualizado.stockMinimo
           if (stockMinimo != null && actualizado.stock <= stockMinimo) {
-            productosStockBajo.push({ nombre: actualizado.nombre, stock: actualizado.stock, stockMinimo })
+            productosStockBajo.push({
+              nombre: actualizado.nombre,
+              stock: actualizado.stock,
+              stockMinimo
+            })
           }
         })
       )
@@ -433,9 +439,10 @@ export function VentaScreen(): React.JSX.Element {
           los errores más frecuentes se disparan desde Franja D (al final del
           flujo vertical), con la pantalla scrolleada hacia abajo, y antes
           quedaban fuera de la vista sin ningún indicio visual.
-          z-index 50: por debajo de ModalConfirmarCredito (60) y del modal de
-          Venta exitosa (70), porque esos dos son interacciones que el
-          usuario tiene que resolver antes de ver cualquier otra cosa. */}
+          z-index 50: por debajo del modal de confirmación de crédito (60,
+          vía <Modal>) y del modal de Venta exitosa (70), porque esos dos
+          son interacciones que el usuario tiene que resolver antes de ver
+          cualquier otra cosa. */}
       {error && (
         <div
           role="alert"
@@ -560,14 +567,24 @@ export function VentaScreen(): React.JSX.Element {
         onCancelar={handleCancelarVenta}
       />
 
-      {/* Modal: Confirmación de venta a Crédito (Pago Inicial + Fecha Prevista) */}
-      <ModalConfirmarCredito
-        abierto={modalCreditoAbierto}
-        total={total}
-        confirmando={guardando}
-        onConfirmar={(datos) => void ejecutarRegistroVenta(datos)}
-        onCancelar={() => setModalCreditoAbierto(false)}
-      />
+      {/* Modal: Confirmación de venta a Crédito (Pago Inicial + Fecha Prevista).
+          Sprint 6: migrado a <Modal> (overlay/×/Esc compartidos) — se monta
+          solo mientras modalCreditoAbierto es true, así FormularioConfirmarCredito
+          arranca siempre con estado limpio (ver comentario en ese archivo). */}
+      {modalCreditoAbierto && (
+        <Modal
+          titulo="Venta a crédito — pago inicial"
+          ancho={400}
+          onCerrar={() => setModalCreditoAbierto(false)}
+        >
+          <FormularioConfirmarCredito
+            total={total}
+            confirmando={guardando}
+            onConfirmar={(datos) => void ejecutarRegistroVenta(datos)}
+            onCancelar={() => setModalCreditoAbierto(false)}
+          />
+        </Modal>
+      )}
 
       {/* Modal: Venta exitosa con descarga de comprobante en PDF */}
       {ventaExitosa && (

@@ -94,7 +94,11 @@ export async function contarAdministradores(db: Db): Promise<number> {
 // columna es única en el esquema, pero se valida antes de insertar/editar
 // para poder devolver un mensaje claro en vez de un error de la base).
 // "excluirId" evita que un usuario se compare consigo mismo al editarlo.
-async function usuarioLoginEnUso(db: Db, usuarioLogin: string, excluirId?: number): Promise<boolean> {
+async function usuarioLoginEnUso(
+  db: Db,
+  usuarioLogin: string,
+  excluirId?: number
+): Promise<boolean> {
   const [fila] = await db
     .select({ id: usuarios.id })
     .from(usuarios)
@@ -109,19 +113,22 @@ const MIN_CONTRASENA = 4
 const MAX_CONTRASENA = 200
 
 // Valida nombre y usuario de login. Reutilizada por crear y editar.
-function validarNombreYLogin(
-  body: unknown
-): Resultado<{ nombre: string; usuarioLogin: string }> {
+function validarNombreYLogin(body: unknown): Resultado<{ nombre: string; usuarioLogin: string }> {
   const b = (body ?? {}) as Record<string, unknown>
 
   const nombre = typeof b.nombre === 'string' ? b.nombre.trim() : ''
   if (!nombre) return { ok: false, status: 400, mensaje: 'El nombre es obligatorio' }
   if (nombre.length > MAX_NOMBRE) {
-    return { ok: false, status: 400, mensaje: `El nombre es demasiado largo (máximo ${MAX_NOMBRE} caracteres)` }
+    return {
+      ok: false,
+      status: 400,
+      mensaje: `El nombre es demasiado largo (máximo ${MAX_NOMBRE} caracteres)`
+    }
   }
 
   const usuarioLogin = typeof b.usuarioLogin === 'string' ? b.usuarioLogin.trim() : ''
-  if (!usuarioLogin) return { ok: false, status: 400, mensaje: 'El usuario de login es obligatorio' }
+  if (!usuarioLogin)
+    return { ok: false, status: 400, mensaje: 'El usuario de login es obligatorio' }
   if (usuarioLogin.length > MAX_LOGIN) {
     return {
       ok: false,
@@ -213,7 +220,10 @@ export async function listarUsuarios(db: Db): Promise<SesionUsuario[]> {
   return filas.map(filaAUsuario)
 }
 
-async function obtenerUsuarioPorId(db: Db, id: number): Promise<typeof usuarios.$inferSelect | null> {
+async function obtenerUsuarioPorId(
+  db: Db,
+  id: number
+): Promise<typeof usuarios.$inferSelect | null> {
   const [fila] = await db.select().from(usuarios).where(eq(usuarios.id, id)).limit(1)
   return fila ?? null
 }
@@ -239,7 +249,11 @@ export async function editarUsuario(
     return { ok: false, status: 409, mensaje: 'Ya existe un usuario con ese nombre de usuario' }
   }
 
-  if (actual.rol === 'Administrador' && vRol.data === 'Empleado' && (await contarAdministradores(db)) <= 1) {
+  if (
+    actual.rol === 'Administrador' &&
+    vRol.data === 'Empleado' &&
+    (await contarAdministradores(db)) <= 1
+  ) {
     return {
       ok: false,
       status: 400,
@@ -258,14 +272,21 @@ export async function editarUsuario(
 
 // Cambia solo la contraseña de un usuario existente (ruta separada de
 // `editarUsuario` para no mezclar esa validación con la de los otros campos).
-export async function cambiarContrasena(db: Db, id: number, contrasena: unknown): Promise<Resultado<null>> {
+export async function cambiarContrasena(
+  db: Db,
+  id: number,
+  contrasena: unknown
+): Promise<Resultado<null>> {
   const actual = await obtenerUsuarioPorId(db, id)
   if (!actual) return { ok: false, status: 404, mensaje: 'Usuario no encontrado' }
 
   const v = validarContrasenaNueva(contrasena)
   if (!v.ok) return v
 
-  await db.update(usuarios).set({ contrasena: hashContrasena(v.data) }).where(eq(usuarios.id, id))
+  await db
+    .update(usuarios)
+    .set({ contrasena: hashContrasena(v.data) })
+    .where(eq(usuarios.id, id))
   return { ok: true, data: null }
 }
 

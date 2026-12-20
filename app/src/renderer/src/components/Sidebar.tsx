@@ -106,7 +106,9 @@ export function Sidebar({ pantallaActiva, onCambiarPantalla }: SidebarProps): Re
         <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Sistema de taller</div>
       </div>
 
-      <nav style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '0 var(--space-3)' }}>
+      <nav
+        style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '0 var(--space-3)' }}
+      >
         {items
           .filter((item) => !item.soloAdmin || usuario?.rol === 'Administrador')
           .map((item) => (

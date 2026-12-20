@@ -66,9 +66,19 @@ export function CompraScreen(): React.JSX.Element {
   // cuando cambia la búsqueda para no arrastrar una página larga de la
   // búsqueda anterior.
   const [porPagina, setPorPagina] = useState(10)
-  useEffect(() => {
+  // Reseteo durante el render (no en un useEffect, que dispararía un
+  // setState síncrono dentro del efecto — react-hooks/set-state-in-effect):
+  // se compara `q` contra el valor visto en el render anterior y, si
+  // cambió, se ajustan ambos estados ya mismo. React vuelve a renderizar
+  // con los valores nuevos antes de pintar nada, así que no hay parpadeo
+  // ni un render de más — mismo resultado que el efecto, sin el efecto.
+  // (Patrón recomendado por React para "ajustar estado cuando cambia un
+  // prop/valor": https://react.dev/learn/you-might-not-need-an-effect)
+  const [qVisto, setQVisto] = useState(q)
+  if (q !== qVisto) {
+    setQVisto(q)
     setPorPagina(10)
-  }, [q])
+  }
 
   const proveedores = useProveedores(token)
   const categorias = useCategorias(token)
