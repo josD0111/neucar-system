@@ -148,15 +148,20 @@ export function FormularioProductoNuevo({
     flexWrap: 'wrap'
   }
   const subtitulo: React.CSSProperties = {
-    fontSize: 12,
+    fontSize: 14,
     color: 'var(--color-text-muted)',
     margin: '0 0 var(--space-2) 0'
   }
+  // Mismo tamaño para todas las etiquetas de campo de este formulario (antes
+  // 11px, el valor por defecto de Campo). Se pasa explícito en cada <Campo>
+  // / SelectorBuscable en vez de tocar el default del componente, que es
+  // compartido por el resto de los formularios del sistema.
+  const estiloEtiquetaCampo: React.CSSProperties = { fontSize: 13 }
 
   const contenido = (
     <div {...nav}>
       <div style={filaCampos}>
-        <Campo label="Nombre del producto">
+        <Campo label="Nombre del producto" estiloEtiqueta={estiloEtiquetaCampo}>
           <input
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
@@ -174,6 +179,7 @@ export function FormularioProductoNuevo({
           maxLargoNombre={80}
           placeholderBuscar="Buscar categoría..."
           placeholderNuevo="Nombre de la categoría"
+          estiloEtiquetaCampo={estiloEtiquetaCampo}
         />
         <SelectorBuscable
           items={marcas}
@@ -186,6 +192,7 @@ export function FormularioProductoNuevo({
           tituloAlta="Nueva marca"
           placeholderBuscar="Buscar marca..."
           placeholderNuevo="Nombre de la marca"
+          estiloEtiquetaCampo={estiloEtiquetaCampo}
         />
       </div>
 
@@ -203,8 +210,9 @@ export function FormularioProductoNuevo({
             maxLargoNombre={150}
             placeholderBuscar="Buscar proveedor..."
             placeholderNuevo="Nombre del proveedor"
+            estiloEtiquetaCampo={estiloEtiquetaCampo}
           />
-          <Campo label="Fecha">
+          <Campo label="Fecha" estiloEtiqueta={estiloEtiquetaCampo}>
             <input
               type="date"
               value={fecha}
@@ -213,7 +221,7 @@ export function FormularioProductoNuevo({
               style={estiloInput}
             />
           </Campo>
-          <Campo label="Cantidad">
+          <Campo label="Cantidad" estiloEtiqueta={estiloEtiquetaCampo}>
             <input
               type="number"
               min={1}
@@ -224,7 +232,7 @@ export function FormularioProductoNuevo({
               style={{ ...estiloInput, width: 70 }}
             />
           </Campo>
-          <Campo label="Precio compra (unit.)">
+          <Campo label="Precio compra (unit.)" estiloEtiqueta={estiloEtiquetaCampo}>
             <InputMonto
               valor={precioCompra}
               onCambiar={setPrecioCompra}
@@ -233,7 +241,7 @@ export function FormularioProductoNuevo({
               style={{ ...estiloInput, width: 120 }}
             />
           </Campo>
-          <Campo label="Garantía proveedor (meses)">
+          <Campo label="Garantía proveedor (meses)" estiloEtiqueta={estiloEtiquetaCampo}>
             <input
               type="number"
               value={garantia}
@@ -242,7 +250,7 @@ export function FormularioProductoNuevo({
               style={{ ...estiloInput, width: 90 }}
             />
           </Campo>
-          <Campo label="N° factura (opcional)">
+          <Campo label="N° factura (opcional)" estiloEtiqueta={estiloEtiquetaCampo}>
             <input
               value={factura}
               onChange={(e) => setFactura(e.target.value)}
@@ -255,7 +263,7 @@ export function FormularioProductoNuevo({
       <div style={separador}>
         <p style={subtitulo}>Precio de venta y stock</p>
         <div style={filaCampos}>
-          <Campo label="Precio de venta">
+          <Campo label="Precio de venta" estiloEtiqueta={estiloEtiquetaCampo}>
             <InputMonto
               valor={precioBase}
               onCambiar={setPrecioBase}
@@ -264,7 +272,7 @@ export function FormularioProductoNuevo({
               style={{ ...estiloInput, width: 120 }}
             />
           </Campo>
-          <Campo label="Stock mínimo (opcional)">
+          <Campo label="Stock mínimo (opcional)" estiloEtiqueta={estiloEtiquetaCampo}>
             <input
               type="number"
               value={stockMinimo}

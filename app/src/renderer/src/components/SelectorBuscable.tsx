@@ -42,7 +42,8 @@ export function SelectorBuscable<T extends ItemConNombre>({
   placeholderBuscar,
   placeholderNuevo,
   tituloAlta,
-  maxLargoNombre
+  maxLargoNombre,
+  estiloEtiquetaCampo
 }: {
   items: T[]
   valor: number | ''
@@ -60,6 +61,10 @@ export function SelectorBuscable<T extends ItemConNombre>({
   tituloAlta?: string
   // Largo máximo del nombre nuevo (el servidor también lo valida).
   maxLargoNombre?: number
+  // Override puntual del estilo de la etiqueta (ej. fontSize), pasado tal
+  // cual al `Campo` interno. Opcional, no cambia el comportamiento donde no
+  // se usa.
+  estiloEtiquetaCampo?: React.CSSProperties
 }): React.JSX.Element {
   const listboxId = useId()
   const contenedorRef = useRef<HTMLDivElement>(null)
@@ -368,7 +373,7 @@ export function SelectorBuscable<T extends ItemConNombre>({
 
   return (
     <>
-      <Campo label={etiquetaCampo}>
+      <Campo label={etiquetaCampo} estiloEtiqueta={estiloEtiquetaCampo}>
         <div ref={contenedorRef} style={{ display: 'flex', gap: 4 }}>
           <div ref={cajaRef} style={{ position: 'relative', width: 220 }}>
             <input
@@ -392,6 +397,7 @@ export function SelectorBuscable<T extends ItemConNombre>({
               style={{
                 ...estiloInput,
                 width: '100%',
+                fontSize: 14,
                 paddingRight: texto ? 22 : estiloInput.padding
               }}
             />
@@ -502,7 +508,38 @@ export function SelectorBuscable<T extends ItemConNombre>({
             <button
               type="button"
               onClick={abrirAlta}
-              style={estiloBotonSecundario}
+              // Intento anterior (descartado): un `height` en píxeles fijos.
+              // La app aplica un zoom global de 1.15 vía
+              // `webContents.setZoomFactor()` (ver comentario en
+              // tokens.css), así que cualquier píxel que se fije acá se
+              // termina viendo multiplicado x1.15 en pantalla — perseguir
+              // un número fijo es frágil (y encima ese factor es ajustable).
+              //
+              // El fix real: no fijar una altura, dejar que el botón la
+              // calcule exactamente igual que el input de al lado. Ambos
+              // son controles de formulario, así que a ambos Chromium les
+              // fuerza el mismo `line-height: normal !important` desde su
+              // hoja de estilos nativa (ver appearance más abajo) — con el
+              // mismo borde (1px) y el mismo padding vertical, dan
+              // exactamente la misma altura sin necesidad de ningún número
+              // mágico. Lo único que sobraba era el padding vertical de
+              // estiloBotonSecundario (6px, contra los 4px de estiloInput):
+              // esos 2px de más por lado (4px en total) eran toda la
+              // diferencia. Se pisa el padding vertical a 4px, igual que el
+              // input, y se deja el horizontal (14px) como estaba.
+              //
+              // `appearance: none` sigue haciendo falta: sin esto, el botón
+              // se dibuja con el chrome nativo del sistema operativo, que
+              // trae su propio padding/alto interno y rompe esta igualdad
+              // aunque el padding de acá esté bien calculado.
+              style={{
+                ...estiloBotonSecundario,
+                boxSizing: 'border-box',
+                fontSize: 14,
+                padding: '4px 14px',
+                WebkitAppearance: 'none',
+                appearance: 'none'
+              }}
               title={etiquetaBotonNuevo}
             >
               {etiquetaBotonNuevo}

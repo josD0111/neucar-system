@@ -25,6 +25,7 @@ import { ModalConfirmarBaja } from '../components/ModalConfirmarBaja'
 import { FormularioEdicionLote } from '../components/FormularioEdicionLote'
 import { FormularioEdicionProducto } from '../components/FormularioEdicionProducto'
 import { FormularioProductoNuevo } from '../components/FormularioProductoNuevo'
+import { SelectorBuscable } from '../components/SelectorBuscable'
 import {
   Campo,
   MensajeError,
@@ -418,89 +419,76 @@ export function StockScreen(): React.JSX.Element {
       </div>
 
       <Panel>
-        <div
-          style={{
-            display: 'flex',
-            gap: 'var(--space-3)',
-            alignItems: 'flex-end',
-            flexWrap: 'wrap'
-          }}
-        >
-          <Campo label="Buscar por nombre">
-            <input
-              value={q}
-              onChange={(e) => cambiarQ(e.target.value)}
-              placeholder="Ej: filtro, batería..."
-              style={{ ...estiloInput, width: 180, height: 31, boxSizing: 'border-box' }}
-            />
-          </Campo>
-          <Campo label="Categoría">
-            <select
-              value={categoriaId}
-              onChange={(e) =>
-                cambiarCategoriaId(e.target.value === '' ? '' : Number(e.target.value))
-              }
-              style={{ ...estiloInput, height: 31, boxSizing: 'border-box' }}
-            >
-              <option value="">Todas</option>
-              {categorias.datos.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nombre}
-                </option>
-              ))}
-            </select>
-          </Campo>
-          <Campo label="Marca">
-            <select
-              value={marcaFiltro}
-              onChange={(e) =>
-                cambiarMarcaFiltro(e.target.value === '' ? '' : Number(e.target.value))
-              }
-              style={{ ...estiloInput, height: 31, boxSizing: 'border-box' }}
-            >
-              <option value="">Todas</option>
-              {marcas.datos.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.nombre}
-                </option>
-              ))}
-            </select>
-          </Campo>
-
-          {/* Separador vertical: lo que sigue son "modos de vista" sobre el
-              listado, distinto de filtrar por un criterio puntual. */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+          {/* Primera fila: filtros por criterio puntual (nombre, categoría,
+              marca). */}
           <div
-            aria-hidden
-            style={{ width: 1, alignSelf: 'stretch', background: 'var(--color-border)' }}
-          />
+            style={{
+              display: 'flex',
+              gap: 'var(--space-3)',
+              alignItems: 'flex-end',
+              flexWrap: 'wrap'
+            }}
+          >
+            <Campo label="Buscar por nombre" estiloEtiqueta={{ fontSize: 14 }}>
+              <input
+                value={q}
+                onChange={(e) => cambiarQ(e.target.value)}
+                placeholder="Ej: filtro, batería..."
+                style={{
+                  ...estiloInput,
+                  width: 180,
+                  boxSizing: 'border-box',
+                  fontSize: 14
+                }}
+              />
+            </Campo>
+            {/* Antes eran <select> nativos (Sprint 6: con muchas categorías o
+                marcas, el selector crecía indefinidamente de alto). Mismo
+                componente y mismo criterio que el filtro de Proveedor en
+                HistorialComprasScreen.tsx: sin onCrear/etiquetaBotonNuevo, queda
+                de solo selección/búsqueda (ver comentario en
+                SelectorBuscable.tsx), y el placeholder "Todas las..." cumple el
+                rol de la opción "Todas" que tenía el <select>. */}
+            <SelectorBuscable
+              items={categorias.datos}
+              valor={categoriaId}
+              onCambiar={cambiarCategoriaId}
+              etiquetaCampo="Categoría"
+              placeholderBuscar="Todas las categorías"
+              estiloEtiquetaCampo={{ fontSize: 14 }}
+            />
+            <SelectorBuscable
+              items={marcas.datos}
+              valor={marcaFiltro}
+              onCambiar={cambiarMarcaFiltro}
+              etiquetaCampo="Marca"
+              placeholderBuscar="Todas las marcas"
+              estiloEtiquetaCampo={{ fontSize: 14 }}
+            />
+          </div>
 
-          {/* Etiqueta invisible para mantener la altura alineada con los
-              campos que sí tienen etiqueta visible arriba. */}
-          <Campo label={'\u00A0'}>
-            <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-              <FiltroToggle checked={soloConStock} onChange={cambiarSoloConStock}>
-                Solo con existencias
-              </FiltroToggle>
-              <FiltroToggle
-                checked={verStockBajo}
-                onChange={cambiarVerStockBajo}
-                colorActivo="alert"
-              >
-                Solo stock bajo
-              </FiltroToggle>
-            </div>
-          </Campo>
+          {/* Segunda fila: "modos de vista" sobre el listado, distinto de
+              filtrar por un criterio puntual — ya no comparten fila con los
+              campos de arriba, así que no hace falta el separador vertical
+              que antes los distinguía. */}
+          <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
+            <FiltroToggle checked={soloConStock} onChange={cambiarSoloConStock}>
+              Solo con existencias
+            </FiltroToggle>
+            <FiltroToggle checked={verStockBajo} onChange={cambiarVerStockBajo} colorActivo="alert">
+              Solo stock bajo
+            </FiltroToggle>
 
-          {hayFiltrosActivos && (
-            <Campo label={'\u00A0'}>
+            {hayFiltrosActivos && (
               <button
                 onClick={limpiarFiltros}
                 style={{ ...estiloBotonSecundario, height: 31, padding: '0 10px', fontSize: 12 }}
               >
                 Limpiar filtros
               </button>
-            </Campo>
-          )}
+            )}
+          </div>
         </div>
 
         {errorListado && <MensajeError mensaje={errorListado} />}
@@ -560,12 +548,10 @@ export function StockScreen(): React.JSX.Element {
                         </button>
                       </td>
                       <td style={{ padding: 8, fontWeight: abierto ? 600 : 400 }}>{p.nombre}</td>
-                      <td style={{ padding: 8, color: 'var(--color-text-muted)' }}>
+                      <td style={{ padding: 8 }}>
                         {p.marcaId != null ? nombreMarca(p.marcaId) : '—'}
                       </td>
-                      <td style={{ padding: 8, color: 'var(--color-text-muted)' }}>
-                        {nombreCategoria(p.categoriaId)}
-                      </td>
+                      <td style={{ padding: 8 }}>{nombreCategoria(p.categoriaId)}</td>
                       <td className="font-data" style={{ padding: 8 }}>
                         {Number(p.precioBase).toLocaleString('es-PY')}
                       </td>

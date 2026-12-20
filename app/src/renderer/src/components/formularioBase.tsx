@@ -31,14 +31,28 @@ export function Panel({
 
 export function Campo({
   label,
-  children
+  children,
+  estiloEtiqueta
 }: {
   label: string
   children: React.ReactNode
+  // Override puntual de estilo para la etiqueta (ej. fontSize). Opcional:
+  // sin esto, el comportamiento es el de siempre (fontSize 11) para no
+  // afectar a los formularios/filtros que ya usan este componente.
+  estiloEtiqueta?: React.CSSProperties
 }): React.JSX.Element {
   return (
     <div>
-      <label style={{ fontSize: 11, color: 'var(--color-text)', display: 'block' }}>{label}</label>
+      <label
+        style={{
+          fontSize: 11,
+          color: 'var(--color-text)',
+          display: 'block',
+          ...estiloEtiqueta
+        }}
+      >
+        {label}
+      </label>
       {children}
     </div>
   )
