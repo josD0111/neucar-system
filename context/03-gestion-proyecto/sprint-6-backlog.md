@@ -82,60 +82,47 @@ A definir entre los dos antes de implementar:
 4. Relación con B.4 (buscar por producto en Historial de ventas) — evaluar
    junto, no por separado, para no tocar `listarVentas` dos veces.
 
-### A.3 Órdenes de servicio — nivel de acceso del Empleado sin decidir
+### A.3 Órdenes de servicio — nivel de acceso del Empleado (CONFIRMADO 20/12/2026)
 
-*Ver auditoría: `resultado-punto2-plan-preparcion-sprint06.md`. El
-Empleado sí puede interactuar con Historial de servicios — eso no es un
-hueco, HU-36 no lo restringe. Lo que falta decidir es el alcance del
-Empleado en el **registro** de una orden, con dos partes de la misma
-pregunta.*
+**Decisión del dueño, puntual y confirmada (no es indicio):** en Órdenes de
+servicio el Empleado tiene el mismo nivel de acceso que el Administrador.
+Puede registrar una orden completa (contado o crédito) y dar de alta
+cliente y vehículo nuevos desde ese flujo. **No** puede cobrar pagos ni
+editar/deshabilitar clientes — eso sigue siendo solo Administrador (HU-36
+sigue vigente para esas dos acciones puntuales).
 
-**Actualización 20/12/2026 — indicio fuerte, todavía NO confirmado
-puntualmente con el dueño:** releyendo `reunion-sprint05--2026-12-16.md`
-(y su traslado a `desiciones-alcance.md`, sección 11.1), el dueño vio el
-sistema funcionando con el rol Empleado y confirmó sin objeciones, entre
-otras cosas, que el Empleado "puede registrar una orden de servicio" y
-"ver el historial de servicios". Esto apunta a **registro completo**
-(no modo calculadora) para la primera parte de este ítem, y refuerza que
-el historial de servicios no necesita restricción `soloAdmin`.
+**Estado (verificado contra el código el 21/12/2026): implementación
+completa, documentación al día.** Lo único pendiente de todo el ítem son
+los dos tests explícitos mencionados abajo (registro de orden a crédito
+por Empleado, y 403 en pagos) — el repo no tiene todavía tests de
+rutas/roles, solo `garantia.test.ts` y `repartoLotes.test.ts` (otra
+lógica).
 
-**Por qué esto no cierra el ítem todavía:**
-- Esa confirmación fue general, al mostrarle la pantalla tal cual está hoy
-  (sin distinción de rol en ningún campo) — no hubo una pregunta puntual
-  del tipo "¿y si deja la orden a crédito?". El caso de crédito (HU-27:
-  "Como Administrador, quiero registrar... a crédito") sigue sin
-  confirmación explícita.
-- Ya pasó antes en este proyecto que una confirmación de palabra en
-  reunión no reflejaba lo que el dueño terminaba de querer al precisarlo
-  después (ver HU-41: el equipo implementó un modelo de kilometraje a
-  partir de una mención rápida y tuvo que rehacerlo cuando el dueño
-  precisó la regla real — nota de cambio de alcance 26/11/2026). Por eso
-  no se da este punto por cerrado solo con el acta: se trata como
-  indicio a confirmar, no como decisión tomada.
-- No tocar código de este punto hasta tener esa confirmación puntual
-  (sigue aplicando la nota original de este ítem).
-
-- [ ] **¿Qué tan completo es el registro para el Empleado?** HU-22 dice en
-  general "Administrador y Empleado pueden registrar", pero no estaba
-  definido si eso es registro completo (persiste, como el Administrador) o
-  si, igual que en Nueva Venta (donde el Empleado solo usa la pantalla como
-  calculadora, sin persistir — HU-36), Órdenes de Servicio debería
-  limitarse del mismo modo. Hoy `OrdenServicioScreen.tsx` no distingue nada
-  por rol en el registro general, y `crearOrden` lo permite a cualquier
-  rol autenticado. **Indicio (sin confirmar puntualmente): registro
-  completo**, según sección 11.1 de `desiciones-alcance.md` — pendiente
-  confirmar con el dueño antes de dar por buena la implementación actual.
-- [ ] **El caso de crédito depende de esta misma decisión, y sigue sin
-  ningún indicio.** HU-27 dice "Como Administrador, quiero registrar... a
-  crédito" — hoy cualquier Empleado puede hacerlo (`tipoPago: 'Crédito'`
-  no valida rol ni en `crearOrden` ni en el frontend). Si se confirma
-  "registro completo" para el Empleado en general, este caso puntual
-  (solo crédito) probablemente necesite su propia validación de rol de
-  todos modos, dado el texto de HU-27 — pero es una pregunta aparte que
-  todavía no se le hizo al dueño y conviene llevarle junto con la
-  anterior.
-
-No tocar código de este punto hasta resolver la pregunta general.
+- [x] **Registro de orden, contado o crédito.** Ya funciona así:
+  `crearOrden` nunca restringió `tipoPago` por rol. Falta: agregar test que
+  lo deje confirmado (Empleado → 201 con `tipoPago: 'Crédito'`) para que no
+  se reintroduzca por error.
+- [x] **Alta de cliente desde Órdenes de servicio.** **Hecho y verificado
+  (21/12/2026):** `POST /api/clientes` ya no tiene `requireRole`
+  (ver comentario de "Reapertura parcial" al inicio de `routes/clientes.ts`);
+  `PUT /:id` y `PATCH /:id/estado` siguen con `requireRole('Administrador')`
+  sin cambios. `OrdenServicioScreen.tsx` muestra "+ Cliente nuevo" sin
+  condicionar por rol (línea ~538, con comentario explícito citando esta
+  decisión).
+- [x] **Alta de vehículo desde Órdenes de servicio.** **Verificado:** `POST
+  /api/vehiculos` sigue sin restricción de rol (solo `requireAuth`), ya
+  coincide con lo pedido.
+- [x] **Verificar que `CobroCredito.tsx` siga con `esAdmin`.** **Verificado
+  (21/12/2026):** el componente sigue condicionando el cobro a `esAdmin`
+  (líneas 114/176/225) y las rutas `POST /api/pagos/venta/:ventaId` y
+  `/orden/:ordenServicioId` siguen con `requireRole('Administrador')`. **Sigue
+  faltando** el test explícito (Empleado → 403) — el repo todavía no tiene
+  tests de rutas/roles, solo `garantia.test.ts` y `repartoLotes.test.ts`.
+- [x] Actualizar `desiciones-alcance.md` con esta decisión. **Hecho:** ya
+  existía la sección 12 (con el detalle de la decisión) y las secciones 1 y
+  9.6 actualizadas; se corrigió el párrafo final de la sección 12, que
+  todavía decía "Pendiente de implementación" pese a estar implementado —
+  ahora refleja que solo falta el ítem de tests de abajo.
 
 ---
 

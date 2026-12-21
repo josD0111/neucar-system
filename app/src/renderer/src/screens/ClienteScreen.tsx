@@ -329,22 +329,23 @@ export function ClienteScreen(): React.JSX.Element {
             />
             Mostrar deshabilitados
           </label>
-          {esAdmin && (
-            <button
-              onClick={() => setModalCliente('nuevo')}
-              style={{
-                marginLeft: 'auto',
-                padding: 'var(--space-2) var(--space-3)',
-                border: 'none',
-                borderRadius: 'var(--radius)',
-                background: 'var(--color-accent)',
-                color: 'var(--color-on-accent)',
-                fontWeight: 600
-              }}
-            >
-              Nuevo cliente
-            </button>
-          )}
+          {/* Decisión del dueño (20/12/2026, A.3 de sprint-6-backlog.md): el
+              alta de cliente ya no es exclusiva de Administrador (editar y
+              deshabilitar/habilitar, más abajo, siguen siéndolo). */}
+          <button
+            onClick={() => setModalCliente('nuevo')}
+            style={{
+              marginLeft: 'auto',
+              padding: 'var(--space-2) var(--space-3)',
+              border: 'none',
+              borderRadius: 'var(--radius)',
+              background: 'var(--color-accent)',
+              color: 'var(--color-on-accent)',
+              fontWeight: 600
+            }}
+          >
+            Nuevo cliente
+          </button>
         </div>
 
         {errorLista && (
@@ -462,10 +463,13 @@ export function ClienteScreen(): React.JSX.Element {
         )}
       </Panel>
 
-      {/* Modal de alta / edición. `esAdmin` es una segunda barrera: sin los
-          botones de arriba el Empleado no debería llegar a `modalCliente !== null`,
-          pero el servidor igual rechazaría el guardado. */}
-      {modalCliente !== null && esAdmin && (
+      {/* Modal de alta / edición. El alta ('nuevo') está habilitada para
+          cualquier rol (ver botón de arriba); la edición de un cliente
+          existente sigue detrás de `esAdmin` como segunda barrera — sin el
+          botón "Editar" (solo Administrador, más arriba) el Empleado no
+          debería llegar a `modalCliente` con un objeto cliente, pero el
+          servidor igual rechazaría el guardado (PUT /:id). */}
+      {modalCliente !== null && (modalCliente === 'nuevo' || esAdmin) && (
         <Modal
           titulo={modalCliente === 'nuevo' ? 'Nuevo cliente' : 'Editar cliente'}
           ancho={460}

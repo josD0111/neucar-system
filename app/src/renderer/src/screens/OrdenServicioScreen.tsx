@@ -532,20 +532,16 @@ function FormularioOrden({
               </div>
             )}
             <div style={{ marginTop: 'var(--space-3)' }}>
-              {/* Solo el Administrador da de alta clientes (el servidor también lo exige). */}
-              {esAdmin ? (
-                <button
-                  type="button"
-                  onClick={() => setModalCliente(true)}
-                  style={estiloBotonSecundario}
-                >
-                  + Cliente nuevo
-                </button>
-              ) : (
-                <p style={{ margin: 0, fontSize: 12, color: 'var(--color-text-muted)' }}>
-                  Para registrar un cliente nuevo, pedíselo al Administrador.
-                </p>
-              )}
+              {/* Decisión del dueño (20/12/2026, A.3 de sprint-6-backlog.md):
+                  en Órdenes de servicio el Empleado da de alta clientes igual
+                  que el Administrador (el servidor ya lo permite). */}
+              <button
+                type="button"
+                onClick={() => setModalCliente(true)}
+                style={estiloBotonSecundario}
+              >
+                + Cliente nuevo
+              </button>
               {modalCliente && (
                 <Modal titulo="Cliente nuevo" ancho={460} onCerrar={() => setModalCliente(false)}>
                   <FormularioCliente

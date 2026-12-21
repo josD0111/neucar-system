@@ -10,7 +10,7 @@ Este documento define qué funcionalidades formarán parte del sistema en su pri
 | --- | --- | --- |
 | **Dueño** | Administrador del sistema | Acceso total: ventas, descuentos, gestión de stock, clientes, proveedores, reportes, configuración |
 | **Esposa del dueño** | Usa las mismas credenciales que el dueño | Mismo nivel de acceso que el dueño (no se maneja como rol separado en el MVP) |
-| **Empleado (Rey)** | Vendedor / operador básico | Rol de **solo consulta** (acotado tras el feedback del 20/11/2026 — ver sección 9.6): ve precio final (no precio de compra/costo) y cantidad de mercadería, puede usar Ventas como **calculadora** a precio base, y puede ver la ficha de clientes. **No puede**: registrar/confirmar una venta (la registra el Administrador — corregido 23/10/2026, ver nota abajo), aplicar descuentos, descontar stock manualmente, cargar ni modificar ningún dato, ver el historial de compras, ver el historial de ventas, ni acceder a reportes o configuración |
+| **Empleado (Rey)** | Vendedor / operador básico | Rol acotado (ver sección 9.6, actualizada 20/12/2026): ve precio final (no precio de compra/costo) y cantidad de mercadería, puede usar Ventas como **calculadora** a precio base, puede ver la ficha de clientes y **dar de alta un cliente y un vehículo nuevos**, y registra una orden de servicio completa, a contado o a crédito. **No puede**: registrar/confirmar una venta (la registra el Administrador — corregido 23/10/2026, ver nota abajo), aplicar descuentos, descontar stock manualmente, editar o deshabilitar un cliente, cobrar pagos a crédito, ver el historial de compras, ver el historial de ventas, ni acceder a reportes o configuración |
 
 **Decisión:** se implementan dos roles a nivel de sistema: `Administrador` y `Empleado`. La esposa no requiere un rol propio, ya que opera con las credenciales del dueño.
 
@@ -277,13 +277,21 @@ Esta sección resume el marco técnico vigente para que el sistema quede *prepar
 
 ### 9.6 Rol Empleado — acotado (ver también sección 1)
 
-- El Empleado no puede cargar ni modificar ningún dato, solo consultar.
+*Actualizado 20/12/2026 (ver sección 12): el punto "no puede cargar ni
+modificar ningún dato" ya no es absoluto — el Empleado puede crear un
+cliente y un vehículo nuevos desde Órdenes de servicio, y registrar una
+orden completa, a contado o a crédito. El resto de esta lista sigue
+vigente sin cambios.*
+
+- El Empleado no puede cargar ni modificar datos **salvo las excepciones de
+  Órdenes de servicio detalladas en la sección 12** (alta de cliente, alta
+  de vehículo, registro de orden a contado o a crédito).
 - El Empleado ve el precio final de la mercadería, pero **no** el precio de compra/costo.
 - El Empleado puede ver la cantidad de mercadería disponible.
 - El Empleado **no** puede ver el historial de compras.
 - El Empleado **no** puede ver el historial de ventas.
 - En Ventas, el Empleado sigue limitado a calcular el precio final de una venta (sin cambios respecto de HU-17, ya vigente desde el Sprint 2).
-- El Empleado puede ver la ficha de clientes.
+- El Empleado puede ver la ficha de clientes, **puede crear un cliente nuevo**, pero **no** puede editarlo, deshabilitarlo ni cobrarle un pago a crédito — eso sigue siendo solo Administrador (sección 7.14, sin cambios).
 
 ## 10. Feedback del dueño — cierre de Sprint 3 (26/11/2026)
 
@@ -333,3 +341,45 @@ Decisión interna del equipo (no pedido explícito del dueño, pero sí necesida
 - Al ejecutarse el sistema por primera vez (sin ningún usuario todavía), debe **generarse automáticamente un usuario Administrador por defecto**, mostrando su contraseña autogenerada en un diálogo para poder copiarla antes de cerrarlo — no hay otro modo de ingresar la primera vez. El Administrador puede luego cambiar esa contraseña desde la pantalla de gestión de usuarios.
 
 Queda como tarea nueva en `sprint-6-backlog.md` ("Agregar una pantalla para gestionar los usuarios del sistema solo para el rol admin").
+
+## 12. Feedback del dueño — alcance del Empleado en Órdenes de servicio (20/12/2026)
+
+*Pregunta puntual del equipo durante Sprint 6 (`sprint-6-backlog.md`, A.3),
+a raíz de una ambigüedad entre HU-22/HU-27 (registro de orden y crédito) y
+HU-36/sección 7.14 (el Empleado es de solo lectura en clientes).
+Respuesta puntual del dueño, no una confirmación general de pantalla —
+distinto del caso de HU-41 citado en 7.8.*
+
+**Decisión:** en el flujo de Órdenes de servicio, el Empleado tiene el
+mismo nivel de acceso que el Administrador para:
+- Registrar una orden completa, a contado o a crédito (HU-27 pasa a
+  aplicar también al Empleado, no solo al Administrador como decía su
+  redacción original).
+- Dar de alta un cliente nuevo.
+- Dar de alta un vehículo nuevo (sin cambios: nunca estuvo restringido).
+
+**El Empleado sigue sin poder** cobrar pagos (crédito) ni editar o
+deshabilitar un cliente — en eso HU-36 y la sección 7.14 **no cambian**.
+
+**Implicancia sobre decisiones anteriores:**
+- Reabre parcialmente 7.14 y 11.1: la restricción de **crear** cliente
+  deja de aplicar al Empleado; la de **editar/deshabilitar/cobrar** se
+  mantiene igual que antes.
+- La tabla de la sección 1 y el punto "el Empleado puede ver la ficha de
+  clientes" de la sección 9.6 quedan desactualizados en cuanto a
+  "solo consulta" — corresponde actualizarlos para reflejar que el
+  Empleado ahora también puede **crear** un cliente, aunque siga sin
+  poder editarlo, deshabilitarlo ni cobrarle.
+
+**Implementado y verificado en código** (`sprint-6-backlog.md`, A.3,
+20/12/2026): se sacó `requireRole('Administrador')` solo de
+`POST /api/clientes`, dejando `PUT /:id` y `PATCH /:id/estado` sin
+cambios; se habilitó "+ Cliente nuevo" para el Empleado en
+`OrdenServicioScreen.tsx`; `ClienteScreen.tsx` y `CobroCredito.tsx`
+conservan `esAdmin` para editar/deshabilitar y cobrar, respectivamente.
+
+**Pendiente:** agregar tests explícitos que confirmen este
+comportamiento (Empleado → 201 al registrar una orden a crédito;
+Empleado → 403 en `POST /api/pagos/...`) — hoy el repo no tiene tests de
+rutas/roles (solo `garantia.test.ts` y `repartoLotes.test.ts`, de otra
+lógica).

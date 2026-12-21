@@ -2,16 +2,23 @@
 //
 // Rutas de clientes, montadas bajo /api/clientes (ver server.ts).
 // Todas exigen sesión iniciada. Permisos por rol:
-//   - Listar, ver, saldo, créditos vencidos: Administrador y Empleado (lectura).
-//   - Crear, editar, deshabilitar / habilitar: solo Administrador.
+//   - Listar, ver, saldo, créditos vencidos, crear: Administrador y Empleado.
+//   - Editar, deshabilitar / habilitar: solo Administrador.
 //
 // Corrección de seguridad (06/12/2026, ver desiciones-alcance.md, sección
 // 7.14): HU-09 ("Como Administrador o Empleado, quiero registrar los datos
 // de un cliente...") es anterior a HU-36 (20/11/2026, pedido explícito del
 // dueño), que acota al Empleado a solo lectura de la ficha de clientes — el
 // propio criterio de aceptación de HU-36 dice "no puede... cargar ni
-// modificar ningún dato". Crear y editar cliente quedan reservados a
+// modificar ningún dato". Crear y editar cliente quedaron reservados a
 // Administrador, igual que ya estaba Deshabilitar/Habilitar.
+//
+// Reapertura parcial (20/12/2026, sección A.3 de sprint-6-backlog.md): el
+// dueño confirmó que en Órdenes de servicio el Empleado tiene el mismo
+// nivel de acceso que el Administrador, incluyendo dar de alta un cliente
+// nuevo desde ese flujo. Esto reabre 7.14 solo para el alta (POST /): editar
+// (PUT /:id) y deshabilitar/habilitar (PATCH /:id/estado) siguen exclusivos
+// de Administrador, sin cambios respecto de HU-36.
 //
 //   GET   /api/clientes?q=texto&inactivos=true   → lista (con búsqueda opcional)
 //   GET   /api/clientes/creditos-vencidos        → listado global de créditos vencidos (HU-10.2)
@@ -252,9 +259,9 @@ export function clientesRouter(db: Db): Router {
     }
   })
 
-  // Alta de cliente. Responde 201 (creado). Solo Administrador (ver nota de
-  // seguridad al principio del archivo).
-  router.post('/', requireRole('Administrador'), async (req, res, next) => {
+  // Alta de cliente. Responde 201 (creado). Administrador y Empleado (ver
+  // nota de seguridad al principio del archivo, reapertura parcial de A.3).
+  router.post('/', async (req, res, next) => {
     try {
       responder(res, await crearCliente(db, req.body), 201)
     } catch (err) {

@@ -233,8 +233,10 @@ Roles considerados: **Administrador** (dueño / esposa) y **Empleado** (Rey).
 >
 > *Redacción original: "...para verificar la vigencia de la garantía y las condiciones de entrega." Se ajustó porque la garantía de servicios se descartó (ver HU-25); el historial sigue siendo necesario, pero ya no con ese propósito — ver `entidades-dominio.md`, sección 9.*
 
-**HU-27**
-> Como Administrador, quiero registrar una visita/orden de servicio "a crédito" para un cliente de confianza, para permitirle pagarla más adelante sin perder el registro de la deuda.
+**HU-27** *(ajustada 20/12/2026 — ver nota de cambio de alcance abajo)*
+> Como Administrador o Empleado, quiero registrar una visita/orden de servicio "a crédito" para un cliente de confianza, para permitirle pagarla más adelante sin perder el registro de la deuda.
+
+**Nota de cambio de alcance (20/12/2026):** la redacción original (30/06/2026) decía "Como Administrador", pero nunca estuvo así restringido en el código (`crearOrden` no valida rol para `tipoPago`). El dueño confirmó puntualmente que el Empleado tiene el mismo acceso que el Administrador para registrar una orden a crédito — ver `desiciones-alcance.md`, sección 12. Esto no cambia ningún criterio de aceptación de abajo, solo quién puede ejecutar la acción.
 
 **Criterios de aceptación:**
 - Dado que registro una orden de servicio con uno o más servicios realizados, cuando marco la orden completa como pendiente de pago, entonces el sistema exige registrar (o seleccionar) al cliente correspondiente, con al menos su nombre, ya que según la entrevista este caso no siempre implica un registro completo de datos.
