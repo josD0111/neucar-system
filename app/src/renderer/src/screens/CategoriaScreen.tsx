@@ -172,7 +172,7 @@ function ModalEditarCategoria({
 
   return (
     <Modal titulo={`Editar categoría: ${categoria.nombre}`} ancho={460} onCerrar={onCerrar}>
-      <label style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'block' }}>
+      <label style={{ fontSize: 13, fontWeight: 600, textAlign: 'left', color: 'var(--color-text-muted)', display: 'block' }}>
         Nombre
       </label>
       <input
@@ -228,7 +228,7 @@ function FilaCategoria({
   return (
     <tr style={{ borderTop: '1px solid var(--color-border)' }}>
       <td style={{ padding: 8 }}>{categoria.nombre}</td>
-      <td style={{ padding: 8, textAlign: 'right' }}>
+      <td style={{ padding: 8 }}>
         <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
           <button onClick={() => setEditando(true)} style={estiloBotonSecundario}>
             Editar

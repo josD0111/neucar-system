@@ -173,7 +173,7 @@ function FilaProveedor({
     <tr style={{ borderTop: '1px solid var(--color-border)' }}>
       <td style={{ padding: 8 }}>{proveedor.nombre}</td>
       <td style={{ padding: 8, color: 'var(--color-text-muted)' }}>{proveedor.contacto ?? '—'}</td>
-      <td style={{ padding: 8, textAlign: 'right' }}>
+      <td style={{ padding: 8}}>
         <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
           <button onClick={() => setEditando(true)} style={estiloBotonSecundario}>
             Editar
