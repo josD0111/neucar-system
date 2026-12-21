@@ -10,6 +10,7 @@
     "lint": "eslint --cache .",
     "seed": "node scripts/seed.mjs",
     "seed:ventas": "node scripts/seed-ventas.mjs",
+    "db:generate": "drizzle-kit generate",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",

@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain, screen } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, screen, dialog } from 'electron'
 import { join } from 'path'
 import { writeFile } from 'node:fs/promises'
 import type { Server } from 'node:http'
@@ -214,9 +214,31 @@ app.whenReady().then(async () => {
   })
 
   // --- Inicialización de la base de datos (PGlite + Drizzle) ---
-  // Prueba temporal de persistencia (ver stack-tecnologico.md, sección 7):
-  // se puede borrar este bloque una vez confirmado que funciona.
-  const db = await initDb()
+  // initDb() ya incluye aplicar las migraciones pendientes (ver
+  // db/client.ts, aplicarMigraciones, y context/04-planificacion/
+  // plan-migraciones-produccion.md). Si eso falla, la base puede haber
+  // quedado con un schema a medio aplicar: no tiene sentido seguir
+  // arrancando la app contra eso (seedTiposServicio, el servidor Express y
+  // la ventana asumen todas que el schema actual ya existe). Se corta acá,
+  // con un mensaje que el dueño del taller pueda entender sin mirar la
+  // consola — no es un error que un usuario sin conocimientos técnicos
+  // pueda resolver solo, así que el mensaje lo deja claro en vez de
+  // sugerir reintentarlo.
+  let db
+  try {
+    db = await initDb()
+  } catch (error) {
+    console.error('[db] Error al inicializar la base de datos:', error)
+    dialog.showErrorBox(
+      'No se pudo iniciar Neucar',
+      'Ocurrió un error al preparar la base de datos y la aplicación no ' +
+        'puede continuar. Por favor contactá a soporte técnico y compartí ' +
+        'el siguiente detalle:\n\n' +
+        String(error instanceof Error ? error.stack || error.message : error)
+    )
+    app.exit(1)
+    return
+  }
   // Ya no se siembra ningún usuario (ver A.1, sprint 6, y el comentario al
   // inicio de db/seed.ts): el primer Administrador lo crea el propio dueño
   // del sistema desde la pantalla de setup inicial.
