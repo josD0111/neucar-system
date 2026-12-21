@@ -114,11 +114,15 @@ const LISTADO_PAGINADO_INICIAL: ListadoPaginado<Producto> = {
   porPagina: 20
 }
 
-export function useProductos(filtros: FiltrosProductos): RecursoAsync<ListadoPaginado<Producto>> {
+export function useProductos(
+  filtros: FiltrosProductos,
+  token?: string | null
+): RecursoAsync<ListadoPaginado<Producto>> {
   return useRecursoAsync<ListadoPaginado<Producto>>(
     LISTADO_PAGINADO_INICIAL,
-    () => productosApi.listar(filtros),
+    () => (token ? productosApi.listar(filtros, token) : Promise.resolve(LISTADO_PAGINADO_INICIAL)),
     [
+      token,
       filtros.categoriaId,
       filtros.marcaId,
       filtros.q,
@@ -130,8 +134,12 @@ export function useProductos(filtros: FiltrosProductos): RecursoAsync<ListadoPag
   )
 }
 
-export function useStockBajo(): RecursoAsync<Producto[]> {
-  return useRecursoAsync<Producto[]>([], () => productosApi.stockBajo(), [])
+export function useStockBajo(token?: string | null): RecursoAsync<Producto[]> {
+  return useRecursoAsync<Producto[]>(
+    [],
+    () => (token ? productosApi.stockBajo(token) : Promise.resolve([])),
+    [token]
+  )
 }
 // --- Recursos que exigen sesión (usan apiFetch, que nunca lanza) ---
 

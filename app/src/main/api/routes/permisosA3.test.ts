@@ -255,3 +255,26 @@ describe('A.3 — Permisos del Empleado en Órdenes de servicio, Clientes, Vehí
     expect(res.body.ok).toBe(true)
   })
 })
+
+describe('B.6.3 — Autenticación uniforme en /api/productos', () => {
+  it('GET /api/productos sin token → 401', async () => {
+    const res = await requestJson('GET', '/api/productos')
+    expect(res.status).toBe(401)
+  })
+
+  it('GET /api/productos/stock-bajo sin token → 401', async () => {
+    const res = await requestJson('GET', '/api/productos/stock-bajo')
+    expect(res.status).toBe(401)
+  })
+
+  it('GET /api/productos/listado-pdf sin token → 401', async () => {
+    const res = await requestJson('GET', '/api/productos/listado-pdf')
+    expect(res.status).toBe(401)
+  })
+
+  it('GET /api/productos con token de Empleado → 200', async () => {
+    const res = await requestJson('GET', '/api/productos', { token: tokenEmpleado })
+    expect(res.status).toBe(200)
+    expect(res.body.ok).toBe(true)
+  })
+})

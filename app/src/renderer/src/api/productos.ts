@@ -32,9 +32,12 @@ function queryString(filtros: FiltrosProductos): string {
 }
 
 export const productosApi = {
-  listar: (filtros: FiltrosProductos = {}): Promise<ListadoPaginado<Producto>> =>
-    api.get(`/productos${queryString(filtros)}`),
-  stockBajo: (): Promise<Producto[]> => api.get('/productos/stock-bajo'),
+  listar: (
+    filtros: FiltrosProductos = {},
+    token?: string | null
+  ): Promise<ListadoPaginado<Producto>> => api.get(`/productos${queryString(filtros)}`, token),
+  stockBajo: (token?: string | null): Promise<Producto[]> =>
+    api.get('/productos/stock-bajo', token),
   // A diferencia del resto de este módulo (cliente `api`, sin sesión), este
   // endpoint sí la exige (HU-36, Sprint 4, punto 9 — ver routes/productos.ts):
   // el servidor decide si manda precioCompra de cada lote según el rol, así

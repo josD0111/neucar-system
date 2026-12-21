@@ -41,7 +41,7 @@ interface StockAlertContextValue {
 const StockAlertContext = createContext<StockAlertContextValue | null>(null)
 
 export function StockAlertProvider({ children }: { children: ReactNode }): React.JSX.Element {
-  const { usuario } = useAuth()
+  const { usuario, token } = useAuth()
   const esAdmin = usuario?.rol === 'Administrador'
   const [contador, setContador] = useState<number | null>(null)
 
@@ -50,13 +50,13 @@ export function StockAlertProvider({ children }: { children: ReactNode }): React
   const idPedidoActual = useRef(0)
 
   const refrescar = useCallback(() => {
-    if (!esAdmin) {
+    if (!esAdmin || !token) {
       setContador(null)
       return
     }
     const idPedido = ++idPedidoActual.current
     productosApi
-      .listar({ soloStockBajo: true, porPagina: 1 })
+      .listar({ soloStockBajo: true, porPagina: 1 }, token)
       .then((r) => {
         if (idPedido !== idPedidoActual.current) return
         setContador(r.total)
@@ -66,7 +66,7 @@ export function StockAlertProvider({ children }: { children: ReactNode }): React
         // mejor sin aviso que un número viejo o un error en el sidebar.
         if (idPedido === idPedidoActual.current) setContador(null)
       })
-  }, [esAdmin])
+  }, [esAdmin, token])
 
   useEffect(() => {
     // El setState real vive dentro de `refrescar` (memoizada con

@@ -228,7 +228,13 @@ propiedad `precioBase` en el código — solo el texto que ve el usuario.
   copió `idPila.current` a una variable local en `Modal.tsx` para el
   cleanup. Verificado manualmente: los lotes se siguen cargando en
   `FormularioItemEdicion` y los modales apilados siguen cerrando con Esc.
-- [ ] Emparejar esquema de autenticación — movido al Bloque A (A.3).
+- [x] Emparejar esquema de autenticación — movido al Bloque A (A.3). **Hecho
+  (21/12/2026):** la parte de Órdenes de servicio quedó cerrada en A.3, y se
+  agregó `router.use(requireAuth)` a `routes/productos.ts` (el único router
+  que conservaba endpoints sin sesión: `/`, `/stock-bajo` y `/listado-pdf`),
+  actualizando el frontend (`productosApi`, `hooks.ts`, `BuscadorProductos.tsx`,
+  `StockAlertContext.tsx`, `CompraScreen.tsx` y `StockScreen.tsx`) para
+  enviar `token` en todas las llamadas. Cubierto en `permisosA3.test.ts`.
 
 ---
 

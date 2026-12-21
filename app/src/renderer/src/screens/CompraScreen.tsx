@@ -115,7 +115,7 @@ export function CompraScreen(): React.JSX.Element {
   const proveedores = useProveedores(token)
   const categorias = useCategorias(token)
   const marcas = useMarcas(token)
-  const resultados = useProductos({ q: q || undefined, pagina: 1, porPagina })
+  const resultados = useProductos({ q: q || undefined, pagina: 1, porPagina }, token)
 
   // id de marca -> nombre, para mostrar la marca de cada producto.
   const nombreMarca = useMemo(

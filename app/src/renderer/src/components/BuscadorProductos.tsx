@@ -16,6 +16,7 @@
 import { useEffect, useState } from 'react'
 import { productosApi } from '../api/productos'
 import type { Producto } from '../api/types'
+import { useAuth } from '../data/AuthContext'
 import { useRetardo } from '../screens/useRetardo'
 import { InputLimpiable } from './InputLimpiable'
 
@@ -50,6 +51,7 @@ export function BuscadorProductos({
   refrescarTrigger = 0,
   nombreMarca
 }: BuscadorProductosProps): React.JSX.Element {
+  const { token } = useAuth()
   const [texto, setTexto] = useState('')
   const textoRetardado = useRetardo(texto, 300)
   const [resultados, setResultados] = useState<Producto[]>([])
@@ -57,6 +59,7 @@ export function BuscadorProductos({
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    if (!token) return
     let cancelado = false
     // Patrón estándar de fetch en efecto: hay que marcar "cargando" en forma
     // síncrona antes de lanzar el pedido, no es un setState evitable.
@@ -64,7 +67,7 @@ export function BuscadorProductos({
     setCargando(true)
     setError(null)
     productosApi
-      .listar({ q: textoRetardado || undefined, soloConStock, porPagina: 20 })
+      .listar({ q: textoRetardado || undefined, soloConStock, porPagina: 20 }, token)
       .then((res) => {
         if (!cancelado) setResultados(res.items)
       })
@@ -77,7 +80,7 @@ export function BuscadorProductos({
     return () => {
       cancelado = true
     }
-  }, [textoRetardado, soloConStock, refrescarTrigger])
+  }, [token, textoRetardado, soloConStock, refrescarTrigger])
 
   return (
     <div

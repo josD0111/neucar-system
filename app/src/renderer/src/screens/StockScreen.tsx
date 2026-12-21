@@ -294,15 +294,18 @@ export function StockScreen(): React.JSX.Element {
   // "Solo stock bajo" es un filtro más del mismo listado paginado (ver
   // soloStockBajo en FiltrosProductos), no un endpoint aparte: así se
   // combina con la categoría, la búsqueda y "solo con existencias".
-  const listado = useProductos({
-    categoriaId: categoriaId || undefined,
-    marcaId: marcaFiltro || undefined,
-    q: q || undefined,
-    soloConStock,
-    soloStockBajo: verStockBajo,
-    pagina,
-    porPagina: PRODUCTOS_POR_PAGINA
-  })
+  const listado = useProductos(
+    {
+      categoriaId: categoriaId || undefined,
+      marcaId: marcaFiltro || undefined,
+      q: q || undefined,
+      soloConStock,
+      soloStockBajo: verStockBajo,
+      pagina,
+      porPagina: PRODUCTOS_POR_PAGINA
+    },
+    token
+  )
 
   // Si cambia algún filtro, hay que volver a la página 1 (para no quedar
   // "parado" en una página que ya no existe). Se resetea en cada manejador
@@ -395,7 +398,8 @@ export function StockScreen(): React.JSX.Element {
                   soloConStock,
                   soloStockBajo: verStockBajo
                 }),
-                'Listado de stock'
+                'Listado de stock',
+                token
               )
               if (!resultado.ok) setErrorPdf(resultado.mensaje)
               setGenerandoPdf(false)

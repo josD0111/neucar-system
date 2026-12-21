@@ -123,6 +123,9 @@ function condicionDeFiltros(f: FiltrosListado): SQL | undefined {
 export function productosRouter(db: Db): Router {
   const router = Router()
 
+  // Todas las rutas de productos exigen sesión iniciada (B.6.3, sprint 6).
+  router.use(requireAuth)
+
   router.get('/', async (req, res) => {
     // Los filtros se validan y arman igual que en /listado-pdf (ver helpers
     // arriba), para que ambos listados nunca difieran en qué muestran.
@@ -460,15 +463,10 @@ export function productosRouter(db: Db): Router {
     doc.end()
   })
 
-  // A diferencia del resto de este router (sin requireAuth — deuda técnica
-  // del Sprint 1, ver sprint-1-backlog.md), este GET sí exige sesión (Sprint
-  // 4, punto 9 — HU-36): el servidor necesita saber si quien pregunta es
-  // Administrador o Empleado para decidir si el detalle de cada lote incluye
-  // precioCompra (dato de costo, prohibido para Empleado). El listado
-  // (listar, stock-bajo, listado-pdf) sigue sin exigirla, intencionalmente,
-  // hasta que se resuelva esa deuda técnica más en general. La edición
-  // (PATCH /:id) sí la exige desde Sprint 4, punto 9 — ver comentario ahí.
-  router.get('/:id', requireAuth, async (req, res) => {
+  // El servidor necesita saber si quien pregunta es Administrador o Empleado
+  // para decidir si el detalle de cada lote incluye precioCompra (dato de
+  // costo, prohibido para Empleado — HU-36, Sprint 4 punto 9).
+  router.get('/:id', async (req, res) => {
     const id = Number(req.params.id)
     const [producto] = await db.select().from(schema.productos).where(eq(schema.productos.id, id))
     if (!producto) {
@@ -487,17 +485,9 @@ export function productosRouter(db: Db): Router {
     sendOk(res, { ...producto, lotes })
   })
 
-  // Corrección de seguridad (Sprint 4, punto 9 — mismo patrón ya aplicado en
-  // compras.ts): este PATCH no tenía ningún middleware de autenticación ni
-  // de rol, a diferencia de GET /:id (que ya exige sesión desde HU-36).
-  // Cualquiera con acceso a la API podía editar un producto sin iniciar
-  // sesión. Se agrega requireAuth + requireRole('Administrador'): editar un
-  // producto es una acción exclusiva del Administrador, igual que ya lo es
-  // el alta (ver POST /api/compras) y la edición de lotes (ver compras.ts).
-  // El resto del router (listar, stock-bajo, listado-pdf) sigue sin exigir
-  // sesión, intencionalmente, hasta que se resuelva esa deuda técnica más
-  // en general (ver comentario sobre GET /:id más arriba).
-  router.patch('/:id', requireAuth, requireRole('Administrador'), async (req, res) => {
+  // Editar un producto es una acción exclusiva del Administrador, igual que
+  // el alta (POST /api/compras) y la edición de lotes (compras.ts).
+  router.patch('/:id', requireRole('Administrador'), async (req, res) => {
     const id = Number(req.params.id)
     const { nombre, categoriaId, marcaId, precioBase, stockMinimo } = req.body ?? {}
     const valores: Partial<typeof schema.productos.$inferInsert> = {}
