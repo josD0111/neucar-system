@@ -371,15 +371,13 @@ deshabilitar un cliente — en eso HU-36 y la sección 7.14 **no cambian**.
   Empleado ahora también puede **crear** un cliente, aunque siga sin
   poder editarlo, deshabilitarlo ni cobrarle.
 
-**Implementado y verificado en código** (`sprint-6-backlog.md`, A.3,
-20/12/2026): se sacó `requireRole('Administrador')` solo de
+**Implementado y verificado en código y tests** (`sprint-6-backlog.md`,
+A.3, 21/12/2026): se sacó `requireRole('Administrador')` solo de
 `POST /api/clientes`, dejando `PUT /:id` y `PATCH /:id/estado` sin
 cambios; se habilitó "+ Cliente nuevo" para el Empleado en
 `OrdenServicioScreen.tsx`; `ClienteScreen.tsx` y `CobroCredito.tsx`
 conservan `esAdmin` para editar/deshabilitar y cobrar, respectivamente.
-
-**Pendiente:** agregar tests explícitos que confirmen este
-comportamiento (Empleado → 201 al registrar una orden a crédito;
-Empleado → 403 en `POST /api/pagos/...`) — hoy el repo no tiene tests de
-rutas/roles (solo `garantia.test.ts` y `repartoLotes.test.ts`, de otra
-lógica).
+Cubierto con tests de integración HTTP en
+`app/src/main/api/routes/permisosA3.test.ts` (Empleado → 201 en orden al
+contado/crédito, alta de cliente y vehículo; Empleado → 403 en edición/estado
+de cliente y en `POST /api/pagos/...`).

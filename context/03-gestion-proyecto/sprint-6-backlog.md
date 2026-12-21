@@ -91,33 +91,30 @@ cliente y vehículo nuevos desde ese flujo. **No** puede cobrar pagos ni
 editar/deshabilitar clientes — eso sigue siendo solo Administrador (HU-36
 sigue vigente para esas dos acciones puntuales).
 
-**Estado (verificado contra el código el 21/12/2026): implementación
-completa, documentación al día.** Lo único pendiente de todo el ítem son
-los dos tests explícitos mencionados abajo (registro de orden a crédito
-por Empleado, y 403 en pagos) — el repo no tiene todavía tests de
-rutas/roles, solo `garantia.test.ts` y `repartoLotes.test.ts` (otra
-lógica).
+**Estado (verificado contra el código el 21/12/2026): implementación,
+tests y documentación completos.**
 
 - [x] **Registro de orden, contado o crédito.** Ya funciona así:
-  `crearOrden` nunca restringió `tipoPago` por rol. Falta: agregar test que
-  lo deje confirmado (Empleado → 201 con `tipoPago: 'Crédito'`) para que no
-  se reintroduzca por error.
+  `crearOrden` nunca restringió `tipoPago` por rol. Cubierto con test de
+  integración en `app/src/main/api/routes/permisosA3.test.ts` (Empleado → 201
+  en Contado y Crédito).
 - [x] **Alta de cliente desde Órdenes de servicio.** **Hecho y verificado
   (21/12/2026):** `POST /api/clientes` ya no tiene `requireRole`
   (ver comentario de "Reapertura parcial" al inicio de `routes/clientes.ts`);
   `PUT /:id` y `PATCH /:id/estado` siguen con `requireRole('Administrador')`
   sin cambios. `OrdenServicioScreen.tsx` muestra "+ Cliente nuevo" sin
   condicionar por rol (línea ~538, con comentario explícito citando esta
-  decisión).
+  decisión). Cubierto en `permisosA3.test.ts` (`POST` → 201, `PUT` y
+  `PATCH .../estado` → 403).
 - [x] **Alta de vehículo desde Órdenes de servicio.** **Verificado:** `POST
   /api/vehiculos` sigue sin restricción de rol (solo `requireAuth`), ya
-  coincide con lo pedido.
+  coincide con lo pedido. Cubierto en `permisosA3.test.ts` (`POST` → 201).
 - [x] **Verificar que `CobroCredito.tsx` siga con `esAdmin`.** **Verificado
   (21/12/2026):** el componente sigue condicionando el cobro a `esAdmin`
   (líneas 114/176/225) y las rutas `POST /api/pagos/venta/:ventaId` y
-  `/orden/:ordenServicioId` siguen con `requireRole('Administrador')`. **Sigue
-  faltando** el test explícito (Empleado → 403) — el repo todavía no tiene
-  tests de rutas/roles, solo `garantia.test.ts` y `repartoLotes.test.ts`.
+  `/orden/:ordenServicioId` siguen con `requireRole('Administrador')`.
+  Cubierto en `permisosA3.test.ts` (Empleado → 403 en ambas rutas de pagos,
+  Administrador → 201 en pago de orden).
 - [x] Actualizar `desiciones-alcance.md` con esta decisión. **Hecho:** ya
   existía la sección 12 (con el detalle de la decisión) y las secciones 1 y
   9.6 actualizadas; se corrigió el párrafo final de la sección 12, que
