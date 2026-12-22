@@ -1,0 +1,156 @@
+# Backlog — Sprint 06
+
+*Basado en `docs/02-planificacion/planificacion-sprint06.md` y en la reunión
+de cierre de Sprint 05 (`reunion-sprint05--2026-12-16.md`). Incluye el
+dashboard de ventas por período y el admin por defecto
+(`desiciones-alcance.md`, sección 11.3). Cada ítem fue verificado contra el
+código antes de redactarse.*
+
+Dividido en dos bloques: **A** (mayor riesgo — requieren diseño o decisión
+previa, uno por persona) y **B** (acotados, para repartir en paralelo).
+
+---
+
+## Bloque A — Ítems de mayor riesgo
+
+### A.1 Gestión de usuarios del sistema (nuevo)
+
+No existe nada hoy: `seedUsuarios` crea dos usuarios fijos (admin y
+rey/Empleado) y solo muestra las contraseñas por consola; `crear-admin.mjs`
+es un script de recuperación manual por línea de comandos, no un flujo de
+uso normal; no hay función en `services/auth.ts` para crear usuario o
+cambiar contraseña; no hay router `/api/usuarios` ni pantalla.
+
+- [ ] Seed: crear solo el Admin por defecto (ya no el Empleado fijo "rey").
+- [ ] Diálogo de primer arranque en la UI mostrando la contraseña
+  autogenerada del Admin (hoy solo sale por consola). Definir cómo se
+  entera el renderer de que acaba de pasar (flag en login, IPC al arrancar).
+- [ ] Backend: función para crear usuario y para cambiar contraseña
+  (reusar `hashContrasena`), router `/api/usuarios` (listar, crear, cambiar
+  contraseña), todo restringido a Administrador.
+- [ ] Pantalla nueva de gestión de usuarios, solo-admin (agregar al
+  Sidebar con `soloAdmin: true`, mismo patrón que Historial de ventas).
+
+Pendiente de decidir entre los dos: qué pasa si se intenta borrar/degradar
+al único Administrador, y si el login de usuario es editable después de
+creado.
+
+### A.2 Seguimiento/trazabilidad de un producto (nuevo)
+
+Sin diseño todavía — es tarea de diseño + implementación. Pedido: ver para
+un producto puntual cuándo se compró, cuándo se vendió y cuánto queda en
+stock. Hoy no hay cruce entre Historial de ventas, Historial de compras y
+Control de stock; el único filtro de texto de Historial de ventas busca
+solo por cliente.
+
+A definir entre los dos antes de implementar:
+1. ¿Pantalla nueva ("ficha de producto") o extender el filtro de
+   Historial de ventas/compras para aceptar también texto de producto?
+2. Si es ficha de producto, ¿desde dónde se entra? (ej. link desde Control
+   de stock)
+3. Alcance de datos: todo el histórico o paginado por rango reciente.
+4. Relación con B.4 (buscar por producto en Historial de ventas) — evaluar
+   junto, no por separado, para no tocar `listarVentas` dos veces.
+
+### A.3 Órdenes de servicio — nivel de acceso del Empleado sin decidir
+
+*Ver auditoría: `resultado-punto2-plan-preparcion-sprint06.md`. El
+Empleado sí puede interactuar con Historial de servicios — eso no es un
+hueco, HU-36 no lo restringe. Lo que falta decidir es el alcance del
+Empleado en el **registro** de una orden, con dos partes de la misma
+pregunta sin resolver:*
+
+- [ ] **¿Qué tan completo es el registro para el Empleado?** HU-22 dice en
+  general "Administrador y Empleado pueden registrar", pero no está
+  definido si eso es registro completo (persiste, como el Administrador) o
+  si, igual que en Nueva Venta (donde el Empleado solo usa la pantalla como
+  calculadora, sin persistir — HU-36), Órdenes de Servicio debería
+  limitarse del mismo modo. Hoy `OrdenServicioScreen.tsx` no distingue nada
+  por rol en el registro general, y `crearOrden` lo permite a cualquier
+  rol autenticado.
+- [ ] **El caso de crédito depende de esta misma decisión.** HU-27 dice
+  "Como Administrador, quiero registrar... a crédito" — hoy cualquier
+  Empleado puede hacerlo (`tipoPago: 'Crédito'` no valida rol ni en
+  `crearOrden` ni en el frontend). Si se decide "calculadora" para el
+  Empleado en general, este caso queda resuelto como parte de eso; si se
+  decide que el Empleado sí registra normalmente, este caso puntual (solo
+  crédito) necesita su propia validación de rol.
+
+No tocar código de este punto hasta resolver la pregunta general.
+
+---
+
+## Bloque B — Ítems acotados
+
+### B.1 Control de stock — Renombrar "precio base" a "precio venta" (solo visual)
+
+Confirmado con el equipo: no se toca la columna de la base de datos ni la
+propiedad `precioBase` en el código — solo el texto que ve el usuario.
+
+- [ ] Unificar la etiqueta a "Precio de venta" en los lugares donde ya es
+  inconsistente: `FormularioProductoNuevo.tsx` ("Precio base (venta)"),
+  `FormularioEdicionProducto.tsx` ("Precio base") y `StockScreen.tsx`
+  (encabezado "Precio base"). Revisar también `FormularioItemEdicion.tsx`,
+  `BuscadorProductos.tsx`, `FooterVenta.tsx`, `VentaScreen.tsx`,
+  `OrdenServicioScreen.tsx` y `HistorialServiciosScreen.tsx` por si alguno
+  muestra el texto al usuario (no solo el nombre interno del campo).
+
+### B.2 Nueva compra — Más productos en el listado de "Producto existente"
+
+*Corregido: la pantalla es `CompraScreen.tsx` ("Nueva compra"), no
+`HistorialComprasScreen.tsx` como decía el documento de planificación.*
+
+- [ ] `useProductos({ ..., porPagina: 8 })` trae un tamaño fijo de 8.
+  Aumentarlo (o agregar "cargar más") para ver más productos sin acotar
+  la búsqueda.
+
+### B.3 Nueva venta
+
+- [ ] Mejorar el mensaje de stock bajo tras una venta: hoy es un párrafo
+  con todos los productos unidos por comas — pasar a lista, un ítem por
+  línea.
+- [ ] El modal de nuevo cliente no cierra con Esc porque no usa el
+  componente compartido `Modal.tsx` (es un overlay armado a mano, sin el
+  manejo de Esc que sí tiene `Modal.tsx`). Migrar a `Modal.tsx`.
+
+### B.4 Historial de ventas
+
+- [ ] Agregar búsqueda por producto: hoy el filtro de texto solo busca por
+  cliente (`listarVentas` solo consulta la tabla `clientes`). Revisar
+  junto con A.2 antes de implementar.
+- [ ] Agregar modal con dashboard de ventas por período (semana, mes,
+  semestre, año — ver pedido en `reunion-sprint05--2026-12-16.md`). No
+  existe nada hoy. Definir si se extiende `listarVentas` o se hace un
+  endpoint de agregación nuevo, y qué librería de gráficos usar.
+
+### B.5 Ficha de cliente
+
+- [ ] Agregar hover a la tabla de "Créditos vencidos" en `ClienteScreen.tsx`
+  (hoy tiene `onClick` y cursor pointer pero no la clase `.fila-clickeable`
+  que ya usan el resto de las tablas de la app).
+
+### B.6 Sistema
+
+- [ ] Cambiar la paleta al tema azul elegido por el dueño. Ojo: el
+  prototipo (`propuesta_visual_neucar.html`) usa variables que
+  `tokens.css` no tiene todavía (`--color-on-accent`, `--color-sidebar-bg`,
+  `--color-focus`, etc.) — revisar si ya tienen equivalente en el CSS
+  actual antes de sumarlas.
+- [ ] Resolver errores de lint (51, bajó de 52) y type (0). Mayor
+  concentración en `AppDataContext.tsx`, `StockScreen.tsx` y scripts de
+  seed.
+- [ ] Emparejar esquema de autenticación — movido al Bloque A (A.3).
+
+---
+
+## Plan de acción
+
+- Repartir el backlog. Sugerencia: A.1 y A.3 tocan piezas relacionadas
+  (roles, auth) y conviene que los tome la misma persona; A.2 y B.4
+  también están relacionados entre sí y conviene la otra persona. El resto
+  de B es independiente y se reparte según vaya quedando tiempo.
+- Daily scrum para verificar el estado del desarrollo.
+
+## Definición de Hecho
+
+La misma de `plan-gestion-proyecto.md`, sección 5.
