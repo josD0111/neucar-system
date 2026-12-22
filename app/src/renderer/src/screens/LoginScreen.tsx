@@ -45,7 +45,7 @@ export function LoginScreen(): React.JSX.Element {
       <form
         onSubmit={manejarEnvio}
         style={{
-          width: 320,
+          width: 'min(320px, 90vw)',
           background: 'var(--color-surface)',
           border: '1px solid var(--color-border)',
           borderRadius: 'var(--radius)',

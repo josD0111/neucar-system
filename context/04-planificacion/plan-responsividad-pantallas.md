@@ -104,52 +104,43 @@ en vez de confiar ciegamente en `setBounds(areaUtil)`.
 
 ---
 
-### Paso 3 — Capa 2: zoom configurable por el usuario (`App.tsx`)
+### Paso 3 — Capa 2: zoom configurable por el usuario ✅
 
-Según la decisión del Paso 1.3 (Opción A), **no** se trata de desactivar
-el zoom automáticamente por tamaño de ventana, sino de dejar de usar una
-constante fija y permitir que la persona lo ajuste, guardado en la
-máquina. Boceto:
+**Hecho** en `feature/responsividad`. Según la decisión del Paso 1.3
+(Opción A), no se trata de desactivar el zoom automáticamente por tamaño
+de ventana, sino de dejar de usar una constante fija y permitir que la
+persona lo ajuste, guardado en la máquina.
+
+Implementación final (ligeramente distinta al boceto original de este
+documento, con nombres más claros: "tamaño" en vez de "escala" de cara al
+usuario):
 
 ```ts
-// Antes: const ESCALA = 1.15 (constante fija)
-// Ahora: estado persistido localmente, con 1.15 como valor por defecto
-// (igual que hoy) para no cambiar el comportamiento sin que nadie lo pida.
-const ESCALA_POR_DEFECTO = 1.15
-const CLAVE_STORAGE = 'neucar:escala-interfaz'
+// Nuevo archivo: data/EscalaContext.tsx — mismo patrón de Context que
+// StockAlertContext.tsx (Provider + hook pegados en el mismo archivo).
+export type TamanoInterfaz = 'pequena' | 'normal' | 'grande'
 
-function leerEscalaGuardada(): number {
-  const valor = localStorage.getItem(CLAVE_STORAGE)
-  const numero = valor ? Number(valor) : ESCALA_POR_DEFECTO
-  // Nunca confiar ciegamente en localStorage (puede estar corrupto o
-  // editado a mano): validar rango antes de aplicar.
-  return Number.isFinite(numero) && numero >= 0.9 && numero <= 1.3
-    ? numero
-    : ESCALA_POR_DEFECTO
+const ESCALA_POR_TAMANO: Record<TamanoInterfaz, number> = {
+  pequena: 1,
+  normal: 1.15, // valor histórico: nadie nota un cambio si no toca el ícono
+  grande: 1.3
 }
-
-function useEscalaInterfaz(): [number, (n: number) => void] {
-  const [escala, setEscalaState] = useState(leerEscalaGuardada)
-  const setEscala = (n: number): void => {
-    localStorage.setItem(CLAVE_STORAGE, String(n))
-    setEscalaState(n)
-  }
-  return [escala, setEscala]
-}
+// + validación de lo leído de localStorage (nunca confiar ciegamente:
+// puede estar vacío, corrupto o con un valor que ya no existe) y manejo
+// de que localStorage no esté disponible, sin romper el arranque de la app.
 ```
 
-`EscalaApp` deja de usar la constante `ESCALA` y recibe el valor de
-`useEscalaInterfaz()` como prop, recalculando `ESCALA_INVERSA` a partir de
-ese valor en cada render (no es una constante de módulo, pasa a ser
-dependiente del estado).
+`App.tsx` envuelve todo con `<EscalaProvider>` (por fuera de `<EscalaApp>`,
+que ahora lee `useEscala().escala` en vez de la constante `ESCALA` vieja).
 
-**Dónde va el control en la UI:** un selector de 3 opciones (Pequeña /
-Normal / Grande, mapeadas a valores fijos ej. 1 / 1.15 / 1.3 — nada de
-slider continuo, para no tener que probar infinitos valores intermedios).
-Falta decidir en qué pantalla vive este control — candidatos: un ícono en
-el sidebar (abajo, cerca de "Cerrar sesión") o dentro de la pantalla
-"Usuarios" aunque no sea por-usuario. *(Pendiente — a definir, no bloquea
-el resto del plan.)*
+**Dónde va el control en la UI (decisión tomada):** un ícono de ajustes
+(⚙) al lado del título "Neucar" en el header del sidebar — no cerca de
+"Cerrar sesión" (eso es información de sesión, el ícono es una preferencia
+de interfaz, son conceptos distintos). Al apretarlo abre el `Modal`
+genérico ya existente en el proyecto (reutilizado, no uno nuevo) con 3
+botones (Pequeña/Normal/Grande, usando `estiloBotonPrincipal`/
+`estiloBotonSecundario` de `formularioBase.tsx` para resaltar la opción
+activa).
 
 Importante: esto **no** reemplaza ni modifica el mecanismo ya documentado
 de por qué se usa `transform: scale()` y no el zoom nativo de Electron
@@ -187,7 +178,15 @@ de `Sidebar.tsx` y conviene tratarlo como un ítem aparte.
 
 ---
 
-### Paso 5 — Capa 4: anchos fijos y filas sin wrap, pantalla por pantalla
+### Paso 5 — Capa 4: anchos fijos y filas sin wrap, pantalla por pantalla ✅
+
+**Hecho** en `feature/responsividad` (22/12/2026). Se trabajó por los 3
+grupos de la lista original de este paso. **Importante:** al revisar
+archivo por archivo, buena parte de la lista de abajo ya no coincidía con
+el estado real del código (varios casos ya estaban resueltos, uno estaba
+mal descrito). Se deja la tabla original sin editar como diagnóstico
+histórico, y después de cada grupo se anota qué se encontró realmente y
+qué cambió.
 
 Este es el paso de mayor volumen (no de mayor dificultad por caso). Lista
 completa de los anchos fijos ≥160px encontrados, agrupados por tipo:
@@ -207,6 +206,13 @@ Para estos, aplicar el mismo patrón que ya usa `VentaScreen.tsx:476`
 (`width: 'min(560px, 90vw)'`) — reemplazar el número fijo por
 `min(Npx, 90vw)` o similar, así nunca pide más ancho del que la ventana
 tiene.
+
+**Resultado real (Grupo 1):** los 5 casos coincidían con el código y se
+corrigieron tal cual estaban listados. Además, los dos paneles de ítem
+(`CompraScreen.tsx:347` y `VentaScreen.tsx:631`) tenían `width: 440` **y**
+`maxWidth: '90%'` juntos (redundante) — se dejó una sola propiedad
+`width: 'min(440px, 90vw)'`, consistente con el patrón del resto del
+proyecto.
 
 **Campos de formulario/filtro (riesgo real si la fila no hace `wrap`, no
 tanto por el campo individual):**
@@ -232,12 +238,44 @@ de cada campo individual (200-220px) puede quedar como está: para un
 campo de texto corto, un ancho fijo razonable no es en sí mismo un
 problema de responsividad, mientras la fila pueda romper línea.
 
+**Resultado real (Grupo 2):** de los 9 archivos listados, **6 ya tenían
+`flexWrap: 'wrap'`** en su contenedor (`HistorialComprasScreen.tsx`,
+`TiposServicioScreen.tsx`, `FormularioEdicionProducto.tsx`,
+`FormularioEdicionProveedor.tsx`, `FormularioProductoNuevo.tsx`, y el
+segundo caso de `TiposServicioScreen.tsx` es un `Modal` en columna, no
+una fila, así que no le aplicaba el patrón de entrada). Solo hizo falta
+agregar `flexWrap: 'wrap'` en 3: `CategoriaScreen.tsx`,
+`ProveedorScreen.tsx` (el mismo que se usaba acá como ejemplo de
+referencia, pero no estaba corregido) y `MarcaScreen.tsx`.
+
+`OrdenServicioScreen.tsx` (líneas 723, 773, 806, 904 en la tabla
+original) no necesitó ningún cambio: dos de esos casos son un único
+campo sin hermanos en una fila (no hay riesgo de desborde horizontal), y
+los otros dos son celdas `<td>` de una tabla, que ya tiene su propio
+manejo de overflow (ver Paso 6).
+
 **Casos puntuales (menor prioridad, revisar si da tiempo):**
 
 | Archivo | Línea | Valor | Nota |
 |---|---|---|---|
 | `StockScreen.tsx` | 444 | 180 | Ancho de columna dentro de una tabla ya `width: '100%'` — bajo riesgo |
 | `SelectorBuscable.tsx` | 378 | 220 | Caja de un selector desplegable |
+
+**Resultado real (Grupo 3): sin cambios de código en ninguno de los dos.**
+
+- `StockScreen.tsx:444` — la descripción de la tabla no coincide con el
+  código actual: no es una columna de tabla, es el campo "Buscar por
+  nombre" (180px), que ya está dentro de un contenedor con
+  `flexWrap: 'wrap'` (no hay ninguna columna de 180px en ese archivo). El
+  diagnóstico original quedó desactualizado en este punto.
+- `SelectorBuscable.tsx:378` — la caja interna de 220px se usa en 6
+  lugares (`FormularioProductoNuevo`, `FormularioCompra`,
+  `FormularioEdicionProducto`, `FormularioEdicionLote`, `StockScreen`,
+  `HistorialComprasScreen`); se verificaron los 6 y todos están dentro de
+  filas con `flexWrap: 'wrap'` ya puesto. Mismo criterio que los campos
+  de 200-220px del Grupo 2: un ancho fijo razonable en un campo
+  individual no es un problema si la fila puede romper línea, y acá ya
+  puede.
 
 ---
 
@@ -264,14 +302,85 @@ problema de responsividad, mientras la fila pueda romper línea.
    para que el HMR de Vite no se sienta lento y no confundir lentitud de
    la máquina con un problema real de la interfaz.
 
+   **Glitch de repintado conocido, no relacionado al código (22/12/2026):**
+   en el entorno de desarrollo de uno de los integrantes (Celeron N3060,
+   Debian 12), al achicar la ventana a resoluciones bajas (ej. 1024x576)
+   y scrollear el sidebar hasta el final, el botón "Cerrar sesión" no se
+   pinta aunque el scroll sí llegó al final — confirmado con DevTools:
+   `scrollHeight`/`clientHeight`/`scrollTop` son correctos en todo
+   momento, y forzar un repintado completo (entrar y salir de pantalla
+   completa con F11) muestra el botón sin tocar nada más. La terminal de
+   `npm run dev` mostraba `libva error: .../iHD_drv_video.so init
+   failed`: ese equipo tiene instalado el driver VA-API `iHD`
+   (intel-media-driver, para Intel Broadwell en adelante), que no
+   corresponde a la GPU integrada del N3060 (Braswell, necesita
+   `i965`/intel-vaapi-driver) — la inicialización de aceleración por GPU
+   de Chromium falla y cae a un modo de renderizado con estos glitches de
+   composición. No se reproduce en la máquina del otro integrante del
+   equipo. **No es un bug de CSS ni de la lógica de responsividad
+   implementada en este plan** — es un problema de driver de GPU de ese
+   equipo en particular. Si vuelve a aparecer algo similar al verificar
+   en una resolución baja, antes de sospechar del código conviene repetir
+   el mismo chequeo (medir `scrollHeight`/`clientHeight`/`scrollTop` y
+   comparar contra fullscreen) para distinguir un glitch de repintado de
+   un bug real de layout.
+
+---
+
+### Hallazgo pendiente de decisión (22/12/2026) — `HistorialComprasScreen.tsx`
+
+Al verificar en 800x600 (Paso 6), se encontró un problema de responsividad
+que el diagnóstico original de este plan no detectó, porque es de una
+categoría distinta a las 4 ya documentadas: la tabla de
+`HistorialComprasScreen.tsx` tiene 8 columnas (Producto, Marca,
+Proveedor, Cant., Precio unit., Total, Garantía, Factura) sin ancho
+mínimo ni `table-layout: fixed`. No hay ningún ancho fijo en píxeles que
+el `grep` original pudiera encontrar — el problema es "demasiadas
+columnas de contenido variable para el ancho disponible", no un ancho
+fijo puntual. A 800px de ventana real (~550-600px disponibles para la
+tabla, descontando sidebar y padding) las 8 columnas se achican todas a
+la vez y la información queda amontonada, en vez de desbordar o cortarse
+(por eso no lo frena la red de seguridad `overflowX: 'auto'` de `main` en
+`App.tsx`: técnicamente no hay overflow, solo columnas muy angostas).
+
+Dato de contexto: `VentasScreen.tsx` (Historial de ventas), con más datos
+por venta todavía, no sufre esto porque usa un patrón de acordeón
+(día → venta → detalle, colapsable) en vez de una tabla plana.
+`HistorialComprasScreen.tsx` se quedó con el patrón de tabla simple más
+viejo.
+
+Opciones evaluadas, a decidir en equipo (no es parte del alcance ya
+cerrado de este plan):
+
+1. **Mínimo esfuerzo:** envolver la tabla en un contenedor con
+   `overflowX: 'auto'` y darle un `minWidth` a la tabla (ej. 640px) —
+   scroll horizontal puntual en esa tarjeta en vez de columnas
+   amontonadas. Cambio chico y de bajo riesgo.
+2. **Consistencia con Ventas:** rehacer la pantalla con el mismo patrón
+   de acordeón de `VentasScreen.tsx`. Mejor resultado visual, pero es un
+   cambio estructural — más propio de un ítem de backlog aparte que de
+   este plan de responsividad.
+3. **Intermedio:** ocultar/esconder detrás de un expandible las columnas
+   menos críticas (ej. Garantía y Factura) en resoluciones bajas.
+   Requeriría lógica condicional por ancho de ventana, algo que hoy no
+   existe en el proyecto.
+
+**Estado: pendiente, a decidir entre los dos integrantes del equipo.** No
+bloquea el cierre del resto de este plan — el resto de la app se verificó
+en 800x600 y se ve bien.
+
 ---
 
 ### Definición de hecho de este plan
 
-- Paso 1 (decisiones) cerrado y volcado en `desiciones-alcance.md` o
+- [x] Paso 1 (decisiones) cerrado y volcado en `desiciones-alcance.md` o
   donde el equipo registre decisiones de producto.
-- Capas 1 a 4 implementadas según lo decidido.
-- Verificado manualmente en las resoluciones del Paso 6, sin scroll
-  horizontal inesperado ni contenido cortado.
-- `npm run lint` y `npm run typecheck` en 0 (misma vara que el resto del
-  proyecto, ver `plan-gestion-proyecto.md`, sección 5).
+- [x] Capas 1 a 4 implementadas según lo decidido.
+- [x] Verificado manualmente en las resoluciones del Paso 6, sin scroll
+  horizontal inesperado ni contenido cortado. **Hecho** (22/12/2026),
+  con una excepción pendiente de decisión de equipo: ver "Hallazgo
+  pendiente de decisión" más arriba (`HistorialComprasScreen.tsx` en
+  800x600).
+- [ ] `npm run lint` y `npm run typecheck` en 0 (misma vara que el resto
+  del proyecto, ver `plan-gestion-proyecto.md`, sección 5). **Pendiente**
+  de correr tras los cambios del Paso 5.

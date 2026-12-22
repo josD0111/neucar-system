@@ -19,12 +19,17 @@
 // real de la ventana, sin importar que un ancestro tenga `transform`, así
 // que dentro de <EscalaApp> rompería las cuentas. `100%` en cambio hereda
 // el tamaño ya compensado del wrapper.
+//
+// El factor de escala (antes una constante fija `ESCALA = 1.15`) ahora
+// sale de <EscalaProvider> (ver data/EscalaContext.tsx) — configurable
+// desde el ícono de ajustes en Sidebar.tsx, persistido en la máquina.
 
 import { useState } from 'react'
 import './design/tokens.css'
 import { Sidebar, type Pantalla } from './components/Sidebar'
 import { AuthProvider, useAuth } from './data/AuthContext'
 import { StockAlertProvider } from './data/StockAlertContext'
+import { EscalaProvider, useEscala } from './data/EscalaContext'
 import { LoginScreen } from './screens/LoginScreen'
 import { SetupInicialScreen } from './screens/SetupInicialScreen'
 import { StockScreen } from './screens/StockScreen'
@@ -111,27 +116,28 @@ function Contenido(): React.JSX.Element {
   return <AppAutenticada />
 }
 
-// Factor de agrandado de toda la interfaz (ver la nota de ZOOM arriba).
-const ESCALA = 1.15
-// 100 / ESCALA: el ancho/alto que necesita el contenido ANTES de agrandarlo
-// para que, ya escalado, termine ocupando exactamente el 100% real.
-const ESCALA_INVERSA = `${100 / ESCALA}%`
-
 // Agranda toda la app con transform (no con el zoom nativo de Electron).
 // El div exterior mide el 100% real de la ventana; el interior mide un
-// 86,9…% de eso y se estira 1.15x con `transform: scale`, así que
-// visualmente vuelve a ocupar el 100% — pero el layout interno (scroll,
+// porcentaje de eso (100 / escala) y se estira con `transform: scale`, así
+// que visualmente vuelve a ocupar el 100% — pero el layout interno (scroll,
 // overflow, getBoundingClientRect) se calcula sobre ese tamaño interior
 // "chico", de forma simple y predecible, y recién al final todo el
 // resultado ya resuelto se escala para pintarse más grande.
+//
+// `escala` sale de useEscala() (data/EscalaContext.tsx), no es una
+// constante: por eso este componente necesita estar DENTRO de
+// <EscalaProvider> (ver <App> más abajo), y se recalcula solo cuando
+// cambia (al tocar el ícono de ajustes en Sidebar.tsx).
 function EscalaApp({ children }: { children: React.ReactNode }): React.JSX.Element {
+  const { escala } = useEscala()
+  const escalaInversa = `${100 / escala}%`
   return (
     <div style={{ width: '100%', height: '100%', overflow: 'hidden' }}>
       <div
         style={{
-          width: ESCALA_INVERSA,
-          height: ESCALA_INVERSA,
-          transform: `scale(${ESCALA})`,
+          width: escalaInversa,
+          height: escalaInversa,
+          transform: `scale(${escala})`,
           transformOrigin: 'top left'
         }}
       >
@@ -144,11 +150,13 @@ function EscalaApp({ children }: { children: React.ReactNode }): React.JSX.Eleme
 function App(): React.JSX.Element {
   return (
     <div style={{ width: '100vw', height: '100vh', overflow: 'hidden' }}>
-      <EscalaApp>
-        <AuthProvider>
-          <Contenido />
-        </AuthProvider>
-      </EscalaApp>
+      <EscalaProvider>
+        <EscalaApp>
+          <AuthProvider>
+            <Contenido />
+          </AuthProvider>
+        </EscalaApp>
+      </EscalaProvider>
     </div>
   )
 }

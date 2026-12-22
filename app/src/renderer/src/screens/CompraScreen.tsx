@@ -199,7 +199,7 @@ export function CompraScreen(): React.JSX.Element {
           <label style={{ fontSize: 16, color: 'var(--color-text-muted)', display: 'block' }}>
             Buscar producto
           </label>
-          <div style={{ position: 'relative', width: 400 }}>
+          <div style={{ position: 'relative', width: 'min(400px, 90vw)' }}>
             <input
               autoFocus
               value={texto}
@@ -344,8 +344,7 @@ export function CompraScreen(): React.JSX.Element {
               border: '1px solid var(--color-border)',
               borderRadius: 'var(--radius)',
               padding: 'var(--space-4)',
-              width: 440,
-              maxWidth: '90%',
+              width: 'min(440px, 90vw)',
               display: 'flex',
               flexDirection: 'column',
               gap: 'var(--space-3)',

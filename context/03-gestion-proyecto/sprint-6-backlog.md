@@ -253,21 +253,37 @@ archivo por archivo y decisiones ya tomadas con el equipo, en
 - [x] Resolución mínima soportada fijada en 800x600 (antes decía 1000x600
   sin cumplirlo) y corregido el bug por el que `setBounds()` no respetaba
   ese mínimo contra pantallas reales más chicas. **Hecho:** `main/index.ts`.
-- [ ] Zoom (hoy constante fija `ESCALA = 1.15` en `App.tsx`) configurable
+- [x] Zoom (antes constante fija `ESCALA = 1.15` en `App.tsx`) configurable
   por el usuario, guardado localmente en el equipo (no por cuenta de
-  usuario, para no requerir migración de base de datos). Falta decidir en
-  qué pantalla vive el control (candidatos: sidebar o pantalla Usuarios).
-  Ver Paso 3 del plan.
+  usuario, sin migración de base de datos). **Hecho:** nuevo
+  `data/EscalaContext.tsx` (Context + localStorage, 3 valores: Pequeña/
+  Normal/Grande); control como ícono ⚙ junto al título "Neucar" en
+  `Sidebar.tsx`, abre el `Modal` genérico ya existente. Ver Paso 3 del plan.
 - [x] Sidebar angostado proporcionalmente con `clamp()` en vez de ancho
   fijo (220px). **Hecho:** `tokens.css`, `--sidebar-width`.
-- [ ] Revisar los ~14 anchos fijos de contenedores/tarjetas con riesgo de
-  desbordar (Login, Setup inicial, Compra, Venta) aplicando el patrón
-  `min(Npx, 90vw)` ya usado en `VentaScreen.tsx:476`.
-- [ ] Agregar `flexWrap: 'wrap'` a las filas de filtros/formularios que
-  hoy no lo tienen (~9 archivos, ver tabla del Paso 5 del plan), para que
-  los campos bajen de línea en vez de desbordar.
-- [ ] Verificación manual en 800x600, 960x720, 1024x576 y 1280x720 (Paso 6
-  del plan).
+- [x] Revisado los anchos fijos de contenedores/tarjetas con riesgo de
+  desbordar aplicando el patrón `min(Npx, 90vw)` ya usado en
+  `VentaScreen.tsx:476`. **Hecho** (22/12/2026): `LoginScreen.tsx`,
+  `SetupInicialScreen.tsx`, `CompraScreen.tsx` (2 casos),
+  `VentaScreen.tsx`. De paso, unificado `width` + `maxWidth: '90%'`
+  redundante en los paneles de ítem de Compra/Venta a un solo
+  `width: min(440px, 90vw)`.
+- [x] Agregado `flexWrap: 'wrap'` a las filas de filtros/formularios que
+  no lo tenían. **Hecho** (22/12/2026), solo 3 archivos lo necesitaban
+  (`CategoriaScreen.tsx`, `ProveedorScreen.tsx`, `MarcaScreen.tsx`): al
+  revisar, los otros 6 de la lista original del plan ya lo tenían. Ver
+  nota en el plan — el listado del Paso 5 quedó desactualizado.
+- [x] Casos puntuales (`StockScreen.tsx`, `SelectorBuscable.tsx`):
+  revisados, sin cambios de código. Ver nota en el plan.
+- [x] Verificación manual en 800x600, 960x720, 1024x576 y 1280x720 (Paso 6
+  del plan). **Hecho** (22/12/2026). Se ve bien en general. Un glitch de
+  repintado del sidebar observado en un equipo del desarrollo resultó ser
+  un problema de driver de GPU de esa máquina (ver nota en el plan), no
+  del código. Queda un hallazgo nuevo pendiente de decidir en equipo:
+  `HistorialComprasScreen.tsx` se ve amontonado en 800x600 (8 columnas de
+  tabla sin ancho mínimo) — no es parte del alcance ya cerrado de este
+  plan, ver "Hallazgo pendiente de decisión" en
+  `plan-responsividad-pantallas.md`.
 
 ---
 

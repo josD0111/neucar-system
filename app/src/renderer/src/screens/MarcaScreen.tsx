@@ -91,7 +91,7 @@ function FormularioAlta({
   return (
     <div style={panel}>
       <h3 style={{ margin: '0 0 var(--space-3) 0', fontSize: 14, fontWeight: 600 }}>Nueva marca</h3>
-      <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end' }}>
+      <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end', flexWrap: 'wrap' }}>
         <div>
           <label style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'block' }}>
             Nombre

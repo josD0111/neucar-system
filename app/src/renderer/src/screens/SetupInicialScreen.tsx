@@ -70,7 +70,7 @@ export function SetupInicialScreen(): React.JSX.Element {
       <form
         onSubmit={manejarEnvio}
         style={{
-          width: 360,
+          width: 'min(360px, 90vw)',
           background: 'var(--color-surface)',
           border: '1px solid var(--color-border)',
           borderRadius: 'var(--radius)',

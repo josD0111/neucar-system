@@ -5,9 +5,12 @@
 // En la parte inferior muestra quién está logueado y el botón para cerrar sesión
 // (reemplaza al selector "Ver como" del prototipo).
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '../data/AuthContext'
 import { useStockAlert } from '../data/StockAlertContext'
+import { useEscala, type TamanoInterfaz } from '../data/EscalaContext'
+import { Modal } from './Modal'
+import { estiloBotonPrincipal, estiloBotonSecundario } from './formularioBase'
 
 export type Pantalla =
   | 'stock'
@@ -55,9 +58,44 @@ const items: { id: Pantalla; label: string; soloAdmin?: boolean }[] = [
   { id: 'usuarios', label: 'Usuarios', soloAdmin: true }
 ]
 
+// Las 3 opciones de tamaño, en el orden en que se muestran en el modal.
+const OPCIONES_TAMANO: { id: TamanoInterfaz; label: string }[] = [
+  { id: 'pequena', label: 'Pequeña' },
+  { id: 'normal', label: 'Normal' },
+  { id: 'grande', label: 'Grande' }
+]
+
+// Modal de ajustes (hoy solo tiene el tamaño de letra; si se agrega algo
+// más a futuro, va acá adentro en vez de sumar otro ícono al header).
+function ModalAjustes({ onCerrar }: { onCerrar: () => void }): React.JSX.Element {
+  const { tamano, setTamano } = useEscala()
+  return (
+    <Modal titulo="Ajustes" ancho={340} onCerrar={onCerrar}>
+      <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 0 }}>
+        Tamaño de letra
+      </p>
+      <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+        {OPCIONES_TAMANO.map((opcion) => (
+          <button
+            key={opcion.id}
+            onClick={() => setTamano(opcion.id)}
+            style={{
+              ...(tamano === opcion.id ? estiloBotonPrincipal : estiloBotonSecundario),
+              flex: 1
+            }}
+          >
+            {opcion.label}
+          </button>
+        ))}
+      </div>
+    </Modal>
+  )
+}
+
 export function Sidebar({ pantallaActiva, onCambiarPantalla }: SidebarProps): React.JSX.Element {
   // Datos del usuario logueado y la acción de cerrar sesión.
   const { usuario, cerrarSesion } = useAuth()
+  const [ajustesAbiertos, setAjustesAbiertos] = useState(false)
 
   // Contador de "Control de stock" (HU-08): se recalcula cada vez que se
   // cambia de pantalla — para Empleado no hace nada, porque refrescar() ya
@@ -93,18 +131,41 @@ export function Sidebar({ pantallaActiva, onCambiarPantalla }: SidebarProps): Re
       }}
     >
       <div style={{ padding: '0 var(--space-4)', marginBottom: 'var(--space-3)' }}>
-        <div
-          style={{
-            fontFamily: 'var(--font-data)',
-            fontSize: 22,
-            fontWeight: 600,
-            letterSpacing: 0.5
-          }}
-        >
-          Neucar
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div
+            style={{
+              fontFamily: 'var(--font-data)',
+              fontSize: 22,
+              fontWeight: 600,
+              letterSpacing: 0.5
+            }}
+          >
+            Neucar
+          </div>
+          {/* Ajustes (hoy: tamaño de letra). Va acá y no cerca de "Cerrar
+              sesión" porque es una preferencia de la interfaz, no algo de la
+              sesión — ver plan-responsividad-pantallas.md, Paso 3. */}
+          <button
+            onClick={() => setAjustesAbiertos(true)}
+            aria-label="Ajustes"
+            title="Ajustes"
+            style={{
+              border: 'none',
+              background: 'none',
+              fontSize: 18,
+              lineHeight: 1,
+              padding: 4,
+              color: 'var(--color-text-muted)',
+              cursor: 'pointer'
+            }}
+          >
+            ⚙
+          </button>
         </div>
         <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Sistema de taller</div>
       </div>
+
+      {ajustesAbiertos && <ModalAjustes onCerrar={() => setAjustesAbiertos(false)} />}
 
       <nav
         style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '0 var(--space-3)' }}

@@ -115,7 +115,7 @@ function FormularioAlta({
 
   return (
     <Panel title="Nueva categoría">
-      <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end' }}>
+      <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end', flexWrap: 'wrap' }}>
         <div>
           <label style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'block' }}>
             Nombre
