@@ -513,7 +513,7 @@ export function StockScreen({
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
-              <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
+              <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 14 }}>
                 <th style={{ paddingBottom: 8 }} />
                 <th style={{ paddingBottom: 8 }}>Producto</th>
                 <th style={{ paddingBottom: 8 }}>Marca</th>

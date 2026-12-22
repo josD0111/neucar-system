@@ -93,7 +93,7 @@ function FormularioAlta({
       <h3 style={{ margin: '0 0 var(--space-3) 0', fontSize: 14, fontWeight: 600 }}>Nueva marca</h3>
       <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end', flexWrap: 'wrap' }}>
         <div>
-          <label style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'block' }}>
+          <label style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-muted)', display: 'block' }}>
             Nombre
           </label>
           <input
@@ -149,7 +149,7 @@ function ModalEditarMarca({
 
   return (
     <Modal titulo={`Editar marca: ${marca.nombre}`} ancho={460} onCerrar={onCerrar}>
-      <label style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'block' }}>
+      <label style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-muted)', display: 'block' }}>
         Nombre
       </label>
       <input
@@ -262,7 +262,7 @@ export function MarcaScreen(): React.JSX.Element {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
-                <th style={{ paddingBottom: 8 }}>Nombre</th>
+                <th style={{ paddingBottom: 8, fontSize: 14, fontWeight: 600 }}>Nombre</th>
                 <th style={{ paddingBottom: 8 }} />
               </tr>
             </thead>

@@ -116,7 +116,7 @@ function FormularioAlta({
     <Panel title="Nuevo proveedor">
       <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end', flexWrap: 'wrap' }}>
         <div>
-          <label style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'block' }}>
+          <label style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-muted)', display: 'block' }}>
             Nombre
           </label>
           <input
@@ -127,7 +127,7 @@ function FormularioAlta({
           />
         </div>
         <div>
-          <label style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'block' }}>
+          <label style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-muted)', display: 'block' }}>
             Contacto (opcional)
           </label>
           <input
@@ -254,8 +254,8 @@ export function ProveedorScreen(): React.JSX.Element {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
-                <th style={{ paddingBottom: 8 }}>Nombre</th>
-                <th style={{ paddingBottom: 8 }}>Contacto</th>
+                <th style={{ paddingBottom: 8, fontSize: 14, fontWeight: 600 }}>Nombre</th>
+                <th style={{ paddingBottom: 8, fontSize: 14, fontWeight: 600 }}>Contacto</th>
                 <th style={{ paddingBottom: 8 }} />
               </tr>
             </thead>

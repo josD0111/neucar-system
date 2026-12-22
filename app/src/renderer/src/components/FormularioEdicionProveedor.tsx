@@ -70,14 +70,14 @@ export function FormularioEdicionProveedor({
           flexWrap: 'wrap'
         }}
       >
-        <Campo label="Nombre">
+        <Campo label="Nombre" estiloEtiqueta={{ fontSize: 14, fontWeight: 600 }}>
           <input
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
             style={{ ...estiloInput, width: 220 }}
           />
         </Campo>
-        <Campo label="Contacto (opcional)">
+        <Campo label="Contacto (opcional)" estiloEtiqueta={{ fontSize: 14, fontWeight: 600 }}>
           <input
             value={contacto}
             onChange={(e) => setContacto(e.target.value)}
