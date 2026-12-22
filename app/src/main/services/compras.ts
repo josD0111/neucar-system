@@ -34,6 +34,7 @@ export interface CompraListado {
 export interface FiltrosListarCompras {
   proveedorId?: number
   productoId?: number
+  compraId?: number // una compra puntual (se llega desde el seguimiento)
   q?: string // texto libre: nombre del producto o de la marca
   fechaDesde?: string // 'AAAA-MM-DD', inclusive
   fechaHasta?: string // 'AAAA-MM-DD', inclusive
@@ -80,7 +81,11 @@ export async function listarCompras(
       return { ok: false, status: 400, mensaje: `${nombre} debe tener el formato AAAA-MM-DD` }
     }
   }
-  if (idInvalido(filtros.proveedorId) || idInvalido(filtros.productoId)) {
+    if (
+    idInvalido(filtros.proveedorId) ||
+    idInvalido(filtros.productoId) ||
+    idInvalido(filtros.compraId)
+  ) {
     return { ok: false, status: 400, mensaje: 'El proveedor o el producto indicado no es válido' }
   }
   if (filtros.dias !== undefined && !Number.isInteger(filtros.dias)) {
@@ -98,7 +103,7 @@ export async function listarCompras(
   const condiciones: SQL[] = []
   if (filtros.proveedorId !== undefined)
     condiciones.push(eq(compras.proveedorId, filtros.proveedorId))
-  if (filtros.productoId !== undefined) condiciones.push(eq(compras.productoId, filtros.productoId))
+  if (filtros.compraId !== undefined) condiciones.push(eq(compras.id, filtros.compraId))
   if (filtros.fechaDesde) condiciones.push(gte(compras.fecha, filtros.fechaDesde))
   if (filtros.fechaHasta) condiciones.push(lte(compras.fecha, filtros.fechaHasta))
   if (filtros.antesDe) condiciones.push(lt(compras.fecha, filtros.antesDe))

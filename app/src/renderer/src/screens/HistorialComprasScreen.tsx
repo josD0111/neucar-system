@@ -62,7 +62,11 @@ interface GrupoDia {
   total: number
 }
 
-export function HistorialComprasScreen(): React.JSX.Element {
+export function HistorialComprasScreen({
+  compraIdInicial
+}: {
+  compraIdInicial?: number // viene del seguimiento: muestra solo esa compra
+}): React.JSX.Element {
   const { token } = useAuth()
   const proveedores = useProveedores(token)
 
@@ -71,9 +75,10 @@ export function HistorialComprasScreen(): React.JSX.Element {
   const [texto, setTexto] = useState('')
   const [busqueda, setBusqueda] = useState('')
   const [proveedorId, setProveedorId] = useState<number | ''>('')
+  const [compraId, setCompraId] = useState<number | ''>(compraIdInicial ?? '')
   const [fechaDesde, setFechaDesde] = useState('')
   const [fechaHasta, setFechaHasta] = useState('')
-  const hayFiltros = texto !== '' || proveedorId !== '' || fechaDesde !== '' || fechaHasta !== ''
+  const hayFiltros = compraId !== '' || texto !== '' || proveedorId !== '' || fechaDesde !== '' || fechaHasta !== ''
 
   const [compras, setCompras] = useState<CompraListado[]>([])
   const [cargando, setCargando] = useState(true)
@@ -100,6 +105,7 @@ export function HistorialComprasScreen(): React.JSX.Element {
       .listar(token, {
         q: busqueda || undefined,
         proveedorId: proveedorId || undefined,
+        compraId: compraId || undefined,
         fechaDesde: fechaDesde || undefined,
         fechaHasta: fechaHasta || undefined,
         dias: DIAS_POR_PAGINA
@@ -119,7 +125,7 @@ export function HistorialComprasScreen(): React.JSX.Element {
     return () => {
       cancelado = true
     }
-  }, [token, busqueda, proveedorId, fechaDesde, fechaHasta, tick])
+  }, [token, busqueda, proveedorId, compraId, fechaDesde, fechaHasta, tick])
 
   const cargarAnteriores = (): void => {
     if (!cursor) return
@@ -129,6 +135,7 @@ export function HistorialComprasScreen(): React.JSX.Element {
       .listar(token, {
         q: busqueda || undefined,
         proveedorId: proveedorId || undefined,
+        compraId: compraId || undefined,
         fechaDesde: fechaDesde || undefined,
         fechaHasta: fechaHasta || undefined,
         dias: DIAS_POR_PAGINA,
@@ -168,6 +175,7 @@ export function HistorialComprasScreen(): React.JSX.Element {
     setTexto('')
     setBusqueda('')
     setProveedorId('')
+    setCompraId('')
     setFechaDesde('')
     setFechaHasta('')
   }
@@ -177,8 +185,16 @@ export function HistorialComprasScreen(): React.JSX.Element {
       <h2 style={{ marginTop: 0 }}>Historial de compras</h2>
       <p style={{ color: 'var(--color-text-muted)', fontSize: 13, marginTop: -8 }}>
         Compras registradas a proveedores, agrupadas por día. Para cargar una compra nueva usá
-        &ldquo;Nueva compra&rdquo;.
+                &ldquo;Nueva compra&rdquo;.
       </p>
+      {compraId !== '' && (
+        <p>
+          Mostrando solo la compra #{compraId}{' '}
+          <button onClick={() => setCompraId('')} style={estiloBoton}>
+            Ver todas las compras
+          </button>
+        </p>
+      )}
 
       <div style={panel}>
         <div

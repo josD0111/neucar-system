@@ -26,6 +26,7 @@ export type Pantalla =
   | 'cliente'
   | 'marcas'
   | 'usuarios'
+  | 'seguimiento'
 export type Rol = 'Administrador' | 'Empleado'
 
 interface SidebarProps {

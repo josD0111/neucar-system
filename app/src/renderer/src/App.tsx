@@ -45,16 +45,35 @@ import { MarcaScreen } from './screens/MarcaScreen'
 import { CompraScreen } from './screens/CompraScreen'
 import { HistorialComprasScreen } from './screens/HistorialComprasScreen'
 import { UsuariosScreen } from './screens/UsuariosScreen'
+import { SeguimientoProductoScreen } from './screens/SeguimientoProductoScreen'
+
+// A dónde se fue con un clic desde otra pantalla (seguimiento, historiales filtrados)
+type Destino =
+  | { pantalla: 'seguimiento'; productoId: number }
+  | { pantalla: 'ventas'; ventaId: number }
+  | { pantalla: 'historialCompras'; compraId: number }
 
 // Parte de la app que solo se ve con sesión iniciada. Al cerrar sesión este
 // componente se desmonta, así que la pantalla activa vuelve a "stock" sola.
 function AppAutenticada(): React.JSX.Element {
   const [pantalla, setPantalla] = useState<Pantalla>('stock')
+  const [destino, setDestino] = useState<Destino | null>(null)
+
+  // Ir a una pantalla desde el menú lateral: se descarta cualquier filtro puntual
+  const irAPantalla = (p: Pantalla): void => {
+    setDestino(null)
+    setPantalla(p)
+  }
+  // Ir a una pantalla con un dato puntual (producto, venta o compra)
+  const irA = (d: Destino): void => {
+    setDestino(d)
+    setPantalla(d.pantalla)
+  }
 
   return (
     <StockAlertProvider>
       <div style={{ height: '100%', overflow: 'hidden', display: 'flex' }}>
-        <Sidebar pantallaActiva={pantalla} onCambiarPantalla={setPantalla} />
+        <Sidebar pantallaActiva={pantalla} onCambiarPantalla={irAPantalla} />
         <main
           style={{
             flex: 1,
@@ -78,14 +97,33 @@ function AppAutenticada(): React.JSX.Element {
             boxSizing: 'border-box'
           }}
         >
-          {pantalla === 'stock' && <StockScreen />}
+          {pantalla === 'stock' && (
+            <StockScreen onSeguir={(productoId) => irA({ pantalla: 'seguimiento', productoId })} />
+          )}
+          {pantalla === 'seguimiento' && destino?.pantalla === 'seguimiento' && (
+            <SeguimientoProductoScreen
+              productoId={destino.productoId}
+              onVolver={() => irAPantalla('stock')}
+              onVerVenta={(ventaId) => irA({ pantalla: 'ventas', ventaId })}
+              onVerCompra={(compraId) => irA({ pantalla: 'historialCompras', compraId })}
+            />
+          )}
           {pantalla === 'categorias' && <CategoriaScreen />}
           {pantalla === 'marcas' && <MarcaScreen />}
           {pantalla === 'proveedores' && <ProveedorScreen />}
           {pantalla === 'compra' && <CompraScreen />}
-          {pantalla === 'historialCompras' && <HistorialComprasScreen />}
+          {pantalla === 'historialCompras' && (
+            <HistorialComprasScreen
+              compraIdInicial={destino?.pantalla === 'historialCompras' ? destino.compraId : undefined}
+            />
+          )}
           {pantalla === 'venta' && <VentaScreen />}
-          {pantalla === 'ventas' && <VentasScreen />}
+          {pantalla === 'ventas' && (
+            <VentasScreen
+              ventaIdInicial={destino?.pantalla === 'ventas' ? destino.ventaId : undefined}
+              onSeguir={(productoId) => irA({ pantalla: 'seguimiento', productoId })}
+            />
+          )}
           {pantalla === 'servicio' && <OrdenServicioScreen />}
           {pantalla === 'historialServicios' && <HistorialServiciosScreen />}
           {pantalla === 'tiposServicio' && <TiposServicioScreen />}

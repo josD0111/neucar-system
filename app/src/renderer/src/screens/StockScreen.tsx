@@ -257,7 +257,11 @@ function FiltroToggle({
 // backend, ver routes/productos.ts).
 const PRODUCTOS_POR_PAGINA = 20
 
-export function StockScreen(): React.JSX.Element {
+export function StockScreen({
+  onSeguir
+}: {
+  onSeguir?: (productoId: number) => void
+}): React.JSX.Element {
   const [categoriaId, setCategoriaId] = useState<number | ''>('')
   const [q, setQ] = useState('')
   const [soloConStock, setSoloConStock] = useState(false)
@@ -605,6 +609,23 @@ export function StockScreen(): React.JSX.Element {
                           >
                             Editar
                           </button>
+                          {/* Seguimiento del producto (A.2): solo Administrador */}
+                          {onSeguir && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                onSeguir(p.id)
+                              }}
+                              style={{
+                                ...estiloBotonPrincipal,
+                                padding: '4px 10px',
+                                fontSize: 12,
+                                marginLeft: 6
+                              }}
+                            >
+                              Seguir
+                            </button>
+                          )}
                         </td>
                       )}
                     </tr>

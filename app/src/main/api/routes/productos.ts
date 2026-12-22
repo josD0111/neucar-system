@@ -12,6 +12,7 @@ import * as schema from '../../db/schema'
 import type { Db } from '../server'
 import { sendOk, sendBadRequest, sendNotFound } from '../response'
 import { requireAuth, requireRole } from '../middleware/auth'
+import { obtenerSeguimiento, type TipoMovimiento } from '../../services/seguimiento'
 
 // --- Filtros compartidos entre el listado paginado y el PDF ----------------
 //
@@ -463,6 +464,30 @@ export function productosRouter(db: Db): Router {
     doc.end()
   })
 
+    // Seguimiento de un producto (A.2): solo Administrador (muestra costos y
+  // ganancia). Va antes de '/:id'. La validación de los datos está en el servicio.
+  router.get('/:id/seguimiento', requireRole('Administrador'), async (req, res, next) => {
+    try {
+      const texto = (v: unknown): string | undefined =>
+        typeof v === 'string' && v.trim() ? v.trim() : undefined
+      const numero = (v: unknown): number | undefined => {
+        const t = texto(v)
+        return t === undefined ? undefined : Number(t)
+      }
+      const r = await obtenerSeguimiento(db, Number(req.params.id), {
+        fechaDesde: texto(req.query.desde),
+        fechaHasta: texto(req.query.hasta),
+        tipo: texto(req.query.tipo) as TipoMovimiento | undefined,
+        desplazamiento: numero(req.query.desplazamiento),
+        limite: numero(req.query.limite)
+      })
+      if (r.ok) sendOk(res, r.data)
+      else if (r.status === 404) sendNotFound(res, r.mensaje)
+      else sendBadRequest(res, r.mensaje)
+    } catch (err) {
+      next(err)
+    }
+  })
   // El servidor necesita saber si quien pregunta es Administrador o Empleado
   // para decidir si el detalle de cada lote incluye precioCompra (dato de
   // costo, prohibido para Empleado — HU-36, Sprint 4 punto 9).

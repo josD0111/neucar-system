@@ -9,6 +9,7 @@ export const historialComprasApi = {
   listar: (token: string | null, filtros: FiltrosCompras = {}) => {
     const params = new URLSearchParams()
     if (filtros.proveedorId) params.set('proveedorId', String(filtros.proveedorId))
+    if (filtros.compraId) params.set('compraId', String(filtros.compraId))
     if (filtros.fechaDesde) params.set('fechaDesde', filtros.fechaDesde)
     if (filtros.fechaHasta) params.set('fechaHasta', filtros.fechaHasta)
     if (filtros.antesDe) params.set('antesDe', filtros.antesDe)
