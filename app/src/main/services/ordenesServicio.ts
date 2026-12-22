@@ -22,6 +22,9 @@ import {
 import type { Rol } from './auth'
 import type { Resultado } from './clientes'
 
+// Formas de pago aceptadas para el pago inicial (las mismas que en ventas)
+const METODOS_PAGO: readonly string[] = ['Efectivo', 'Tarjeta', 'Transferencia', 'QR']
+
 // Formas de pago y de comprobante admitidas (coinciden con los comentarios de schema.ts).
 export type TipoPago = 'Contado' | 'Crédito'
 const TIPOS_COMPROBANTE: readonly string[] = ['Factura común', 'Factura electrónica']
@@ -91,6 +94,8 @@ export interface DatosOrden {
   servicios: DatosServicio[]
   kilometraje: number | null
   proximoMantenimientoKm: number | null
+  // Solo en órdenes a crédito y es opcional: lo que el cliente deja al retirar
+  pagoInicial: { monto: number; metodoPago: string } | null
 }
 
 // --- Utilidades de validación ---------------------------------------------
@@ -289,12 +294,31 @@ export function validarDatosOrden(body: unknown): Resultado<DatosOrden> {
     }
     proximoMantenimientoKm = p
   }
+  // Pago inicial (opcional, solo a crédito): monto mayor a cero y forma de pago válida.
+  // En una orden al contado se descarta si vino.
+  let pagoInicial: { monto: number; metodoPago: string } | null = null
+  if (tipoPago === 'Crédito' && b.pagoInicial !== undefined && b.pagoInicial !== null) {
+    const pi = b.pagoInicial as Record<string, unknown>
+    if (typeof pi.monto !== 'number' || !Number.isFinite(pi.monto) || pi.monto <= 0) {
+      return { ok: false, status: 400, mensaje: 'El pago inicial debe ser un número mayor a cero' }
+    }
+    if (typeof pi.metodoPago !== 'string' || !METODOS_PAGO.includes(pi.metodoPago)) {
+      return {
+        ok: false,
+        status: 400,
+        mensaje: `La forma de pago del pago inicial debe ser una de: ${METODOS_PAGO.join(', ')}`
+      }
+    }
+    pagoInicial = { monto: pi.monto, metodoPago: pi.metodoPago }
+  }
+
   return {
     ok: true,
     data: {
       clienteId,
       vehiculoId,
       tipoPago,
+      pagoInicial,
       fechaPagoPrevista,
       tipoComprobante,
       kilometraje,
@@ -631,6 +655,14 @@ export async function crearOrden(
   if (totalCentavos > MAX_CENTAVOS) {
     return { ok: false, status: 400, mensaje: 'El monto total de la orden es demasiado grande' }
   }
+  // El pago inicial no puede superar el total de la orden
+  if (datos.pagoInicial && Math.round(datos.pagoInicial.monto * 100) > totalCentavos) {
+    return {
+      ok: false,
+      status: 400,
+      mensaje: 'El pago inicial no puede superar el total de la orden'
+    }
+  }
 
   // La orden y sus servicios se guardan juntos: si algo falla a mitad de camino,
   // no queda una orden "vacía" ni servicios sueltos.
@@ -661,6 +693,14 @@ export async function crearOrden(
         detalle: l.detalle
       }))
     )
+    // Pago inicial: se guarda como un Pago de la orden, en la misma transacción
+    if (datos.pagoInicial) {
+      await tx.insert(pagos).values({
+        ordenServicioId: orden.id,
+        monto: centavosATexto(Math.round(datos.pagoInicial.monto * 100)),
+        metodoPago: datos.pagoInicial.metodoPago
+      })
+    }
     return orden.id
   })
 

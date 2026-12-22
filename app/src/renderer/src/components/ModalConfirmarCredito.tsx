@@ -61,6 +61,8 @@ interface FormularioConfirmarCreditoProps {
   onConfirmar: (datos: DatosConfirmacionCredito) => void
   onCancelar: () => void
   confirmando?: boolean
+  operacion?: 'venta' | 'orden' // solo cambia los textos
+  pagoInicialObligatorio?: boolean // en ventas sí; en órdenes de servicio es opcional
 }
 
 // Mismo cálculo que `hoyMasUnMes()` en services/ventas.ts, solo para que el
@@ -75,7 +77,9 @@ export function FormularioConfirmarCredito({
   total,
   onConfirmar,
   onCancelar,
-  confirmando = false
+  confirmando = false,
+  operacion = 'venta',
+  pagoInicialObligatorio = true
 }: FormularioConfirmarCreditoProps): React.JSX.Element {
   // Sin useEffect de reseteo: el padre monta este componente de cero en
   // cada apertura (ver <Modal> en VentaScreen.tsx), así que el estado
@@ -88,14 +92,16 @@ export function FormularioConfirmarCredito({
 
   const confirmar = (e: FormEvent): void => {
     e.preventDefault()
-    if (monto === '' || monto <= 0) {
+    // Si el pago inicial es opcional, dejar el campo vacío equivale a 0
+    const montoFinal = monto === '' ? 0 : monto
+    if (pagoInicialObligatorio && montoFinal <= 0) {
       setError(
         'El pago inicial debe ser mayor a cero — el taller no da crédito sin un pago inicial.'
       )
       return
     }
-    if (monto > total) {
-      setError('El pago inicial no puede superar el total de la venta.')
+    if (montoFinal > total) {
+      setError(`El pago inicial no puede superar el total de la ${operacion}.`)
       return
     }
     if (!fechaPrevista) {
@@ -104,7 +110,7 @@ export function FormularioConfirmarCredito({
     }
     setError(null)
     onConfirmar({
-      montoInicial: monto,
+      montoInicial: monto === '' ? 0 : monto,
       metodoPagoInicial: metodoPago,
       fechaPagoPrevista: fechaPrevista
     })
@@ -142,11 +148,14 @@ export function FormularioConfirmarCredito({
       }}
     >
       <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-muted)' }}>
-        Total de la venta: <strong style={{ color: 'var(--color-text)' }}>Gs. {gs(total)}</strong>.
-        Toda venta a crédito necesita un pago inicial mayor a cero.
+        Total de la {operacion}:{' '}
+        <strong style={{ color: 'var(--color-text)' }}>Gs. {gs(total)}</strong>.{' '}
+        {pagoInicialObligatorio
+          ? `Toda ${operacion} a crédito necesita un pago inicial mayor a cero.`
+          : 'Si el cliente deja algo ahora, cargalo acá; si no, dejalo vacío.'}
       </p>
 
-      <Campo label="Monto del pago inicial *">
+        <Campo label={pagoInicialObligatorio ? 'Monto del pago inicial *' : 'Monto del pago inicial (opcional)'}>
         <input
           ref={refInputMonto}
           type="text"
@@ -222,7 +231,7 @@ export function FormularioConfirmarCredito({
           disabled={confirmando}
           style={{ ...estiloBoton, background: 'var(--color-ok)', color: 'var(--color-on-accent)' }}
         >
-          {confirmando ? 'Guardando...' : 'Confirmar y guardar venta'}
+            {confirmando ? 'Guardando...' : `Confirmar y guardar ${operacion}`}
         </button>
       </div>
     </form>

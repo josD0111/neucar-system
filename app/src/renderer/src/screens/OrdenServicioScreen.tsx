@@ -36,6 +36,10 @@ import { InputMonto } from '../components/InputMonto'
 import { Modal } from '../components/Modal'
 import { FormularioCliente } from '../components/FormularioCliente'
 import { FormularioVehiculo } from '../components/FormularioVehiculo'
+import {
+  FormularioConfirmarCredito,
+  type DatosConfirmacionCredito
+} from '../components/ModalConfirmarCredito'
 
 // Máximo de resultados que se muestran al buscar (para no llenar la pantalla).
 const MAX_RESULTADOS = 6
@@ -113,22 +117,6 @@ function Panel({
 
 // Formato de guaraníes: 150000 → "150.000".
 const gs = (n: number): string => n.toLocaleString('es-PY')
-
-// Fecha local en formato AAAA-MM-DD (como espera un <input type="date">).
-function fechaLocalISO(d: Date): string {
-  const mes = String(d.getMonth() + 1).padStart(2, '0')
-  const dia = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${mes}-${dia}`
-}
-
-// Fecha sugerida para el pago de una orden a crédito: hoy + 1 mes (HU-10.2).
-// Si el mes siguiente es más corto (ej. 31 de enero), cae en su último día.
-function hoyMasUnMes(): string {
-  const hoy = new Date()
-  const ultimoDiaMesSiguiente = new Date(hoy.getFullYear(), hoy.getMonth() + 2, 0).getDate()
-  const dia = Math.min(hoy.getDate(), ultimoDiaMesSiguiente)
-  return fechaLocalISO(new Date(hoy.getFullYear(), hoy.getMonth() + 1, dia))
-}
 
 // "2026-12-15" → "15/12/2026" (para mostrar).
 function fechaParaMostrar(iso: string): string {
@@ -221,7 +209,8 @@ function textoVehiculo(v: Vehiculo): string {
 function FormularioOrden({
   onRegistrada
 }: {
-  onRegistrada: (o: OrdenServicio) => void
+    // `pagoInicial` = lo que dejó el cliente al registrar (0 si nada o si es contado)
+  onRegistrada: (o: OrdenServicio, pagoInicial: number) => void
 }): React.JSX.Element {
   const { token, usuario } = useAuth()
   const esAdmin = usuario?.rol === 'Administrador'
@@ -242,7 +231,8 @@ function FormularioOrden({
   // Tareas y pago.
   const [lineas, setLineas] = useState<LineaServicio[]>([lineaVacia(1)])
   const [tipoPago, setTipoPago] = useState<TipoPago>('Contado')
-  const [fechaPago, setFechaPago] = useState(hoyMasUnMes) // sugerida, editable
+    // Modal "Orden a crédito — pago inicial" (la fecha de pago se elige ahí)
+  const [modalCredito, setModalCredito] = useState(false)
   const [kilometraje, setKilometraje] = useState('')
   const [intervaloKm, setIntervaloKm] = useState('') // km hasta el próximo mantenimiento (solo dígitos); lo carga el Administrador
   const [error, setError] = useState<string | null>(null)
@@ -391,8 +381,10 @@ function FormularioOrden({
     setVehiculo(r.data)
   }
 
-  const registrar = async (): Promise<void> => {
+  // `datosCredito` viene del modal (solo en órdenes a crédito)
+  const registrar = async (datosCredito?: DatosConfirmacionCredito): Promise<void> => {
     if (!puedeRegistrar || vehiculo === null) return
+    setModalCredito(false)
     setError(null)
     setGuardando(true)
 
@@ -402,6 +394,20 @@ function FormularioOrden({
       vehiculoId: vehiculo.id,
       ...(cliente ? { clienteId: cliente.id } : {}),
       tipoPago,
+      // A crédito: fecha prevista y, si el cliente dejó algo, el pago inicial
+      ...(tipoPago === 'Crédito' && datosCredito
+        ? {
+            fechaPagoPrevista: datosCredito.fechaPagoPrevista,
+            ...(datosCredito.montoInicial > 0
+              ? {
+                  pagoInicial: {
+                    monto: datosCredito.montoInicial,
+                    metodoPago: datosCredito.metodoPagoInicial
+                  }
+                }
+              : {})
+          }
+        : {}),
       kilometraje: kilometraje.trim() === '' ? null : Number(kilometraje),
       proximoMantenimientoKm: pideProximoKm ? proximoCalculado : null,
       servicios: lineas.map((l) => {
@@ -419,7 +425,14 @@ function FormularioOrden({
       setError(ro.error.message)
       return
     }
-    onRegistrada(ro.data)
+    onRegistrada(ro.data, datosCredito?.montoInicial ?? 0)
+  }
+
+  // Al contado se guarda directo; a crédito primero se abre el modal del pago inicial
+  const pedirRegistro = (): void => {
+    if (!puedeRegistrar) return
+    if (tipoPago === 'Crédito') setModalCredito(true)
+    else void registrar()
   }
 
   // Enter pasa al campo siguiente; en el último campo (la fecha de pago, si es
@@ -430,7 +443,7 @@ function FormularioOrden({
   // durante el render (react-hooks/refs) — falso positivo verificado con un
   // repro aislado; desestructurar lo resuelve sin tocar comportamiento.
   const { ref, onKeyDown } = useNavegacionConEnter(() => {
-    if (puedeRegistrar) void registrar()
+       pedirRegistro()
   })
 
   return (
@@ -1008,16 +1021,9 @@ function FormularioOrden({
             </select>
           </div>
           {tipoPago === 'Crédito' && (
-            <div>
-              <label style={estiloEtiqueta}>Fecha de pago prevista (sugerida, editable)</label>
-              <input
-                type="date"
-                value={fechaPago}
-                onChange={(e) => setFechaPago(e.target.value)}
-                className="font-data"
-                style={estiloInput}
-              />
-            </div>
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-muted)' }}>
+              Al registrar te pedimos el pago inicial (opcional) y la fecha prevista de pago.
+            </p>
           )}
         </div>
         {error && (
@@ -1054,7 +1060,7 @@ function FormularioOrden({
           <button
             type="button"
             disabled={!puedeRegistrar}
-            onClick={() => void registrar()}
+            onClick={pedirRegistro}
             style={{
               padding: 'var(--space-2) var(--space-4)',
               border: 'none',
@@ -1069,97 +1075,156 @@ function FormularioOrden({
           </button>
         </div>
       </Panel>
+
+      {/* Orden a crédito: pago inicial (opcional). stopPropagation evita que el
+          Enter del modal active la navegación entre campos de la pantalla. */}
+      {modalCredito && (
+        <Modal
+          titulo="Orden a crédito — pago inicial"
+          ancho={460}
+          onCerrar={() => setModalCredito(false)}
+        >
+          <div onKeyDown={(e) => e.stopPropagation()}>
+            <FormularioConfirmarCredito
+              total={lineas.reduce((s, l) => s + (montoDeLinea(l, tipoDe(l)) ?? 0), 0)}
+              operacion="orden"
+              pagoInicialObligatorio={false}
+              confirmando={guardando}
+              onCancelar={() => setModalCredito(false)}
+              onConfirmar={(datos) => void registrar(datos)}
+            />
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }
 
-// --- Pantalla -----------------------------------------------------------------
+// --- Pantalla-----------------------------------------------------------------
 
 export function OrdenServicioScreen(): React.JSX.Element {
-  const [registrada, setRegistrada] = useState<OrdenServicio | null>(null)
+  // Orden registrada + lo que se cobró al momento (pago inicial)
+  const [registrada, setRegistrada] = useState<{ orden: OrdenServicio; pagoInicial: number } | null>(
+    null
+  )
+  // Cambiar la `key` vuelve a montar el formulario, ya vacío, para la orden siguiente
+  const [clave, setClave] = useState(0)
 
-  // Enter en la pantalla de confirmación equivale a "Registrar otra orden"
-  // (mismo pedido que el de VentaScreen.tsx, 20/12/2026). Esta pantalla no
-  // es un formulario con campos (no aplica useNavegacionConEnter) ni usa
-  // Modal.tsx (ni siquiera es un overlay: reemplaza el contenido de la
-  // pantalla), así que no hereda ningún manejo de teclado propio — se
-  // agrega acá un listener puntual, mismo patrón que el de Escape en
-  // Modal.tsx.
+  const nuevaOrden = (): void => {
+    setRegistrada(null)
+    setClave((c) => c + 1)
+  }
+
+  // Enter con el modal de éxito abierto equivale a "Aceptar / Nueva orden"
+  // (mismo criterio que en VentaScreen.tsx).
   useEffect(() => {
     if (!registrada) return
     const manejar = (e: KeyboardEvent): void => {
-      if (e.key === 'Enter') setRegistrada(null)
+      if (e.key === 'Enter') {
+        setRegistrada(null)
+        setClave((c) => c + 1)
+      }
     }
     document.addEventListener('keydown', manejar)
     return () => document.removeEventListener('keydown', manejar)
   }, [registrada])
 
-  if (registrada) {
-    const esCredito = registrada.tipoPago === 'Crédito'
-    return (
-      <div>
-        <h2 style={{ marginTop: 0 }}>Nueva orden de servicio</h2>
-        <Panel>
-          <p style={{ color: 'var(--color-ok)', fontWeight: 600, marginTop: 0 }}>
-            ✓ Orden #{registrada.id} registrada por Gs. {gs(Number(registrada.montoTotal))}
-            {esCredito ? ' (a crédito).' : '.'}
-          </p>
-          <p style={{ fontSize: 13, margin: '0 0 var(--space-2) 0' }}>
-            Vehículo:{' '}
-            <span className="font-data">
-              {[registrada.vehiculoChapa, registrada.vehiculoMarca, registrada.vehiculoColor]
-                .filter(Boolean)
-                .join(' · ')}
-            </span>
-            {' — '}
-            {registrada.clienteNombre ?? 'Cliente casual'}
-          </p>
-          {esCredito && registrada.fechaPagoPrevista && (
-            <p style={{ fontSize: 13, margin: '0 0 var(--space-2) 0' }}>
-              Pago previsto: {fechaParaMostrar(registrada.fechaPagoPrevista)}
-            </p>
-          )}
-          {registrada.kilometraje !== null && (
-            <p style={{ fontSize: 13, margin: '0 0 var(--space-2) 0' }}>
-              Kilometraje:{' '}
-              <span className="font-data">{registrada.kilometraje.toLocaleString('es-PY')} km</span>
-              {registrada.proximoMantenimientoKm !== null &&
-                ` · Próximo mantenimiento: ${registrada.proximoMantenimientoKm.toLocaleString('es-PY')} km`}
-            </p>
-          )}
-          {registrada.aviso && (
-            <p
+  const o = registrada?.orden
+  const total = o ? Number(o.montoTotal) : 0
+  const pagoInicial = registrada?.pagoInicial ?? 0
+  const esCredito = o?.tipoPago === 'Crédito'
+
+  return (
+    <>
+      <FormularioOrden
+        key={clave}
+        onRegistrada={(orden, inicial) => setRegistrada({ orden, pagoInicial: inicial })}
+      />
+
+      {/* Orden registrada: modal, igual que en Nueva venta */}
+      {o && (
+        <Modal titulo="¡Orden registrada con éxito!" ancho={460} onCerrar={nuevaOrden}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+            <div>
+              <strong>Orden #{o.id}</strong> • Condición: {o.tipoPago}
+              <div style={{ fontSize: 13, marginTop: 4 }}>
+                Vehículo:{' '}
+                <span className="font-data">
+                  {[o.vehiculoChapa, o.vehiculoMarca, o.vehiculoColor].filter(Boolean).join(' · ')}
+                </span>
+                {' — '}
+                {o.clienteNombre ?? 'Cliente casual'}
+              </div>
+            </div>
+
+            <div
               style={{
-                background: 'var(--color-alert-bg)',
-                color: 'var(--color-alert)',
-                padding: 'var(--space-2)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: 'var(--space-3)',
                 borderRadius: 'var(--radius)',
-                fontSize: 13,
-                margin: '0 0 var(--space-2) 0'
+                background: 'var(--color-bg)'
               }}
             >
-              ⚠ {registrada.aviso}
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={() => setRegistrada(null)}
-            style={{
-              padding: 'var(--space-2) var(--space-4)',
-              border: 'none',
-              borderRadius: 'var(--radius)',
-              background: 'var(--color-accent)',
-              color: 'var(--color-on-accent)',
-              fontWeight: 600,
-              marginTop: 'var(--space-2)'
-            }}
-          >
-            Registrar otra orden
-          </button>
-        </Panel>
-      </div>
-    )
-  }
+              <span>Total de la orden:</span>
+              <strong style={{ fontSize: 22, color: 'var(--color-accent)' }}>Gs. {gs(total)}</strong>
+            </div>
 
-  return <FormularioOrden onRegistrada={setRegistrada} />
+            {esCredito && (
+              <div style={{ fontSize: 14 }}>
+                {pagoInicial > 0 && <div>Pago inicial recibido: Gs. {gs(pagoInicial)}</div>}
+                <div>
+                  <strong>Saldo pendiente: Gs. {gs(Math.max(0, total - pagoInicial))}</strong>
+                </div>
+                {o.fechaPagoPrevista && (
+                  <div>Pago previsto: {fechaParaMostrar(o.fechaPagoPrevista)}</div>
+                )}
+              </div>
+            )}
+
+            {o.kilometraje !== null && (
+              <div style={{ fontSize: 13 }}>
+                Kilometraje:{' '}
+                <span className="font-data">{o.kilometraje.toLocaleString('es-PY')} km</span>
+                {o.proximoMantenimientoKm !== null &&
+                  ` · Próximo mantenimiento: ${o.proximoMantenimientoKm.toLocaleString('es-PY')} km`}
+              </div>
+            )}
+
+            {o.aviso && (
+              <div
+                style={{
+                  background: 'var(--color-alert-bg)',
+                  color: 'var(--color-alert)',
+                  padding: 'var(--space-2)',
+                  borderRadius: 'var(--radius)',
+                  fontSize: 13
+                }}
+              >
+                ⚠ {o.aviso}
+              </div>
+            )}
+
+            <button
+              type="button"
+              autoFocus
+              onClick={nuevaOrden}
+              style={{
+                padding: 'var(--space-3) var(--space-4)',
+                border: 'none',
+                borderRadius: 'var(--radius)',
+                background: 'var(--color-accent)',
+                color: 'var(--color-on-accent)',
+                fontWeight: 700,
+                fontSize: 15
+              }}
+            >
+              Aceptar / Nueva orden
+            </button>
+          </div>
+        </Modal>
+      )}
+    </>
+  )
 }
