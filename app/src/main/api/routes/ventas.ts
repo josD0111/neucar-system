@@ -39,7 +39,15 @@ import PDFDocument from 'pdfkit'
 import type { Db } from '../server'
 import { requireAuth, requireRole } from '../middleware/auth'
 import { sendBadRequest, sendError, sendOk } from '../response'
-import { listarVentas, obtenerVenta, registrarVenta, type Resultado } from '../../services/ventas'
+import {
+  listarVentas,
+  obtenerVenta,
+  opcionesProducto,
+  registrarVenta,
+  resumenVentas,
+  type PeriodoResumen,
+  type Resultado
+} from '../../services/ventas'
 
 function leerId(valor: string): number | null {
   const n = Number(valor)
@@ -60,6 +68,9 @@ export function ventasRouter(db: Db): Router {
     try {
       const {
         clienteId,
+        ventaId,
+        productoId,
+        soloCasual,
         q,
         metodoPago,
         fechaDesde,
@@ -68,15 +79,22 @@ export function ventasRouter(db: Db): Router {
         antesDe,
         dias
       } = req.query
-
+      // Los ids solo pueden ser enteros positivos
+      for (const v of [clienteId, ventaId, productoId]) {
+        if (v !== undefined && (typeof v !== 'string' || leerId(v) === null)) {
+          return sendBadRequest(res, 'Id de filtro no válido')
+        }
+      }
       const leerTexto = (v: unknown): string | undefined =>
         typeof v === 'string' && v.trim() ? v.trim() : undefined
 
       sendOk(
         res,
         await listarVentas(db, {
-          clienteId:
-            typeof clienteId === 'string' && clienteId.trim() ? Number(clienteId) : undefined,
+          clienteId: typeof clienteId === 'string' ? Number(clienteId) : undefined,
+          ventaId: typeof ventaId === 'string' ? Number(ventaId) : undefined,
+          productoId: typeof productoId === 'string' ? Number(productoId) : undefined,
+          soloCasual: soloCasual === 'true',
           q: leerTexto(q),
           metodoPago: leerTexto(metodoPago),
           fechaDesde: leerTexto(fechaDesde),
@@ -90,7 +108,24 @@ export function ventasRouter(db: Db): Router {
       next(err)
     }
   })
-
+  // Resumen para el dashboard (solo Administrador). Va antes de '/:id'.
+  // El servicio valida el período y devuelve 400 si no es válido.
+  router.get('/resumen', requireRole('Administrador'), async (req, res, next) => {
+    try {
+      const periodo = typeof req.query.periodo === 'string' ? req.query.periodo : ''
+      responder(res, await resumenVentas(db, periodo as PeriodoResumen))
+    } catch (err) {
+      next(err)
+    }
+  })
+    // Opciones del selector de producto (va antes de '/:id')
+  router.get('/opciones-producto', requireRole('Administrador'), async (_req, res, next) => {
+    try {
+      sendOk(res, await opcionesProducto(db))
+    } catch (err) {
+      next(err)
+    }
+  })
   router.get('/:id', requireRole('Administrador'), async (req, res, next) => {
     try {
       const id = leerId(req.params.id)

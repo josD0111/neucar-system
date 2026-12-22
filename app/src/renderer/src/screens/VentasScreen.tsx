@@ -34,6 +34,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../data/AuthContext'
 import { ventasApi } from '../api/ventas'
+import { useClientes } from '../api/hooks'
+import { ModalDashboardVentas } from '../components/ModalDashboardVentas'
+import { SelectorBuscable } from '../components/SelectorBuscable'
 import { CobroCredito } from '../components/CobroCredito'
 import type { ItemVentaDetalle, VentaDetalle, VentaListado } from '../api/types'
 
@@ -352,19 +355,43 @@ function DetalleVenta({
 
 const DIAS_POR_PAGINA = 7
 
-export function VentasScreen(): React.JSX.Element {
+export function VentasScreen({
+  ventaIdInicial,
+  onSeguir
+}: {
+  ventaIdInicial?: number // viene del seguimiento: muestra solo esa venta
+  onSeguir?: (productoId: number) => void
+}): React.JSX.Element {
   const { token } = useAuth()
 
   // --- Filtros: se mandan al servidor (ver nota al principio del archivo).
   // El texto de cliente se debounce (400ms) para no disparar un pedido por
   // cada tecla; los demás filtros son controles discretos (select,
   // checkbox, date picker) y disparan al cambiar, sin debounce.
-  const [textoCliente, setTextoCliente] = useState('')
-  const [textoClienteDebounced, setTextoClienteDebounced] = useState('')
+  // Selectores: '' = sin filtro; -1 = "Cliente casual"
+  const [clienteId, setClienteId] = useState<number | ''>('')
+    const [productoId, setProductoId] = useState<number | ''>('')
+  const [ventaId, setVentaId] = useState<number | ''>(ventaIdInicial ?? '')
+
+  const clientes = useClientes(token)
+  const opcionesCliente = [
+    { id: -1, nombre: 'Cliente casual' },
+        ...clientes.datos.map((c) => ({ id: c.id, nombre: c.nombre }))
+  ]
+  const [opcionesProducto, setOpcionesProducto] = useState<{ id: number; nombre: string }[]>([])
   useEffect(() => {
-    const id = setTimeout(() => setTextoClienteDebounced(textoCliente), 400)
-    return () => clearTimeout(id)
-  }, [textoCliente])
+    ventasApi.opcionesProducto(token).then((r) => {
+      if (r.ok) setOpcionesProducto(r.data)
+    })
+  }, [token])
+
+  // Lo que se le manda al servidor según lo elegido
+  const filtroSeleccion = {
+    clienteId: clienteId !== '' && clienteId > 0 ? clienteId : undefined,
+    soloCasual: clienteId === -1 || undefined,
+    productoId: productoId || undefined,
+    ventaId: ventaId || undefined
+  }
 
   const [metodoPago, setMetodoPago] = useState<(typeof METODOS_PAGO_FILTRO)[number]>('Todos')
   const [fechaDesde, setFechaDesde] = useState('')
@@ -372,15 +399,18 @@ export function VentasScreen(): React.JSX.Element {
   const [soloConSaldoPendiente, setSoloConSaldoPendiente] = useState(false)
 
   const hayFiltrosActivos =
-    textoCliente.trim() !== '' ||
+    clienteId !== '' ||
+    productoId !== '' ||
+    ventaId !== '' ||
     metodoPago !== 'Todos' ||
     fechaDesde !== '' ||
     fechaHasta !== '' ||
     soloConSaldoPendiente
 
   const limpiarFiltros = (): void => {
-    setTextoCliente('')
-    setTextoClienteDebounced('')
+    setClienteId('')
+    setProductoId('')
+    setVentaId('')
     setMetodoPago('Todos')
     setFechaDesde('')
     setFechaHasta('')
@@ -397,6 +427,8 @@ export function VentasScreen(): React.JSX.Element {
   // Dispara una recarga del primer bloque sin tocar `cargando` desde afuera
   // (mismo criterio que useRecursoAsync en api/hooks.ts).
   const [tick, setTick] = useState(0)
+    // Si el modal "Ventas por período" está abierto
+  const [verDashboard, setVerDashboard] = useState(false)
 
   // Se incrementa cada vez que cambia algún filtro (o "↻ Actualizar"), para
   // que cargarSemanaAnterior pueda darse cuenta si eso pasó mientras su
@@ -416,7 +448,7 @@ export function VentasScreen(): React.JSX.Element {
     let cancelado = false
     ventasApi
       .listar(token, {
-        q: textoClienteDebounced || undefined,
+                ...filtroSeleccion,
         metodoPago: metodoPago !== 'Todos' ? metodoPago : undefined,
         fechaDesde: fechaDesde || undefined,
         fechaHasta: fechaHasta || undefined,
@@ -432,6 +464,15 @@ export function VentasScreen(): React.JSX.Element {
         }
         setError(null)
         setVentas(r.data.items)
+        // Si se llegó desde el seguimiento (una sola venta): se deja abierta
+        if (ventaId !== '' && r.data.items.length === 1) {
+          const v = r.data.items[0]
+          setDiaAbierto(claveFechaLocal(new Date(v.fecha)))
+          setExpandida(v.id)
+          ventasApi.obtener(token, v.id).then((d) => {
+            if (d.ok) setDetallePorVenta((prev) => ({ ...prev, [v.id]: d.data }))
+          })
+        }
         setHayMas(r.data.hayMas)
         setCursor(r.data.antesDe)
       })
@@ -440,7 +481,9 @@ export function VentasScreen(): React.JSX.Element {
     }
   }, [
     token,
-    textoClienteDebounced,
+    clienteId,
+    productoId,
+    ventaId,
     metodoPago,
     fechaDesde,
     fechaHasta,
@@ -458,7 +501,7 @@ export function VentasScreen(): React.JSX.Element {
     setCargandoMas(true)
     ventasApi
       .listar(token, {
-        q: textoClienteDebounced || undefined,
+                ...filtroSeleccion,
         metodoPago: metodoPago !== 'Todos' ? metodoPago : undefined,
         fechaDesde: fechaDesde || undefined,
         fechaHasta: fechaHasta || undefined,
@@ -546,9 +589,27 @@ export function VentasScreen(): React.JSX.Element {
 
   return (
     <div>
-      <h2 style={{ marginTop: 0 }}>Historial de ventas</h2>
+            <h2 style={{ marginTop: 0 }}>Historial de ventas</h2>
 
-      <Panel title="Filtros">
+      {/* Se monta solo al abrirlo, así cada apertura pide datos frescos */}
+      {verDashboard && <ModalDashboardVentas token={token} onCerrar={() => setVerDashboard(false)} />}
+
+            <Panel title="Filtros">
+        {ventaId !== '' && (
+          <p style={{ margin: '0 0 var(--space-3) 0' }}>
+            Mostrando solo la venta #{ventaId}{' '}
+            <button type="button" onClick={() => setVentaId('')} style={estiloBotonSecundario}>
+              Ver todas las ventas
+            </button>
+          </p>
+        )}
+        {productoId !== '' && onSeguir && (
+          <p style={{ margin: '0 0 var(--space-3) 0' }}>
+            <button type="button" onClick={() => onSeguir(productoId)} style={estiloBotonSecundario}>
+              Ver seguimiento de {opcionesProducto.find((o) => o.id === productoId)?.nombre}
+            </button>
+          </p>
+        )}
         <div
           style={{
             display: 'flex',
@@ -558,12 +619,24 @@ export function VentasScreen(): React.JSX.Element {
           }}
         >
           <div style={{ flex: '1 1 220px' }}>
-            <label style={estiloLabel}>Cliente</label>
-            <input
-              value={textoCliente}
-              onChange={(e) => setTextoCliente(e.target.value)}
-              placeholder="Buscar por nombre…"
-              style={{ ...estiloInput, width: '100%' }}
+            <SelectorBuscable
+              items={opcionesCliente}
+              valor={clienteId}
+              onCambiar={setClienteId}
+              etiquetaCampo="Cliente"
+              placeholderBuscar="Todos los clientes"
+              estiloEtiquetaCampo={estiloLabel}
+            />
+          </div>
+
+          <div style={{ flex: '1 1 220px' }}>
+            <SelectorBuscable
+              items={opcionesProducto}
+              valor={productoId}
+              onCambiar={setProductoId}
+              etiquetaCampo="Producto"
+              placeholderBuscar="Todos los productos"
+              estiloEtiquetaCampo={estiloLabel}
             />
           </div>
 
@@ -630,13 +703,18 @@ export function VentasScreen(): React.JSX.Element {
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={cargar}
-            style={{ ...estiloBotonSecundario, marginLeft: 'auto' }}
-          >
-            ↻ Actualizar
-          </button>
+          <div style={{ marginLeft: 'auto', display: 'flex', gap: 'var(--space-3)' }}>
+            <button
+              type="button"
+              onClick={() => setVerDashboard(true)}
+              style={estiloBotonSecundario}
+            >
+              Ventas por período
+            </button>
+            <button type="button" onClick={cargar} style={estiloBotonSecundario}>
+              ↻ Actualizar
+            </button>
+          </div>
         </div>
       </Panel>
 

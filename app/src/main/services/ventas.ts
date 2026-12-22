@@ -36,9 +36,9 @@
 // contado y a crédito — decisión del equipo, todavía no confirmada con el
 // dueño.
 
-import { and, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm'
+import { and, desc, eq, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm'
 import type { Db } from '../api/server'
-import { compras, productos, itemsVenta, pagos, ventas, clientes, usuarios } from '../db/schema'
+import { compras, productos, itemsVenta, pagos, ventas, clientes, usuarios, marcas } from '../db/schema'
 import type { Rol } from './auth'
 import { calcularSaldoPendienteVenta } from './pagos'
 import { mesesRestantesGarantia } from '../../shared/garantia'
@@ -87,6 +87,9 @@ export type VentaListado = Venta & {
 // <input type="date">), no UTC.
 export interface FiltrosListarVentas {
   clienteId?: number
+  ventaId?: number // una venta puntual (se llega desde el seguimiento)
+  productoId?: number // ventas que incluyen este producto
+  soloCasual?: boolean // solo ventas sin cliente registrado
   q?: string // nombre de cliente; 'cliente casual'/sus variantes matchean clienteId NULL
   metodoPago?: string
   fechaDesde?: string
@@ -164,7 +167,129 @@ export interface VentaInput {
 }
 
 export type Resultado<T> = { ok: true; data: T } | { ok: false; status: number; mensaje: string }
+// Lista "producto — marca" para el selector del historial de ventas
+export async function opcionesProducto(db: Db): Promise<{ id: number; nombre: string }[]> {
+  const filas = await db
+    .select({ id: productos.id, nombre: productos.nombre, marca: marcas.nombre })
+    .from(productos)
+    .leftJoin(marcas, eq(productos.marcaId, marcas.id))
+  return filas
+    .map((f) => ({ id: f.id, nombre: f.marca ? `${f.nombre} — ${f.marca}` : f.nombre }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+}
+// --- Resumen de ventas por período (dashboard) ---
+export type PeriodoResumen = 'semana' | 'mes' | 'semestre' | 'anio'
+const PERIODOS_RESUMEN: PeriodoResumen[] = ['semana', 'mes', 'semestre', 'anio']
 
+export interface PuntoResumenVentas {
+  clave: string // 'YYYY-MM-DD' (por día) o 'YYYY-MM' (por mes)
+  vendido: number
+  cobrado: number
+  cantidad: number
+}
+
+export interface ResumenVentas {
+  periodo: PeriodoResumen
+  granularidad: 'dia' | 'mes'
+  desde: string
+  hasta: string
+  totalVendido: number
+  totalCobrado: number
+  cantidadVentas: number
+  serie: PuntoResumenVentas[]
+}
+
+// Semana = últimos 7 días y mes = últimos 30 días (por día); semestre = 6
+// meses y año = 12 meses calendario, contando el actual (por mes).
+// "Vendido" = suma de monto_total de las ventas del período.
+// "Cobrado" = suma de los pagos de ventas hechos en el período (contado y
+// cuotas, aunque la venta sea vieja); no incluye órdenes de servicio.
+// `ahora` se puede pasar para probar la función con una fecha fija.
+export async function resumenVentas(
+  db: Db,
+  periodo: PeriodoResumen,
+  ahora: Date = new Date()
+): Promise<Resultado<ResumenVentas>> {
+  // Validación: el período solo puede ser uno de los cuatro permitidos
+  if (!PERIODOS_RESUMEN.includes(periodo)) {
+    return {
+      ok: false,
+      status: 400,
+      mensaje: `El período debe ser uno de: ${PERIODOS_RESUMEN.join(', ')}.`
+    }
+  }
+
+  const porMes = periodo === 'semestre' || periodo === 'anio'
+  const y = ahora.getFullYear()
+  const m = ahora.getMonth()
+  const d = ahora.getDate()
+
+  // Claves de la serie, de la más vieja a la actual (los vacíos quedan en cero)
+  const claves: string[] = []
+  let desdeFecha: Date
+  if (porMes) {
+    const meses = periodo === 'semestre' ? 6 : 12
+    for (let i = meses - 1; i >= 0; i--) {
+      claves.push(claveFechaLocal(new Date(y, m - i, 1)).slice(0, 7))
+    }
+    desdeFecha = new Date(y, m - (meses - 1), 1)
+  } else {
+    const dias = periodo === 'semana' ? 7 : 30
+    for (let i = dias - 1; i >= 0; i--) claves.push(claveFechaLocal(new Date(y, m, d - i)))
+    desdeFecha = new Date(y, m, d - (dias - 1))
+  }
+  // Límite exclusivo: medianoche local del día siguiente a hoy
+  const hastaExclusivo = new Date(y, m, d + 1)
+
+  const claveDe = (f: Date): string =>
+    porMes ? claveFechaLocal(f).slice(0, 7) : claveFechaLocal(f)
+
+  const puntos = new Map<string, PuntoResumenVentas>(
+    claves.map((c) => [c, { clave: c, vendido: 0, cobrado: 0, cantidad: 0 }])
+  )
+
+  // Se agrupa en JS por fecha local (nunca ::date en SQL con timestamps)
+  const filasVentas = await db
+    .select({ fecha: ventas.fecha, montoTotal: ventas.montoTotal })
+    .from(ventas)
+    .where(and(sql`${ventas.fecha} >= ${desdeFecha}`, sql`${ventas.fecha} < ${hastaExclusivo}`))
+  for (const v of filasVentas) {
+    const p = puntos.get(claveDe(v.fecha))
+    if (!p) continue
+    p.vendido += Number(v.montoTotal)
+    p.cantidad += 1
+  }
+
+  const filasPagos = await db
+    .select({ fecha: pagos.fecha, monto: pagos.monto })
+    .from(pagos)
+    .where(
+      and(
+        isNotNull(pagos.ventaId),
+        sql`${pagos.fecha} >= ${desdeFecha}`,
+        sql`${pagos.fecha} < ${hastaExclusivo}`
+      )
+    )
+  for (const pg of filasPagos) {
+    const p = puntos.get(claveDe(pg.fecha))
+    if (p) p.cobrado += Number(pg.monto)
+  }
+
+  const serie = claves.map((c) => puntos.get(c)!)
+  return {
+    ok: true,
+    data: {
+      periodo,
+      granularidad: porMes ? 'mes' : 'dia',
+      desde: claveFechaLocal(desdeFecha),
+      hasta: claveFechaLocal(ahora),
+      totalVendido: serie.reduce((s, p) => s + p.vendido, 0),
+      totalCobrado: serie.reduce((s, p) => s + p.cobrado, 0),
+      cantidadVentas: serie.reduce((s, p) => s + p.cantidad, 0),
+      serie
+    }
+  }
+}
 // Error de validación "esperado" (datos del usuario), distinto de un error
 // de infraestructura. Mismo patrón que routes/compras.ts.
 export class ErrorValidacionVenta extends Error {}
@@ -678,6 +803,16 @@ export async function listarVentas(
 
   const condiciones: SQL[] = []
   if (filtros.clienteId) condiciones.push(eq(ventas.clienteId, filtros.clienteId))
+    // Solo ventas sin cliente registrado ("Cliente casual")
+  if (filtros.soloCasual) condiciones.push(isNull(ventas.clienteId))
+  // Una venta puntual
+  if (filtros.ventaId) condiciones.push(eq(ventas.id, filtros.ventaId))
+  // Ventas que incluyen el producto: se filtra en la base, antes de paginar
+  if (filtros.productoId) {
+    condiciones.push(sql`EXISTS (SELECT 1 FROM ${itemsVenta}
+      WHERE ${itemsVenta.ventaId} = ${ventas.id}
+      AND ${itemsVenta.productoId} = ${filtros.productoId})`)
+  }
   if (filtros.metodoPago) condiciones.push(eq(ventas.metodoPago, filtros.metodoPago))
   if (filtros.antesDe) condiciones.push(sql`${ventas.fecha} < ${new Date(filtros.antesDe)}`)
 

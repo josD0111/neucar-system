@@ -140,6 +140,9 @@ export interface VentaListado extends Venta {
 // `fechaDesde`/`fechaHasta` son 'YYYY-MM-DD' locales, como un
 // <input type="date">.
 export interface FiltrosVentas {
+  ventaId?: number // una venta puntual
+  productoId?: number // ventas que incluyen este producto
+  soloCasual?: boolean // solo ventas a cliente casual
   clienteId?: number
   q?: string
   metodoPago?: string
@@ -339,6 +342,8 @@ export interface OrdenServicioInput {
   tipoPago: TipoPago
   // Solo se conserva si tipoPago = 'Crédito'.
   fechaPagoPrevista?: string | null
+    // Solo a crédito y opcional: lo que el cliente deja al retirar
+  pagoInicial?: { monto: number; metodoPago: 'Efectivo' | 'Tarjeta' | 'Transferencia' | 'QR' } | null
   tipoComprobante?: string | null
   kilometraje?: number | null
   // Solo lo envía el Administrador y solo si la orden incluye un servicio de mantenimiento.
@@ -455,6 +460,7 @@ export interface CompraListado {
 export interface FiltrosCompras {
   q?: string // texto libre: producto o marca (sin distinguir mayúsculas ni tildes)
   proveedorId?: number
+  compraId?: number // una compra puntual
   fechaDesde?: string
   fechaHasta?: string
   antesDe?: string
@@ -465,4 +471,65 @@ export interface PaginaCompras {
   items: CompraListado[]
   hayMas: boolean
   antesDe: string | null
+}
+// Respuesta de GET /api/ventas/resumen (ver services/ventas.ts, resumenVentas):
+// serie por día (semana/mes) o por mes (semestre/año) para el dashboard.
+export type PeriodoResumen = 'semana' | 'mes' | 'semestre' | 'anio'
+
+export interface PuntoResumenVentas {
+  clave: string // 'YYYY-MM-DD' (por día) o 'YYYY-MM' (por mes)
+  vendido: number
+  cobrado: number
+  cantidad: number
+}
+
+export interface ResumenVentas {
+  periodo: PeriodoResumen
+  granularidad: 'dia' | 'mes'
+  desde: string
+  hasta: string
+  totalVendido: number
+  totalCobrado: number
+  cantidadVentas: number
+  serie: PuntoResumenVentas[]
+}
+// --- Seguimiento de un producto (A.2) --- (ver services/seguimiento.ts)
+export type TipoMovimiento = 'todos' | 'compras' | 'ventas'
+
+export interface LoteSeguimiento {
+  id: number
+  fecha: string
+  proveedorNombre: string
+  comprado: number
+  vendido: number
+  queda: number
+  precioCompra: number
+  garantiaProveedor: number | null
+  estado: 'Disponible' | 'Agotado'
+}
+
+export interface MovimientoSeguimiento {
+  tipo: 'Compra' | 'Venta'
+  fecha: string
+  detalle: string
+  cantidad: number
+  monto: number
+  ventaId: number | null
+  compraId: number | null
+}
+
+export interface Seguimiento {
+  producto: { id: number; nombre: string; marcaNombre: string | null }
+  tarjetas: { stock: number; comprado: number; vendido: number; ganancia: number }
+  lotes: LoteSeguimiento[]
+  movimientos: MovimientoSeguimiento[]
+  totalMovimientos: number
+}
+
+export interface FiltrosSeguimiento {
+  desde?: string
+  hasta?: string
+  tipo?: TipoMovimiento
+  desplazamiento?: number
+  limite?: number
 }
