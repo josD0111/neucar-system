@@ -117,9 +117,14 @@ function createWindow(): void {
     // prevista) necesita más ancho disponible que el resto de las pantallas
     // de Sprint 1. `minWidth`/`minHeight` evitan que se pueda achicar por
     // debajo de un tamaño donde el sidebar (220px) deja de tener sentido.
+    //
+    // Actualizado en `feature/responsividad` (ver
+    // `plan-responsividad-pantallas.md`): 800x600 es la resolución mínima
+    // real acordada con el equipo (antes decía 1000x600 pero no se hacía
+    // cumplir, ver el bug corregido más abajo en `ready-to-show`).
     width: 1200,
     height: 760,
-    minWidth: 1000,
+    minWidth: 800,
     minHeight: 600,
     show: false,
     autoHideMenuBar: true,
@@ -171,8 +176,23 @@ function createWindow(): void {
     // área visible. En vez de confiar en maximize(), se fija el tamaño y
     // posición de la ventana directamente al "workArea" que reporta el
     // sistema operativo — que si descuenta correctamente barras y paneles.
+    //
+    // Corrección adicional (`feature/responsividad`): el código decía
+    // soportar un mínimo (`minWidth`/`minHeight`) pero `setBounds()` no lo
+    // verificaba — en una pantalla real más chica que ese mínimo (ej.
+    // 960x720 con el minWidth viejo de 1000), la ventana quedaba por
+    // debajo de lo que el layout necesita, sin ningún aviso. Ahora se
+    // fuerza el mínimo real aunque la pantalla sea más chica (la ventana
+    // puede terminar más grande que el área útil; es preferible a mentir
+    // sobre cuál es el tamaño mínimo soportado).
     const areaUtil = screen.getPrimaryDisplay().workArea
-    mainWindow.setBounds(areaUtil)
+    const [minAncho, minAlto] = mainWindow.getMinimumSize()
+    mainWindow.setBounds({
+      x: areaUtil.x,
+      y: areaUtil.y,
+      width: Math.max(areaUtil.width, minAncho),
+      height: Math.max(areaUtil.height, minAlto)
+    })
     mainWindow.show()
   })
 

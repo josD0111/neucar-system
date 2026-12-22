@@ -6,8 +6,10 @@ dashboard de ventas por período y el admin por defecto
 (`desiciones-alcance.md`, sección 11.3). Cada ítem fue verificado contra el
 código antes de redactarse.*
 
-Dividido en dos bloques: **A** (mayor riesgo — requieren diseño o decisión
-previa, uno por persona) y **B** (acotados, para repartir en paralelo).
+Dividido en tres bloques: **A** (mayor riesgo — requieren diseño o
+decisión previa, uno por persona), **B** (acotados, para repartir en
+paralelo) y **C** (responsividad de la interfaz, sumado el 21/12/2026,
+ver `plan-responsividad-pantallas.md`).
 
 ---
 
@@ -235,6 +237,37 @@ propiedad `precioBase` en el código — solo el texto que ve el usuario.
   actualizando el frontend (`productosApi`, `hooks.ts`, `BuscadorProductos.tsx`,
   `StockAlertContext.tsx`, `CompraScreen.tsx` y `StockScreen.tsx`) para
   enviar `token` en todas las llamadas. Cubierto en `permisosA3.test.ts`.
+
+---
+
+## Bloque C — Responsividad de la interfaz (nuevo, 21/12/2026)
+
+Surgió al revisar capturas de la app en resoluciones menores a la de
+desarrollo (1024x576, 960x720): el sistema no tiene ningún diseño
+responsivo (cero `@media` en todo el proyecto, sidebar y varios
+contenedores de ancho fijo, factor de zoom fijo 1.15x, y la ventana no
+respetaba su propio mínimo declarado). Plan completo, con diagnóstico
+archivo por archivo y decisiones ya tomadas con el equipo, en
+`plan-responsividad-pantallas.md`. Rama: `feature/responsividad`.
+
+- [x] Resolución mínima soportada fijada en 800x600 (antes decía 1000x600
+  sin cumplirlo) y corregido el bug por el que `setBounds()` no respetaba
+  ese mínimo contra pantallas reales más chicas. **Hecho:** `main/index.ts`.
+- [ ] Zoom (hoy constante fija `ESCALA = 1.15` en `App.tsx`) configurable
+  por el usuario, guardado localmente en el equipo (no por cuenta de
+  usuario, para no requerir migración de base de datos). Falta decidir en
+  qué pantalla vive el control (candidatos: sidebar o pantalla Usuarios).
+  Ver Paso 3 del plan.
+- [x] Sidebar angostado proporcionalmente con `clamp()` en vez de ancho
+  fijo (220px). **Hecho:** `tokens.css`, `--sidebar-width`.
+- [ ] Revisar los ~14 anchos fijos de contenedores/tarjetas con riesgo de
+  desbordar (Login, Setup inicial, Compra, Venta) aplicando el patrón
+  `min(Npx, 90vw)` ya usado en `VentaScreen.tsx:476`.
+- [ ] Agregar `flexWrap: 'wrap'` a las filas de filtros/formularios que
+  hoy no lo tienen (~9 archivos, ver tabla del Paso 5 del plan), para que
+  los campos bajen de línea en vez de desbordar.
+- [ ] Verificación manual en 800x600, 960x720, 1024x576 y 1280x720 (Paso 6
+  del plan).
 
 ---
 

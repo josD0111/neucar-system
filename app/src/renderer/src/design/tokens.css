@@ -45,7 +45,11 @@
 
   /* Layout */
   --radius: 4px;
-  --sidebar-width: 220px;
+  /* `feature/responsividad`: antes era un valor fijo (220px) sin importar
+     el ancho de ventana. Con `clamp()` se angosta proporcionalmente en
+     pantallas chicas (mínimo acordado: 800x600) sin tocar Sidebar.tsx ni
+     su contenido — ver `plan-responsividad-pantallas.md`, decisión 1.2. */
+  --sidebar-width: clamp(160px, 18vw, 220px);
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 16px;
