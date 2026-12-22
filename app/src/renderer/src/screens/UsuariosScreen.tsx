@@ -112,7 +112,7 @@ function FormularioAlta({
         {...nav}
         style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end', flexWrap: 'wrap' }}
       >
-        <Campo label="Nombre completo">
+        <Campo label="Nombre completo" estiloEtiqueta={{fontSize: 13}}>
           <input
             value={nombre}
             maxLength={100}
@@ -120,7 +120,7 @@ function FormularioAlta({
             style={estiloInput}
           />
         </Campo>
-        <Campo label="Usuario para iniciar sesión">
+        <Campo label="Usuario para iniciar sesión" estiloEtiqueta={{fontSize: 13}}>
           <input
             value={usuarioLogin}
             maxLength={50}
@@ -128,7 +128,7 @@ function FormularioAlta({
             style={estiloInput}
           />
         </Campo>
-        <Campo label="Contraseña">
+        <Campo label="Contraseña" estiloEtiqueta={{fontSize: 13}}>
           <input
             type="password"
             value={contrasena}
@@ -137,7 +137,7 @@ function FormularioAlta({
             style={estiloInput}
           />
         </Campo>
-        <Campo label="Rol">
+        <Campo label="Rol" estiloEtiqueta={{fontSize: 13}}>
           <SelectorRol value={rol} onChange={setRol} />
         </Campo>
       </div>
@@ -500,10 +500,10 @@ export function UsuariosScreen(): React.JSX.Element {
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                 <thead>
                   <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
-                    <th style={{ paddingBottom: 8 }}>Nombre</th>
-                    <th style={{ paddingBottom: 8 }}>Usuario</th>
-                    <th style={{ paddingBottom: 8 }}>Rol</th>
-                    <th style={{ paddingBottom: 8 }} />
+                    <th style={{ paddingBottom: 8, fontWeight: 600 }}>Nombre</th>
+                    <th style={{ paddingBottom: 8, fontWeight: 600 }}>Usuario</th>
+                    <th style={{ paddingBottom: 8, fontWeight: 600 }}>Rol</th>
+                    <th style={{ paddingBottom: 8, fontWeight: 600 }} />
                   </tr>
                 </thead>
                 <tbody>

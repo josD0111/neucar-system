@@ -369,11 +369,11 @@ export function ClienteScreen(): React.JSX.Element {
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead style={{ position: 'sticky', top: 0, background: 'var(--color-surface)' }}>
                 <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
-                  <th style={{ paddingBottom: 8 }}>Nombre</th>
-                  <th style={{ paddingBottom: 8 }}>Cédula</th>
-                  <th style={{ paddingBottom: 8 }}>Celular</th>
-                  <th style={{ paddingBottom: 8 }}>RUC</th>
-                  <th style={{ paddingBottom: 8 }}>Estado</th>
+                  <th style={{ paddingBottom: 8, fontWeight: 600 }}>Nombre</th>
+                  <th style={{ paddingBottom: 8, fontWeight: 600 }}>Cédula</th>
+                  <th style={{ paddingBottom: 8, fontWeight: 600 }}>Celular</th>
+                  <th style={{ paddingBottom: 8, fontWeight: 600 }}>RUC</th>
+                  <th style={{ paddingBottom: 8, fontWeight: 600 }}>Estado</th>
                   <th />
                 </tr>
               </thead>
@@ -504,7 +504,7 @@ export function ClienteScreen(): React.JSX.Element {
           }}
         >
           <Panel title="Datos del cliente">
-            <div style={{ display: 'flex', gap: 'var(--space-5)', fontSize: 13 }}>
+            <div style={{ display: 'flex', gap: 'var(--space-5)', fontSize: 13}}>
               <div>
                 <div style={{ color: 'var(--color-text-muted)', fontSize: 12 }}>Cédula</div>
                 <div className="font-data">{seleccionado.cedula ?? '—'}</div>

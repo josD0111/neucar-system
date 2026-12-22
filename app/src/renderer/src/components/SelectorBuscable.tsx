@@ -43,7 +43,8 @@ export function SelectorBuscable<T extends ItemConNombre>({
   placeholderNuevo,
   tituloAlta,
   maxLargoNombre,
-  estiloEtiquetaCampo
+  estiloEtiquetaCampo,
+  estiloInputCampo
 }: {
   items: T[]
   valor: number | ''
@@ -65,6 +66,10 @@ export function SelectorBuscable<T extends ItemConNombre>({
   // cual al `Campo` interno. Opcional, no cambia el comportamiento donde no
   // se usa.
   estiloEtiquetaCampo?: React.CSSProperties
+  // Override puntual del estilo del input visible (ej. height, para igualar
+  // la altura de otros inputs de un mismo formulario). Opcional, no cambia
+  // el comportamiento donde no se usa.
+  estiloInputCampo?: React.CSSProperties
 }): React.JSX.Element {
   const listboxId = useId()
   const contenedorRef = useRef<HTMLDivElement>(null)
@@ -398,7 +403,8 @@ export function SelectorBuscable<T extends ItemConNombre>({
                 ...estiloInput,
                 width: '100%',
                 fontSize: 14,
-                paddingRight: texto ? 22 : estiloInput.padding
+                paddingRight: texto ? 22 : estiloInput.padding,
+                ...estiloInputCampo
               }}
             />
             {texto !== '' && (

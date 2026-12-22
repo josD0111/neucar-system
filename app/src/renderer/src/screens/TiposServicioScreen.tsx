@@ -70,9 +70,10 @@ const estiloInput: React.CSSProperties = {
 }
 
 const estiloEtiqueta: React.CSSProperties = {
-  fontSize: 11,
+  fontSize: 12,
   color: 'var(--color-text-muted)',
-  display: 'block'
+  display: 'block',
+  fontWeight: 600
 }
 
 const estiloBotonPrincipal: React.CSSProperties = {
@@ -418,12 +419,12 @@ export function TiposServicioScreen(): React.JSX.Element {
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
-              <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
-                <th style={{ paddingBottom: 8 }}>Nombre</th>
-                <th style={{ paddingBottom: 8 }}>Monto base</th>
-                <th style={{ paddingBottom: 8 }}>Ruedas</th>
-                <th style={{ paddingBottom: 8 }}>Requiere kilometraje</th>
-                <th style={{ paddingBottom: 8 }} />
+              <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 13}}>
+                <th style={{ paddingBottom: 8, fontWeight: 600  }}>Nombre</th>
+                <th style={{ paddingBottom: 8, fontWeight: 600   }}>Monto base</th>
+                <th style={{ paddingBottom: 8, fontWeight: 600   }}>Ruedas</th>
+                <th style={{ paddingBottom: 8, fontWeight: 600   }}>Requiere kilometraje</th>
+                <th style={{ paddingBottom: 8, fontWeight: 600   }} />
               </tr>
             </thead>
             <tbody>

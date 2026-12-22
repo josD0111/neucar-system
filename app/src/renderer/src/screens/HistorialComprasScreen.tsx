@@ -225,6 +225,7 @@ export function HistorialComprasScreen({
             etiquetaCampo="Proveedor"
             placeholderBuscar="Todos los proveedores"
             estiloEtiquetaCampo={{ fontSize: 14 }}
+            estiloInputCampo={{ height: 31, boxSizing: 'border-box' }}
           />
           <div>
             <label style={{ fontSize: 14, color: 'var(--color-text)', display: 'block' }}>
