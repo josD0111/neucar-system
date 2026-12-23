@@ -126,6 +126,12 @@ function createWindow(): void {
     height: 760,
     minWidth: 800,
     minHeight: 600,
+    // Título de la ventana (antes quedaba en "Electron", el valor por
+    // defecto del scaffold de electron-vite, porque nunca se había
+    // personalizado ni acá ni en el <title> de index.html — corregido
+    // 23/12/2026). Se pasa acá además de cambiar index.html para que no
+    // parpadee "Electron" el instante antes de que cargue la página.
+    title: 'Sistema Neucar',
     show: false,
     autoHideMenuBar: true,
     webPreferences: {
