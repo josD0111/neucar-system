@@ -23,6 +23,18 @@ const panel: React.CSSProperties = {
   padding: 'var(--space-4)',
   marginBottom: 'var(--space-3)'
 }
+
+// Alto aproximado de 12 filas visibles antes de scrollear (ver mismo
+// cálculo y comentario en CategoriaScreen.tsx).
+const ALTO_THEAD = 35
+const ALTO_FILA = 39
+const ALTO_MAX_LISTADO = ALTO_THEAD + ALTO_FILA * 12
+const panelListado: React.CSSProperties = {
+  ...panel,
+  maxHeight: ALTO_MAX_LISTADO,
+  overflowY: 'auto'
+}
+
 const input: React.CSSProperties = {
   padding: 4,
   border: '1px solid var(--color-border)',
@@ -62,6 +74,8 @@ function Error_({ mensaje }: { mensaje: string | null }): React.JSX.Element | nu
   return <p style={{ color: 'var(--color-alert)', fontSize: 12, margin: '4px 0 0 0' }}>{mensaje}</p>
 }
 
+// Contenido del alta de marca. Se usa dentro de un Modal (ver
+// ModalNuevaMarca) — por eso no se envuelve en el estilo `panel` acá.
 function FormularioAlta({
   token,
   onCreada
@@ -89,36 +103,62 @@ function FormularioAlta({
   }
 
   return (
-    <div style={panel}>
-      <h3 style={{ margin: '0 0 var(--space-3) 0', fontSize: 14, fontWeight: 600 }}>Nueva marca</h3>
-      <div
-        style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end', flexWrap: 'wrap' }}
+    <div>
+      <label
+        style={{
+          fontSize: 14,
+          fontWeight: 600,
+          color: 'var(--color-text-muted)',
+          display: 'block'
+        }}
       >
-        <div>
-          <label
-            style={{
-              fontSize: 14,
-              fontWeight: 600,
-              color: 'var(--color-text-muted)',
-              display: 'block'
-            }}
-          >
-            Nombre
-          </label>
-          <input
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && crear()}
-            placeholder="Ej: Michelin"
-            style={input}
-          />
-        </div>
+        Nombre
+      </label>
+      <input
+        autoFocus
+        value={nombre}
+        onChange={(e) => setNombre(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && !guardando && crear()}
+        placeholder="Ej: Michelin"
+        style={{ ...input, width: '100%', boxSizing: 'border-box' }}
+      />
+      <Error_ mensaje={error} />
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'flex-end',
+          marginTop: 'var(--space-3)'
+        }}
+      >
         <button onClick={crear} disabled={guardando} style={botonPrincipal}>
           Crear
         </button>
       </div>
-      <Error_ mensaje={error} />
     </div>
+  )
+}
+
+// Modal de alta, montado solo al abrirse (igual que ModalEditarMarca) así
+// el autoFocus del input funciona.
+function ModalNuevaMarca({
+  token,
+  onCreada,
+  onCerrar
+}: {
+  token: string
+  onCreada: () => void
+  onCerrar: () => void
+}): React.JSX.Element {
+  return (
+    <Modal titulo="Nueva marca" ancho={460} onCerrar={onCerrar}>
+      <FormularioAlta
+        token={token}
+        onCreada={() => {
+          onCreada()
+          onCerrar()
+        }}
+      />
+    </Modal>
   )
 }
 
@@ -252,6 +292,7 @@ function FilaMarca({
 export function MarcaScreen(): React.JSX.Element {
   const { token } = useAuth()
   const marcas = useMarcas(token)
+  const [modalAbierto, setModalAbierto] = useState(false)
 
   if (!token) return <p>Iniciá sesión para ver las marcas.</p>
 
@@ -263,18 +304,28 @@ export function MarcaScreen(): React.JSX.Element {
         es opcional.
       </p>
 
-      <FormularioAlta token={token} onCreada={marcas.refrescar} />
+      <div style={{ margin: 'var(--space-2) 0' }}>
+        <button onClick={() => setModalAbierto(true)} style={botonPrincipal}>
+          + Nueva marca
+        </button>
+      </div>
 
-      <div style={panel}>
-        {marcas.cargando ? (
-          <p style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>Cargando marcas…</p>
-        ) : marcas.error ? (
-          <Error_ mensaje={marcas.error} />
-        ) : marcas.datos.length === 0 ? (
-          <p style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>
-            Todavía no hay marcas cargadas.
-          </p>
-        ) : (
+      {marcas.cargando || marcas.error || marcas.datos.length === 0 ? (
+        // Sin tabla (cargando, error o lista vacía): el panel se achica al
+        // contenido, sin maxHeight ni scrollbar fantasma.
+        <div style={panel}>
+          {marcas.cargando ? (
+            <p style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>Cargando marcas…</p>
+          ) : marcas.error ? (
+            <Error_ mensaje={marcas.error} />
+          ) : (
+            <p style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>
+              Todavía no hay marcas cargadas.
+            </p>
+          )}
+        </div>
+      ) : (
+        <div style={panelListado}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
@@ -288,8 +339,16 @@ export function MarcaScreen(): React.JSX.Element {
               ))}
             </tbody>
           </table>
-        )}
-      </div>
+        </div>
+      )}
+
+      {modalAbierto && (
+        <ModalNuevaMarca
+          token={token}
+          onCreada={marcas.refrescar}
+          onCerrar={() => setModalAbierto(false)}
+        />
+      )}
     </div>
   )
 }

@@ -16,13 +16,16 @@ import type { Proveedor } from '../api/types'
 import { Modal } from '../components/Modal'
 import { FormularioEdicionProveedor } from '../components/FormularioEdicionProveedor'
 import { ModalConfirmarBaja } from '../components/ModalConfirmarBaja'
+import { useNavegacionConEnter } from './useNavegacionConEnter'
 
 function Panel({
   children,
-  title
+  title,
+  style
 }: {
   children: React.ReactNode
   title?: string
+  style?: React.CSSProperties
 }): React.JSX.Element {
   return (
     <div
@@ -31,7 +34,8 @@ function Panel({
         border: '1px solid var(--color-border)',
         borderRadius: 'var(--radius)',
         padding: 'var(--space-4)',
-        marginBottom: 'var(--space-3)'
+        marginBottom: 'var(--space-3)',
+        ...style
       }}
     >
       {title && (
@@ -41,6 +45,13 @@ function Panel({
     </div>
   )
 }
+
+// Alto aproximado de 12 filas visibles antes de scrollear. Mismos valores
+// ajustados ya en Categorías/Marcas (ver CategoriaScreen.tsx para el
+// detalle del cálculo).
+const ALTO_THEAD = 35
+const ALTO_FILA = 39
+const ALTO_MAX_LISTADO = ALTO_THEAD + ALTO_FILA * 12
 
 const estiloInput: React.CSSProperties = {
   padding: 4,
@@ -81,6 +92,8 @@ function MensajeError({ mensaje }: { mensaje: string | null }): React.JSX.Elemen
   )
 }
 
+// Contenido del alta de proveedor. Se usa dentro de un Modal (ver
+// ModalNuevoProveedor) — por eso no se envuelve en <Panel> acá.
 function FormularioAlta({
   token,
   onCreado
@@ -112,16 +125,22 @@ function FormularioAlta({
     }
   }
 
+  // Foco inicial en el primer campo; Enter avanza al siguiente y en el
+  // último crea (mismo hook que FormularioEdicionProveedor y el resto de
+  // los formularios de la app).
+  const nav = useNavegacionConEnter(() => {
+    if (!guardando) void crear()
+  })
+
   return (
-    <Panel title="Nuevo proveedor">
-      <div
-        style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end', flexWrap: 'wrap' }}
-      >
+    <div>
+      <div {...nav}>
         <div>
           <label
             style={{
-              fontSize: 14,
+              fontSize: 13,
               fontWeight: 600,
+              textAlign: 'left',
               color: 'var(--color-text-muted)',
               display: 'block'
             }}
@@ -132,14 +151,15 @@ function FormularioAlta({
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
             placeholder="Ej: Distribuidora Acumsa"
-            style={{ ...estiloInput, width: 220 }}
+            style={{ ...estiloInput, width: '100%', boxSizing: 'border-box' }}
           />
         </div>
-        <div>
+        <div style={{ marginTop: 'var(--space-2)' }}>
           <label
             style={{
-              fontSize: 14,
+              fontSize: 13,
               fontWeight: 600,
+              textAlign: 'left',
               color: 'var(--color-text-muted)',
               display: 'block'
             }}
@@ -150,15 +170,47 @@ function FormularioAlta({
             value={contacto}
             onChange={(e) => setContacto(e.target.value)}
             placeholder="Teléfono, email..."
-            style={{ ...estiloInput, width: 200 }}
+            style={{ ...estiloInput, width: '100%', boxSizing: 'border-box' }}
           />
         </div>
+      </div>
+      <MensajeError mensaje={error} />
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'flex-end',
+          marginTop: 'var(--space-3)'
+        }}
+      >
         <button onClick={crear} disabled={guardando} style={estiloBotonPrincipal}>
           Crear
         </button>
       </div>
-      <MensajeError mensaje={error} />
-    </Panel>
+    </div>
+  )
+}
+
+// Modal de alta, montado solo al abrirse (mismo patrón que
+// ModalNuevaCategoria/ModalNuevaMarca), así el autoFocus del input funciona.
+function ModalNuevoProveedor({
+  token,
+  onCreado,
+  onCerrar
+}: {
+  token: string | null
+  onCreado: () => void
+  onCerrar: () => void
+}): React.JSX.Element {
+  return (
+    <Modal titulo="Nuevo proveedor" ancho={460} onCerrar={onCerrar}>
+      <FormularioAlta
+        token={token}
+        onCreado={() => {
+          onCreado()
+          onCerrar()
+        }}
+      />
+    </Modal>
   )
 }
 
@@ -235,6 +287,7 @@ export function ProveedorScreen(): React.JSX.Element {
   // se pide nada, el servidor igual lo rechazaría en caso de llegar acá por
   // otra vía (por ejemplo, un enlace directo).
   const proveedores = useProveedores(esAdmin ? token : null)
+  const [modalAbierto, setModalAbierto] = useState(false)
 
   if (!esAdmin) {
     return (
@@ -255,18 +308,28 @@ export function ProveedorScreen(): React.JSX.Element {
         cada compra.
       </p>
 
-      <FormularioAlta token={token} onCreado={proveedores.refrescar} />
+      <div style={{ margin: 'var(--space-2) 0' }}>
+        <button onClick={() => setModalAbierto(true)} style={estiloBotonPrincipal}>
+          + Nuevo proveedor
+        </button>
+      </div>
 
-      <Panel>
-        {proveedores.cargando ? (
-          <p style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>Cargando proveedores…</p>
-        ) : proveedores.error ? (
-          <MensajeError mensaje={proveedores.error} />
-        ) : proveedores.datos.length === 0 ? (
-          <p style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>
-            Todavía no hay proveedores cargados.
-          </p>
-        ) : (
+      {proveedores.cargando || proveedores.error || proveedores.datos.length === 0 ? (
+        // Sin tabla (cargando, error o lista vacía): el Panel se achica al
+        // contenido, sin maxHeight ni scrollbar fantasma.
+        <Panel>
+          {proveedores.cargando ? (
+            <p style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>Cargando proveedores…</p>
+          ) : proveedores.error ? (
+            <MensajeError mensaje={proveedores.error} />
+          ) : (
+            <p style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>
+              Todavía no hay proveedores cargados.
+            </p>
+          )}
+        </Panel>
+      ) : (
+        <Panel style={{ maxHeight: ALTO_MAX_LISTADO, overflowY: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
@@ -286,8 +349,16 @@ export function ProveedorScreen(): React.JSX.Element {
               ))}
             </tbody>
           </table>
-        )}
-      </Panel>
+        </Panel>
+      )}
+
+      {modalAbierto && (
+        <ModalNuevoProveedor
+          token={token}
+          onCreado={proveedores.refrescar}
+          onCerrar={() => setModalAbierto(false)}
+        />
+      )}
     </div>
   )
 }

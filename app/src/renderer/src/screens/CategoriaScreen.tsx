@@ -22,10 +22,12 @@ import { ModalConfirmarBaja } from '../components/ModalConfirmarBaja'
 
 function Panel({
   children,
-  title
+  title,
+  style
 }: {
   children: React.ReactNode
   title?: string
+  style?: React.CSSProperties
 }): React.JSX.Element {
   return (
     <div
@@ -34,7 +36,8 @@ function Panel({
         border: '1px solid var(--color-border)',
         borderRadius: 'var(--radius)',
         padding: 'var(--space-4)',
-        marginBottom: 'var(--space-3)'
+        marginBottom: 'var(--space-3)',
+        ...style
       }}
     >
       {title && (
@@ -44,6 +47,16 @@ function Panel({
     </div>
   )
 }
+
+// Alto aproximado de 12 filas visibles antes de scrollear. Cada <td> usa
+// padding: 8 (16px total) + fontSize: 13 (line-height ~16px) = ~36px real
+// por fila (con el borde superior de 1px, 37px), más el <thead> (fontSize
+// 14 + paddingBottom 8 + el propio texto ≈ 30px). No es un número de
+// píxeles arbitrario: corresponde a "12 filas" con el tamaño real que ya
+// usa esta tabla.
+const ALTO_THEAD = 35
+const ALTO_FILA = 39
+const ALTO_MAX_LISTADO = ALTO_THEAD + ALTO_FILA * 12
 
 const estiloInput: React.CSSProperties = {
   padding: 4,
@@ -84,6 +97,8 @@ function MensajeError({ mensaje }: { mensaje: string | null }): React.JSX.Elemen
   )
 }
 
+// Contenido del alta de categoría. Se usa dentro de un Modal (ver
+// ModalNuevaCategoria) — por eso no se envuelve en <Panel> acá.
 function FormularioAlta({
   token,
   onCreada
@@ -114,34 +129,63 @@ function FormularioAlta({
   }
 
   return (
-    <Panel title="Nueva categoría">
-      <div
-        style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end', flexWrap: 'wrap' }}
+    <div>
+      <label
+        style={{
+          fontSize: 13,
+          fontWeight: 600,
+          textAlign: 'left',
+          color: 'var(--color-text-muted)',
+          display: 'block'
+        }}
       >
-        <div>
-          <label
-            style={{
-              fontSize: 14,
-              fontWeight: 600,
-              color: 'var(--color-text-muted)',
-              display: 'block'
-            }}
-          >
-            Nombre
-          </label>
-          <input
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            placeholder="Ej: Frenos"
-            style={{ ...estiloInput, width: 220 }}
-          />
-        </div>
+        Nombre
+      </label>
+      <input
+        autoFocus
+        value={nombre}
+        onChange={(e) => setNombre(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && !guardando && void crear()}
+        placeholder="Ej: Frenos"
+        style={{ ...estiloInput, width: '100%', boxSizing: 'border-box' }}
+      />
+      <MensajeError mensaje={error} />
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'flex-end',
+          marginTop: 'var(--space-3)'
+        }}
+      >
         <button onClick={crear} disabled={guardando} style={estiloBotonPrincipal}>
           Crear
         </button>
       </div>
-      <MensajeError mensaje={error} />
-    </Panel>
+    </div>
+  )
+}
+
+// Modal de alta, montado solo al abrirse (igual que ModalEditarCategoria)
+// así el autoFocus del input funciona.
+function ModalNuevaCategoria({
+  token,
+  onCreada,
+  onCerrar
+}: {
+  token: string | null
+  onCreada: () => void
+  onCerrar: () => void
+}): React.JSX.Element {
+  return (
+    <Modal titulo="Nueva categoría" ancho={460} onCerrar={onCerrar}>
+      <FormularioAlta
+        token={token}
+        onCreada={() => {
+          onCreada()
+          onCerrar()
+        }}
+      />
+    </Modal>
   )
 }
 
@@ -286,6 +330,7 @@ export function CategoriaScreen(): React.JSX.Element {
   // se pide nada, el servidor igual lo rechazaría en caso de llegar acá por
   // otra vía (por ejemplo, un enlace directo).
   const categorias = useCategorias(esAdmin ? token : null)
+  const [modalAbierto, setModalAbierto] = useState(false)
 
   if (!esAdmin) {
     return (
@@ -306,18 +351,28 @@ export function CategoriaScreen(): React.JSX.Element {
         define según el catálogo del taller.
       </p>
 
-      <FormularioAlta token={token} onCreada={categorias.refrescar} />
+      <div style={{ margin: 'var(--space-2) 0' }}>
+        <button onClick={() => setModalAbierto(true)} style={estiloBotonPrincipal}>
+          + Nueva categoría
+        </button>
+      </div>
 
-      <Panel>
-        {categorias.cargando ? (
-          <p style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>Cargando categorías…</p>
-        ) : categorias.error ? (
-          <MensajeError mensaje={categorias.error} />
-        ) : categorias.datos.length === 0 ? (
-          <p style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>
-            Todavía no hay categorías cargadas.
-          </p>
-        ) : (
+      {categorias.cargando || categorias.error || categorias.datos.length === 0 ? (
+        // Sin tabla (cargando, error o lista vacía): el Panel se achica al
+        // contenido, sin maxHeight ni scrollbar fantasma.
+        <Panel>
+          {categorias.cargando ? (
+            <p style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>Cargando categorías…</p>
+          ) : categorias.error ? (
+            <MensajeError mensaje={categorias.error} />
+          ) : (
+            <p style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>
+              Todavía no hay categorías cargadas.
+            </p>
+          )}
+        </Panel>
+      ) : (
+        <Panel style={{ maxHeight: ALTO_MAX_LISTADO, overflowY: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
@@ -336,8 +391,16 @@ export function CategoriaScreen(): React.JSX.Element {
               ))}
             </tbody>
           </table>
-        )}
-      </Panel>
+        </Panel>
+      )}
+
+      {modalAbierto && (
+        <ModalNuevaCategoria
+          token={token}
+          onCreada={categorias.refrescar}
+          onCerrar={() => setModalAbierto(false)}
+        />
+      )}
     </div>
   )
 }
