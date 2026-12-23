@@ -331,7 +331,18 @@ Esto acota más de lo implementado hasta ahora: hasta el Sprint 2, el Empleado n
 
 ### 11.2 Pedido nuevo — seguimiento/trazabilidad de un producto
 
-La esposa del dueño pidió poder hacer seguimiento de un producto puntual: cuándo se compró, cuándo se vendió y cuánto queda actualmente en stock. Se confirmó que el sistema **no tiene hoy una forma simple de hacer esto** — no hay búsqueda por nombre de producto en la pantalla de Ventas, y aun agregándola, el seguimiento completo implicaría cruzar manualmente Historial de Ventas, Historial de Compras y Control de Stock. Queda como tarea de diseño + implementación en `sprint-6-backlog.md` ("Diseñar una solución para el tema del seguimiento de un producto"), a definir entre los dos integrantes del equipo antes de implementar (no hay todavía una propuesta de pantalla/flujo).
+La esposa del dueño pidió poder hacer seguimiento de un producto puntual: cuándo se compró, cuándo se vendió y cuánto queda actualmente en stock. Se confirmó que el sistema **no tiene hoy una forma simple de hacer esto** — no hay búsqueda por nombre de producto en la pantalla de Ventas, y aun agregándola, el seguimiento completo implicaría cruzar manualmente Historial de Ventas, Historial de Compras y Control de Stock.
+
+**Resuelto e implementado (verificado contra el código 23/12/2026, sin pasar antes por el dueño — es una decisión de diseño del equipo sobre cómo resolver el pedido, no una funcionalidad nueva que requiriera su confirmación).** Decisión del equipo sobre las 4 preguntas que dejaba abiertas este ítem en `sprint-6-backlog.md` (A.2):
+
+1. **Pantalla nueva**, no extender el filtro de texto de Historial de ventas/compras: `SeguimientoProductoScreen.tsx` ("Seguimiento"), exclusiva para Administrador (mismo criterio que HU-07, que ya hablaba de ver el historial de compra y venta de un producto) y fuera del Sidebar — no es una sección de uso diario, sino una consulta puntual.
+2. **Entrada:** botón "Seguir" en Control de stock (por producto), y también desde el Historial de ventas una vez elegido un producto en el nuevo filtro (ver sección 11.2.1 / B.4 del backlog) con el link "Ver seguimiento de \<producto\>". Un clic en un movimiento de la pantalla de Seguimiento abre esa venta o compra puntual en su historial respectivo.
+3. **Alcance de datos:** las tarjetas resumen (stock actual, comprado, vendido, ganancia estimada) y la tabla de lotes de compra usan **todo el histórico** del producto, sin paginar — un producto no acumula un volumen de lotes que lo justifique. El listado de movimientos (compras y ventas mezcladas, más nuevo primero) sí se pagina (de a 15) y admite filtro por rango de fecha y por tipo (solo compras / solo ventas / ambos), porque ahí sí puede haber muchas operaciones a lo largo del tiempo.
+4. **Relación con la búsqueda por producto en Historial de ventas (B.4):** se resolvió junto, con un único cambio en `listarVentas` (`productoId` agregado a `FiltrosListarVentas`), reutilizado tanto por el filtro del historial como por el link de entrada a Seguimiento — tal como se había previsto, para no tocar esa función dos veces.
+
+La ganancia mostrada es estimada (precio de venta del ítem menos costo del lote de compra correspondiente, sumado por producto) y no contempla otros gastos; no se le pidió al dueño precisión contable sobre esto.
+
+Pendiente, no bloqueante: no hay tests automatizados para `services/seguimiento.ts` (a diferencia de otros servicios de Sprint 6, como `permisosA3.test.ts`).
 
 ### 11.3 Pedido nuevo — gestión de usuarios del sistema
 

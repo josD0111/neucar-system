@@ -19,6 +19,14 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts']
+    include: ['src/**/*.test.ts'],
+    // Hardware de desarrollo modesto (Celeron N3060, 4 GB RAM): el
+    // `beforeAll` de los tests que levantan PGlite + pushSchema puede
+    // superar el hookTimeout por defecto (10s) si varios archivos corren en
+    // paralelo y compiten por CPU. `fileParallelism: false` evita esa
+    // contención (los archivos corren uno a la vez) y el hookTimeout más
+    // alto es margen extra para una inicialización en frío lenta.
+    fileParallelism: false,
+    hookTimeout: 30000
   }
 })

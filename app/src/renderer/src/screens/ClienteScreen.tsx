@@ -270,8 +270,9 @@ export function ClienteScreen(): React.JSX.Element {
                 {creditosVencidos.map((c) => (
                   <tr
                     key={`${c.tipo}-${c.id}`}
+                    className="fila-clickeable"
                     onClick={() => abrirClientePorCredito(c)}
-                    style={{ borderTop: '1px solid var(--color-border)', cursor: 'pointer' }}
+                    style={{ borderTop: '1px solid var(--color-border)' }}
                   >
                     <td style={{ padding: 8 }}>{c.clienteNombre}</td>
                     <td style={{ padding: 8 }}>

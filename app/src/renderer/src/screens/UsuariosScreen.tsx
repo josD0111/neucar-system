@@ -6,6 +6,12 @@
 // editar nombre/usuario de login/rol, cambiar la contraseña y eliminar —
 // nunca al propio usuario logueado, y nunca al último Administrador (lo
 // bloquea el servidor; ver plan-gestion-usuarios.md).
+//
+// Consistencia con Categorías/Marcas/Proveedores/Tipos de servicio (ajuste
+// 23/12/2026): el alta se hace en un modal que se abre con un botón arriba
+// ("+ Nuevo usuario"), en vez de un formulario siempre visible, y la tabla
+// de "Otros usuarios" limita su alto a 12 filas visibles antes de
+// scrollear (mismo cálculo que esas pantallas, ver CategoriaScreen.tsx).
 
 import { useState } from 'react'
 import type { Usuario } from '../data/AuthContext'
@@ -19,12 +25,51 @@ import { useNavegacionConEnter } from './useNavegacionConEnter'
 import {
   Campo,
   MensajeError,
-  Panel,
   estiloBotonPeligro,
   estiloBotonPrincipal,
   estiloBotonSecundario,
   estiloInput
 } from '../components/formularioBase'
+
+// Panel local con soporte de `style` (para el maxHeight/overflow de la
+// tabla de "Otros usuarios"), igual que en CategoriaScreen.tsx,
+// TiposServicioScreen.tsx, MarcaScreen.tsx y ProveedorScreen.tsx. El Panel
+// de formularioBase.tsx no acepta `style`, así que cada una de esas
+// pantallas define el suyo — se replica el mismo patrón acá.
+function Panel({
+  children,
+  title,
+  style
+}: {
+  children: React.ReactNode
+  title?: string
+  style?: React.CSSProperties
+}): React.JSX.Element {
+  return (
+    <div
+      style={{
+        background: 'var(--color-surface)',
+        border: '1px solid var(--color-border)',
+        borderRadius: 'var(--radius)',
+        padding: 'var(--space-4)',
+        marginBottom: 'var(--space-3)',
+        ...style
+      }}
+    >
+      {title && (
+        <h3 style={{ margin: '0 0 var(--space-3) 0', fontSize: 14, fontWeight: 600 }}>{title}</h3>
+      )}
+      {children}
+    </div>
+  )
+}
+
+// Alto aproximado de 12 filas visibles antes de scrollear. Mismos valores
+// que CategoriaScreen.tsx/ProveedorScreen.tsx (misma estructura de tabla:
+// <td> con padding: 8 y fontSize: 13).
+const ALTO_THEAD = 35
+const ALTO_FILA = 39
+const ALTO_MAX_LISTADO = ALTO_THEAD + ALTO_FILA * 12
 
 const estiloSelect: React.CSSProperties = { ...estiloInput, width: '100%', boxSizing: 'border-box' }
 
@@ -58,6 +103,9 @@ function SelectorRol({
   )
 }
 
+// Contenido del alta de usuario. Se usa dentro de un Modal (ver
+// ModalNuevoUsuario) — por eso no se envuelve en <Panel> acá, mismo
+// criterio que FormularioAlta de CategoriaScreen.tsx.
 function FormularioAlta({
   token,
   onCreado
@@ -92,65 +140,79 @@ function FormularioAlta({
       setError(err)
       return
     }
-    limpiar()
     onCreado()
-  }
-
-  function limpiar(): void {
-    setNombre('')
-    setUsuarioLogin('')
-    setContrasena('')
-    setRol('Empleado')
-    setError(null)
   }
 
   const nav = useNavegacionConEnter(() => void crear())
 
   return (
-    <Panel title="Nuevo usuario">
+    <div {...nav} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+      <Campo label="Nombre completo">
+        <input
+          autoFocus
+          value={nombre}
+          maxLength={100}
+          onChange={(e) => setNombre(e.target.value)}
+          style={estiloSelect}
+        />
+      </Campo>
+      <Campo label="Usuario para iniciar sesión">
+        <input
+          value={usuarioLogin}
+          maxLength={50}
+          onChange={(e) => setUsuarioLogin(e.target.value)}
+          style={estiloSelect}
+        />
+      </Campo>
+      <Campo label="Contraseña">
+        <input
+          type="password"
+          value={contrasena}
+          maxLength={200}
+          onChange={(e) => setContrasena(e.target.value)}
+          style={estiloSelect}
+        />
+      </Campo>
+      <Campo label="Rol">
+        <SelectorRol value={rol} onChange={setRol} />
+      </Campo>
+      <MensajeError mensaje={error} />
       <div
-        {...nav}
-        style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end', flexWrap: 'wrap' }}
+        style={{
+          display: 'flex',
+          justifyContent: 'flex-end',
+          marginTop: 'var(--space-2)'
+        }}
       >
-        <Campo label="Nombre completo" estiloEtiqueta={{ fontSize: 13 }}>
-          <input
-            value={nombre}
-            maxLength={100}
-            onChange={(e) => setNombre(e.target.value)}
-            style={estiloInput}
-          />
-        </Campo>
-        <Campo label="Usuario para iniciar sesión" estiloEtiqueta={{ fontSize: 13 }}>
-          <input
-            value={usuarioLogin}
-            maxLength={50}
-            onChange={(e) => setUsuarioLogin(e.target.value)}
-            style={estiloInput}
-          />
-        </Campo>
-        <Campo label="Contraseña" estiloEtiqueta={{ fontSize: 13 }}>
-          <input
-            type="password"
-            value={contrasena}
-            maxLength={200}
-            onChange={(e) => setContrasena(e.target.value)}
-            style={estiloInput}
-          />
-        </Campo>
-        <Campo label="Rol" estiloEtiqueta={{ fontSize: 13 }}>
-          <SelectorRol value={rol} onChange={setRol} />
-        </Campo>
-      </div>
-      <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
         <button onClick={crear} disabled={guardando} style={estiloBotonPrincipal}>
           Crear
         </button>
-        <button type="button" onClick={limpiar} disabled={guardando} style={estiloBotonSecundario}>
-          Limpiar
-        </button>
       </div>
-      <MensajeError mensaje={error} />
-    </Panel>
+    </div>
+  )
+}
+
+// Modal de alta, montado solo al abrirse (igual que ModalEditarUsuario) así
+// el autoFocus del input funciona. Mismo patrón que ModalNuevaCategoria.
+function ModalNuevoUsuario({
+  token,
+  onCreado,
+  onCerrar
+}: {
+  token: string
+  onCreado: () => void
+  onCerrar: () => void
+}): React.JSX.Element {
+  return (
+    <Modal titulo="Nuevo usuario" ancho={420} onCerrar={onCerrar}>
+      <FormularioAlta
+        token={token}
+        onCreado={() => {
+          onCreado()
+          onCerrar()
+        }}
+      />
+    </Modal>
   )
 }
 
@@ -459,6 +521,7 @@ function PanelUsuarioPropio({
 export function UsuariosScreen(): React.JSX.Element {
   const { token, usuario } = useAuth()
   const usuarios = useUsuarios(token)
+  const [modalAbierto, setModalAbierto] = useState(false)
 
   if (!token) return <p>Iniciá sesión para ver los usuarios.</p>
 
@@ -475,7 +538,11 @@ export function UsuariosScreen(): React.JSX.Element {
         al último.
       </p>
 
-      <FormularioAlta token={token} onCreado={usuarios.refrescar} />
+      <div style={{ margin: 'var(--space-2) 0' }}>
+        <button onClick={() => setModalAbierto(true)} style={estiloBotonPrincipal}>
+          + Nuevo usuario
+        </button>
+      </div>
 
       {usuarios.cargando ? (
         <Panel>
@@ -491,12 +558,22 @@ export function UsuariosScreen(): React.JSX.Element {
             <PanelUsuarioPropio propio={propio} token={token} onCambio={usuarios.refrescar} />
           )}
 
-          <Panel title="Otros usuarios">
-            {resto.length === 0 ? (
+          <h3
+            style={{ margin: 'var(--space-3) 0 var(--space-2) 0', fontSize: 14, fontWeight: 600 }}
+          >
+            Otros usuarios
+          </h3>
+          {resto.length === 0 ? (
+            // Sin tabla (lista vacía): el Panel se achica al contenido, sin
+            // maxHeight ni scrollbar fantasma. Mismo criterio que
+            // CategoriaScreen.tsx/ProveedorScreen.tsx.
+            <Panel>
               <p style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>
                 Todavía no hay otros usuarios cargados.
               </p>
-            ) : (
+            </Panel>
+          ) : (
+            <Panel style={{ maxHeight: ALTO_MAX_LISTADO, overflowY: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                 <thead>
                   <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 12 }}>
@@ -512,9 +589,17 @@ export function UsuariosScreen(): React.JSX.Element {
                   ))}
                 </tbody>
               </table>
-            )}
-          </Panel>
+            </Panel>
+          )}
         </>
+      )}
+
+      {modalAbierto && (
+        <ModalNuevoUsuario
+          token={token}
+          onCreado={usuarios.refrescar}
+          onCerrar={() => setModalAbierto(false)}
+        />
       )}
     </div>
   )

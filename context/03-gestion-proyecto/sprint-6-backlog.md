@@ -69,20 +69,39 @@ Decidido entre los dos (ambas cosas ya implementadas y probadas):
 
 ### A.2 Seguimiento/trazabilidad de un producto (nuevo)
 
-Sin diseño todavía — es tarea de diseño + implementación. Pedido: ver para
-un producto puntual cuándo se compró, cuándo se vendió y cuánto queda en
-stock. Hoy no hay cruce entre Historial de ventas, Historial de compras y
-Control de stock; el único filtro de texto de Historial de ventas busca
-solo por cliente.
+*Verificado contra el código el 23/12/2026 — implementado, pero sin
+actualizar en el backlog ni en `desiciones-alcance.md` (sección 11.2)
+hasta ahora.*
 
-A definir entre los dos antes de implementar:
-1. ¿Pantalla nueva ("ficha de producto") o extender el filtro de
-   Historial de ventas/compras para aceptar también texto de producto?
-2. Si es ficha de producto, ¿desde dónde se entra? (ej. link desde Control
-   de stock)
-3. Alcance de datos: todo el histórico o paginado por rango reciente.
-4. Relación con B.4 (buscar por producto en Historial de ventas) — evaluar
-   junto, no por separado, para no tocar `listarVentas` dos veces.
+- [x] Pantalla nueva de "Seguimiento" (`SeguimientoProductoScreen.tsx`),
+  solo-Administrador, **fuera** del Sidebar: se entra con el botón
+  "Seguir" de Control de stock (`StockScreen.tsx`) o con el link "Ver
+  seguimiento de \<producto\>" del Historial de ventas una vez elegido un
+  producto en el filtro (ver B.4 — se evaluó junto, como estaba previsto).
+  Responde las 4 preguntas abiertas que dejó este ítem:
+  1. Pantalla nueva (no se extendió el filtro de Historial de
+     ventas/compras para esto).
+  2. Entrada desde Control de stock, y también desde Historial de ventas.
+  3. Alcance de datos: las tarjetas (stock/comprado/vendido/ganancia
+     estimada) y la tabla de lotes usan **todo el histórico** del
+     producto; el listado de movimientos (compras y ventas mezcladas) se
+     pagina de a 15 y acepta filtro por rango de fecha y por tipo
+     (compras/ventas/ambos).
+  4. Resuelto junto con B.4, un solo cambio en `listarVentas`
+     (`productoId` en `FiltrosListarVentas`).
+- [x] Backend: `services/seguimiento.ts` (`obtenerSeguimiento`) + `GET
+  /api/productos/:id/seguimiento`, restringido a `requireRole('Administrador')`.
+  Un clic en un movimiento de la tabla abre la venta o compra
+  correspondiente en su historial (`onVerVenta`/`onVerCompra` en `App.tsx`).
+- [x] `desiciones-alcance.md` sección 11.2 actualizada (23/12/2026) con
+  las 4 decisiones de diseño de arriba.
+- [x] Tests para `services/seguimiento.ts`. **Hecho (23/12/2026):**
+  `services/seguimiento.test.ts`, 11 casos — validación de parámetros,
+  tarjetas resumen sobre todo el histórico, no mezclar datos de otro
+  producto, orden y datos de los lotes, una venta repartida en varios
+  lotes como un solo movimiento, filtro por tipo y por rango de fecha, y
+  paginación. Corre sobre PGlite en memoria, mismo patrón que
+  `permisosA3.test.ts`.
 
 ### A.3 Órdenes de servicio — nivel de acceso del Empleado (CONFIRMADO 20/12/2026)
 
@@ -173,19 +192,43 @@ propiedad `precioBase` en el código — solo el texto que ve el usuario.
 
 ### B.4 Historial de ventas
 
-- [ ] Agregar búsqueda por producto: hoy el filtro de texto solo busca por
-  cliente (`listarVentas` solo consulta la tabla `clientes`). Revisar
-  junto con A.2 antes de implementar.
-- [ ] Agregar modal con dashboard de ventas por período (semana, mes,
-  semestre, año — ver pedido en `reunion-sprint05--2026-12-16.md`). No
-  existe nada hoy. Definir si se extiende `listarVentas` o se hace un
-  endpoint de agregación nuevo, y qué librería de gráficos usar.
+*Verificado contra el código el 23/12/2026 — implementado, pendiente de
+marcar en el backlog.*
+
+- [x] Búsqueda por producto: se agregó `productoId` a
+  `FiltrosListarVentas` (`services/ventas.ts`) y un selector de producto
+  en `VentasScreen.tsx` (además del filtro por cliente ya existente).
+  Resuelto junto con A.2, un solo cambio en `listarVentas` como estaba
+  previsto.
+- [x] Modal con dashboard de ventas por período. **Hecho:**
+  `ModalDashboardVentas.tsx` + `resumenVentas` (backend, endpoint
+  `GET /api/ventas/resumen`, solo Administrador), con las 4 granularidades
+  pedidas (semana, mes, semestre, año) y gráfico de barras vendido vs.
+  cobrado. Se optó por un **SVG propio, sin librería de gráficos** (nota
+  en el archivo: la app es offline, y así se controla mejor la letra
+  grande y el contraste que pidió el dueño) en vez de extender
+  `listarVentas`, que quedó solo para el detalle fila por fila.
+- [x] Tests para `resumenVentas`. **Hecho (23/12/2026):**
+  `services/resumenVentas.test.ts`, 7 casos — validación de período,
+  las 4 granularidades (semana/mes por día, semestre/año por mes), que
+  "cobrado" incluya cuotas de ventas viejas pero NO pagos de Órdenes de
+  servicio, y el rango `desde`/`hasta` devuelto. Usa el parámetro `ahora`
+  de `resumenVentas` para fijar la fecha "de hoy" sin mockear el reloj del
+  sistema.
+- [ ] Pendiente: sin tests para el filtro `productoId` agregado a
+  `listarVentas` (queda para un test de `ventas.ts` más general, no
+  específico de este ítem).
 
 ### B.5 Ficha de cliente
 
-- [ ] Agregar hover a la tabla de "Créditos vencidos" en `ClienteScreen.tsx`
+- [x] Agregar hover a la tabla de "Créditos vencidos" en `ClienteScreen.tsx`
   (hoy tiene `onClick` y cursor pointer pero no la clase `.fila-clickeable`
-  que ya usan el resto de las tablas de la app).
+  que ya usan el resto de las tablas de la app). **Verificado 23/12/2026:
+  faltaba la clase** (línea ~271-274) — agregada, reutilizando el mismo
+  patrón que el resto de las tablas (`.fila-clickeable` ya define
+  `cursor: pointer`, así que se sacó del `style` inline para no
+  duplicarlo). Probado manualmente: aparece el hover y sigue abriendo la
+  ficha del cliente con saldo vencido al hacer clic.
 
 ### B.6 Sistema
 
@@ -294,6 +337,29 @@ archivo por archivo y decisiones ya tomadas con el equipo, en
   también están relacionados entre sí y conviene la otra persona. El resto
   de B es independiente y se reparte según vaya quedando tiempo.
 - Daily scrum para verificar el estado del desarrollo.
+
+**Actualización 23/12/2026:** revisado el código subido — A.2 y B.4 ya
+están implementados (ver detalle en cada ítem), faltó marcarlos acá.
+`desiciones-alcance.md` sección 11.2 ya quedó actualizada con las
+decisiones de diseño de A.2. B.5 (hover en créditos vencidos) se resolvió
+el mismo día. Se sumaron `services/seguimiento.test.ts` (11 casos) y
+`services/resumenVentas.test.ts` (7 casos) — toda la suite corre en verde
+(57/57), `npm run lint` y `npm run typecheck` siguen en 0. Todo el
+Bloque B queda cerrado. Pendiente, no bloqueante: test para el filtro
+`productoId` de `listarVentas`.
+
+**Actualización 23/12/2026 (entorno de tests):** en hardware modesto
+(Celeron N3060, 4 GB RAM) `npm run test` daba `Hook timed out in 10000ms`
+en `seguimiento.test.ts` y `resumenVentas.test.ts` — no es un bug de
+lógica (los tests en sí pasan), sino que Vitest corre los archivos de test
+en paralelo por defecto y varios `beforeAll` levantando PGlite + pushSchema
+al mismo tiempo compiten por CPU, superando el `hookTimeout` de 10s.
+Solución aplicada en `app/vitest.config.ts`: `fileParallelism: false`
+(cada archivo corre su `beforeAll` sin contención) + `hookTimeout: 30000`
+(margen extra). Verificado: 57/57 tests en verde. Queda como nota para el
+equipo — si en el futuro se corre la suite en una máquina más potente (ej.
+CI), `fileParallelism: false` va a hacer que tarde más de lo necesario ahí;
+es una decisión ligada al hardware de desarrollo actual, no definitiva.
 
 ## Definición de Hecho
 
