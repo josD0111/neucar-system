@@ -32,6 +32,17 @@ export function ModalConfirmarBaja({
 }): React.JSX.Element {
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // El anillo de foco global (tokens.css) usa `:focus-visible`, que en
+  // Chromium NO se activa para un <button> enfocado por script (el
+  // `autoFocus` de acá abajo) — solo para foco llegado por teclado (Tab).
+  // Por eso "Cancelar" quedaba con el foco puesto (Enter lo confirma) pero
+  // sin ningún indicador visual, nada avisaba que Enter iba a cerrar el
+  // modal en vez de borrar. Se fuerza el mismo anillo a mano con `:focus`
+  // (vía onFocus/onBlur) solo en este botón puntual, en vez de tocar la
+  // regla global — un `:focus` global volvería a mostrar el anillo también
+  // en foco por mouse en toda la app, que es justamente lo que `tokens.css`
+  // evita a propósito (ver el comentario de esa sección).
+  const [cancelarConFoco, setCancelarConFoco] = useState(false)
 
   const confirmar = async (): Promise<void> => {
     setGuardando(true)
@@ -49,7 +60,19 @@ export function ModalConfirmarBaja({
     <Modal titulo={titulo} ancho={440} onCerrar={onCerrar}>
       <p style={{ margin: '0 0 var(--space-3) 0', fontSize: 13 }}>{pregunta}</p>
       <div style={{ display: 'flex', gap: 'var(--space-2)', justifyContent: 'flex-end' }}>
-        <button autoFocus onClick={onCerrar} style={estiloBotonSecundario}>
+        <button
+          autoFocus
+          onClick={onCerrar}
+          onFocus={() => setCancelarConFoco(true)}
+          onBlur={() => setCancelarConFoco(false)}
+          style={{
+            ...estiloBotonSecundario,
+            ...(cancelarConFoco && {
+              outline: '2px solid var(--color-focus)',
+              outlineOffset: -2
+            })
+          }}
+        >
           Cancelar
         </button>
         <button onClick={confirmar} disabled={guardando} style={estiloBotonPeligro}>

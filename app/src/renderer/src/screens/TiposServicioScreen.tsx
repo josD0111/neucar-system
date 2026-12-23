@@ -7,6 +7,10 @@
 // También se marca cuáles son de "mantenimiento" (HU-41): solo en las órdenes que
 // incluyen uno, el Administrador puede cargar a mano el próximo mantenimiento.
 // Los tipos no se borran: se deshabilitan, para no romper las órdenes anteriores.
+//
+// Alta y edición en modales, mismo patrón que Categorías/Marcas/Proveedores:
+// el alta reutiliza el diseño vertical de campos del modal de edición, y el
+// listado limita su alto a 12 filas visibles antes de scrollear.
 
 import { useState } from 'react'
 import { useTiposServicio } from '../api/hooks'
@@ -40,10 +44,12 @@ function descripcionMonto(t: TipoServicio): string {
 
 function Panel({
   children,
-  title
+  title,
+  style
 }: {
   children: React.ReactNode
   title?: string
+  style?: React.CSSProperties
 }): React.JSX.Element {
   return (
     <div
@@ -52,7 +58,8 @@ function Panel({
         border: '1px solid var(--color-border)',
         borderRadius: 'var(--radius)',
         padding: 'var(--space-4)',
-        marginBottom: 'var(--space-3)'
+        marginBottom: 'var(--space-3)',
+        ...style
       }}
     >
       {title && (
@@ -62,6 +69,13 @@ function Panel({
     </div>
   )
 }
+
+// Alto aproximado de 12 filas visibles antes de scrollear. Mismos valores
+// ajustados ya en Categorías/Marcas/Proveedores (ver CategoriaScreen.tsx
+// para el detalle del cálculo).
+const ALTO_THEAD = 35
+const ALTO_FILA = 39
+const ALTO_MAX_LISTADO = ALTO_THEAD + ALTO_FILA * 12
 
 const estiloInput: React.CSSProperties = {
   padding: 4,
@@ -102,6 +116,10 @@ function MensajeError({ mensaje }: { mensaje: string | null }): React.JSX.Elemen
   )
 }
 
+// Contenido del alta de tipo de servicio. Se usa dentro de un Modal (ver
+// ModalNuevoTipoServicio) — por eso no se envuelve en <Panel> acá. Mismo
+// diseño vertical de campos que el modal de edición (ver FilaTipo más
+// abajo), para que alta y edición luzcan igual.
 function FormularioAlta({
   token,
   onCreado
@@ -139,65 +157,92 @@ function FormularioAlta({
       setError(r.error.message)
       return
     }
-    setNombre('')
-    setMontoBase('')
-    setRequiereRuedas(false)
-    setEsMantenimiento(false)
     onCreado()
   }
 
   return (
-    <Panel title="Nuevo tipo de servicio">
-      <div
-        style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'flex-end', flexWrap: 'wrap' }}
-      >
-        <div>
-          <label style={estiloEtiqueta}>Nombre</label>
-          <InputLimpiable
-            value={nombre}
-            onChange={setNombre}
-            placeholder="Ej: Balanceo"
-            maxLength={100}
-            style={{ ...estiloInput, width: 220 }}
-          />
-        </div>
-        <div>
-          <label style={estiloEtiqueta}>Monto base (Gs., opcional)</label>
-          <InputMonto
-            valor={montoBase}
-            onCambiar={setMontoBase}
-            maxLength={15}
-            className="font-data"
-            style={{ ...estiloInput, width: 140 }}
-          />
-        </div>
-        <label style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center' }}>
-          <input
-            type="checkbox"
-            checked={requiereRuedas}
-            onChange={(e) => setRequiereRuedas(e.target.checked)}
-          />
-          Se cobra por rueda (pide la cantidad de ruedas)
-        </label>
-        <label style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center' }}>
-          <input
-            type="checkbox"
-            checked={esMantenimiento}
-            onChange={(e) => setEsMantenimiento(e.target.checked)}
-          />
-          Requiere kilometraje
-        </label>
-        <button onClick={() => void crear()} disabled={guardando} style={estiloBotonPrincipal}>
-          Crear
-        </button>
+    <div
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', textAlign: 'left' }}
+      onKeyDown={(e) => {
+        // Enter crea solo si se está en un campo, no en un botón
+        if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !guardando) void crear()
+      }}
+    >
+      <div>
+        <label style={estiloEtiqueta}>Nombre</label>
+        <InputLimpiable
+          autoFocus
+          value={nombre}
+          onChange={setNombre}
+          placeholder="Ej: Balanceo"
+          maxLength={100}
+          style={{ ...estiloInput, width: '100%', boxSizing: 'border-box' }}
+        />
       </div>
-      <p style={{ margin: 'var(--space-2) 0 0 0', fontSize: 12, color: 'var(--color-text-muted)' }}>
+      <div>
+        <label style={estiloEtiqueta}>Monto base (Gs., opcional)</label>
+        <InputMonto
+          valor={montoBase}
+          onCambiar={setMontoBase}
+          maxLength={15}
+          placeholder="Sin precio fijo"
+          className="font-data"
+          style={{ ...estiloInput, width: 160 }}
+        />
+      </div>
+      <label style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center' }}>
+        <input
+          type="checkbox"
+          checked={requiereRuedas}
+          onChange={(e) => setRequiereRuedas(e.target.checked)}
+        />
+        Se cobra por rueda (pide la cantidad de ruedas)
+      </label>
+      <label style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center' }}>
+        <input
+          type="checkbox"
+          checked={esMantenimiento}
+          onChange={(e) => setEsMantenimiento(e.target.checked)}
+        />
+        Requiere kilometraje
+      </label>
+      <p style={{ margin: 0, fontSize: 12, color: 'var(--color-text-muted)' }}>
         Si se cobra por rueda, el monto base es el precio de UNA rueda. Sin monto base, el precio se
         escribe a mano en cada orden. En las órdenes que requieran un kilometraje, el Administrador
         puede anotar a mano en qué km toca el próximo.
       </p>
       <MensajeError mensaje={error} />
-    </Panel>
+      <div style={{ display: 'flex', gap: 'var(--space-2)', justifyContent: 'flex-end' }}>
+        <button onClick={() => void crear()} disabled={guardando} style={estiloBotonPrincipal}>
+          Crear
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// Modal de alta, montado solo al abrirse (mismo patrón que
+// ModalNuevaCategoria/ModalNuevoProveedor), así el autoFocus del input
+// funciona.
+function ModalNuevoTipoServicio({
+  token,
+  onCreado,
+  onCerrar
+}: {
+  token: string | null
+  onCreado: () => void
+  onCerrar: () => void
+}): React.JSX.Element {
+  return (
+    <Modal titulo="Nuevo tipo de servicio" ancho={460} onCerrar={onCerrar}>
+      <FormularioAlta
+        token={token}
+        onCreado={() => {
+          onCreado()
+          onCerrar()
+        }}
+      />
+    </Modal>
   )
 }
 
@@ -384,6 +429,7 @@ export function TiposServicioScreen(): React.JSX.Element {
   const esAdmin = usuario?.rol === 'Administrador'
   // Sin permiso no se pide nada: el servidor igual lo rechazaría.
   const tipos = useTiposServicio(esAdmin ? token : null, true)
+  const [modalAbierto, setModalAbierto] = useState(false)
 
   if (!esAdmin) {
     return (
@@ -405,18 +451,28 @@ export function TiposServicioScreen(): React.JSX.Element {
         registradas.
       </p>
 
-      <FormularioAlta token={token} onCreado={tipos.refrescar} />
+      <div style={{ margin: 'var(--space-2) 0' }}>
+        <button onClick={() => setModalAbierto(true)} style={estiloBotonPrincipal}>
+          + Nuevo tipo de servicio
+        </button>
+      </div>
 
-      <Panel>
-        {tipos.cargando ? (
-          <p style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>Cargando…</p>
-        ) : tipos.error ? (
-          <MensajeError mensaje={tipos.error} />
-        ) : tipos.datos.length === 0 ? (
-          <p style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>
-            Todavía no hay tipos de servicio cargados.
-          </p>
-        ) : (
+      {tipos.cargando || tipos.error || tipos.datos.length === 0 ? (
+        // Sin tabla (cargando, error o lista vacía): el Panel se achica al
+        // contenido, sin maxHeight ni scrollbar fantasma.
+        <Panel>
+          {tipos.cargando ? (
+            <p style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>Cargando…</p>
+          ) : tipos.error ? (
+            <MensajeError mensaje={tipos.error} />
+          ) : (
+            <p style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>
+              Todavía no hay tipos de servicio cargados.
+            </p>
+          )}
+        </Panel>
+      ) : (
+        <Panel style={{ maxHeight: ALTO_MAX_LISTADO, overflowY: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 13 }}>
@@ -433,8 +489,16 @@ export function TiposServicioScreen(): React.JSX.Element {
               ))}
             </tbody>
           </table>
-        )}
-      </Panel>
+        </Panel>
+      )}
+
+      {modalAbierto && (
+        <ModalNuevoTipoServicio
+          token={token}
+          onCreado={tipos.refrescar}
+          onCerrar={() => setModalAbierto(false)}
+        />
+      )}
     </div>
   )
 }
