@@ -504,7 +504,7 @@ export function ClienteScreen(): React.JSX.Element {
           }}
         >
           <Panel title="Datos del cliente">
-            <div style={{ display: 'flex', gap: 'var(--space-5)', fontSize: 13}}>
+            <div style={{ display: 'flex', gap: 'var(--space-5)', fontSize: 13 }}>
               <div>
                 <div style={{ color: 'var(--color-text-muted)', fontSize: 12 }}>Cédula</div>
                 <div className="font-data">{seleccionado.cedula ?? '—'}</div>

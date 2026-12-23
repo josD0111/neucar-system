@@ -464,7 +464,7 @@ export function productosRouter(db: Db): Router {
     doc.end()
   })
 
-    // Seguimiento de un producto (A.2): solo Administrador (muestra costos y
+  // Seguimiento de un producto (A.2): solo Administrador (muestra costos y
   // ganancia). Va antes de '/:id'. La validación de los datos está en el servicio.
   router.get('/:id/seguimiento', requireRole('Administrador'), async (req, res, next) => {
     try {

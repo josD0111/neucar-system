@@ -155,7 +155,11 @@ export function FormularioConfirmarCredito({
           : 'Si el cliente deja algo ahora, cargalo acá; si no, dejalo vacío.'}
       </p>
 
-        <Campo label={pagoInicialObligatorio ? 'Monto del pago inicial *' : 'Monto del pago inicial (opcional)'}>
+      <Campo
+        label={
+          pagoInicialObligatorio ? 'Monto del pago inicial *' : 'Monto del pago inicial (opcional)'
+        }
+      >
         <input
           ref={refInputMonto}
           type="text"
@@ -231,7 +235,7 @@ export function FormularioConfirmarCredito({
           disabled={confirmando}
           style={{ ...estiloBoton, background: 'var(--color-ok)', color: 'var(--color-on-accent)' }}
         >
-            {confirmando ? 'Guardando...' : `Confirmar y guardar ${operacion}`}
+          {confirmando ? 'Guardando...' : `Confirmar y guardar ${operacion}`}
         </button>
       </div>
     </form>

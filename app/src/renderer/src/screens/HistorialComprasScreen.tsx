@@ -78,7 +78,8 @@ export function HistorialComprasScreen({
   const [compraId, setCompraId] = useState<number | ''>(compraIdInicial ?? '')
   const [fechaDesde, setFechaDesde] = useState('')
   const [fechaHasta, setFechaHasta] = useState('')
-  const hayFiltros = compraId !== '' || texto !== '' || proveedorId !== '' || fechaDesde !== '' || fechaHasta !== ''
+  const hayFiltros =
+    compraId !== '' || texto !== '' || proveedorId !== '' || fechaDesde !== '' || fechaHasta !== ''
 
   const [compras, setCompras] = useState<CompraListado[]>([])
   const [cargando, setCargando] = useState(true)
@@ -185,7 +186,7 @@ export function HistorialComprasScreen({
       <h2 style={{ marginTop: 0 }}>Historial de compras</h2>
       <p style={{ color: 'var(--color-text-muted)', fontSize: 13, marginTop: -8 }}>
         Compras registradas a proveedores, agrupadas por día. Para cargar una compra nueva usá
-                &ldquo;Nueva compra&rdquo;.
+        &ldquo;Nueva compra&rdquo;.
       </p>
       {compraId !== '' && (
         <p>
@@ -293,21 +294,30 @@ export function HistorialComprasScreen({
               </div>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                 <thead>
-                  <tr style={{ textAlign: 'left', color: 'var(--color-text)', fontSize: 12, textAlign: 'center'  }}>
-                    <th style={{ paddingBottom: 6,fontWeight: 600 }}>Producto</th>
-                    <th style={{ paddingBottom: 6,fontWeight: 600 }}>Marca</th>
-                    <th style={{ paddingBottom: 6,fontWeight: 600 }}>Proveedor</th>
-                    <th style={{ paddingBottom: 6,fontWeight: 600 }}>Cant.</th>
-                    <th style={{ paddingBottom: 6,fontWeight: 600 }}>Precio unit.</th>
-                    <th style={{ paddingBottom: 6,fontWeight: 600 }}>Total</th>
-                    <th style={{ paddingBottom: 6,fontWeight: 600 }}>Garantía</th>
-                    <th style={{ paddingBottom: 6,fontWeight: 600 }}>Factura</th>
+                  <tr
+                    style={{
+                      textAlign: 'center',
+                      color: 'var(--color-text)',
+                      fontSize: 12
+                    }}
+                  >
+                    <th style={{ paddingBottom: 6, fontWeight: 600 }}>Producto</th>
+                    <th style={{ paddingBottom: 6, fontWeight: 600 }}>Marca</th>
+                    <th style={{ paddingBottom: 6, fontWeight: 600 }}>Proveedor</th>
+                    <th style={{ paddingBottom: 6, fontWeight: 600 }}>Cant.</th>
+                    <th style={{ paddingBottom: 6, fontWeight: 600 }}>Precio unit.</th>
+                    <th style={{ paddingBottom: 6, fontWeight: 600 }}>Total</th>
+                    <th style={{ paddingBottom: 6, fontWeight: 600 }}>Garantía</th>
+                    <th style={{ paddingBottom: 6, fontWeight: 600 }}>Factura</th>
                   </tr>
                 </thead>
                 <tbody>
                   {g.compras.map((c) => (
-                    <tr key={c.id} style={{ borderTop: '1px solid var(--color-border)', textAlign: 'center'  }}>
-                      <td style={{ padding: '6px 8px 6px 0', fontWeight: 600, textAlign: 'left'  }}>
+                    <tr
+                      key={c.id}
+                      style={{ borderTop: '1px solid var(--color-border)', textAlign: 'center' }}
+                    >
+                      <td style={{ padding: '6px 8px 6px 0', fontWeight: 600, textAlign: 'left' }}>
                         {c.productoNombre}
                       </td>
                       <td style={{ padding: 6 }}>{c.marcaNombre ?? '—'}</td>

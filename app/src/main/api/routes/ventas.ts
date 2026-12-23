@@ -118,7 +118,7 @@ export function ventasRouter(db: Db): Router {
       next(err)
     }
   })
-    // Opciones del selector de producto (va antes de '/:id')
+  // Opciones del selector de producto (va antes de '/:id')
   router.get('/opciones-producto', requireRole('Administrador'), async (_req, res, next) => {
     try {
       sendOk(res, await opcionesProducto(db))

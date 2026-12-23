@@ -114,7 +114,9 @@ function AppAutenticada(): React.JSX.Element {
           {pantalla === 'compra' && <CompraScreen />}
           {pantalla === 'historialCompras' && (
             <HistorialComprasScreen
-              compraIdInicial={destino?.pantalla === 'historialCompras' ? destino.compraId : undefined}
+              compraIdInicial={
+                destino?.pantalla === 'historialCompras' ? destino.compraId : undefined
+              }
             />
           )}
           {pantalla === 'venta' && <VentaScreen />}

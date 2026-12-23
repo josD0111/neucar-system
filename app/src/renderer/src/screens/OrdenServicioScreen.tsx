@@ -209,7 +209,7 @@ function textoVehiculo(v: Vehiculo): string {
 function FormularioOrden({
   onRegistrada
 }: {
-    // `pagoInicial` = lo que dejó el cliente al registrar (0 si nada o si es contado)
+  // `pagoInicial` = lo que dejó el cliente al registrar (0 si nada o si es contado)
   onRegistrada: (o: OrdenServicio, pagoInicial: number) => void
 }): React.JSX.Element {
   const { token, usuario } = useAuth()
@@ -231,7 +231,7 @@ function FormularioOrden({
   // Tareas y pago.
   const [lineas, setLineas] = useState<LineaServicio[]>([lineaVacia(1)])
   const [tipoPago, setTipoPago] = useState<TipoPago>('Contado')
-    // Modal "Orden a crédito — pago inicial" (la fecha de pago se elige ahí)
+  // Modal "Orden a crédito — pago inicial" (la fecha de pago se elige ahí)
   const [modalCredito, setModalCredito] = useState(false)
   const [kilometraje, setKilometraje] = useState('')
   const [intervaloKm, setIntervaloKm] = useState('') // km hasta el próximo mantenimiento (solo dígitos); lo carga el Administrador
@@ -443,7 +443,7 @@ function FormularioOrden({
   // durante el render (react-hooks/refs) — falso positivo verificado con un
   // repro aislado; desestructurar lo resuelve sin tocar comportamiento.
   const { ref, onKeyDown } = useNavegacionConEnter(() => {
-       pedirRegistro()
+    pedirRegistro()
   })
 
   return (
@@ -1104,9 +1104,10 @@ function FormularioOrden({
 
 export function OrdenServicioScreen(): React.JSX.Element {
   // Orden registrada + lo que se cobró al momento (pago inicial)
-  const [registrada, setRegistrada] = useState<{ orden: OrdenServicio; pagoInicial: number } | null>(
-    null
-  )
+  const [registrada, setRegistrada] = useState<{
+    orden: OrdenServicio
+    pagoInicial: number
+  } | null>(null)
   // Cambiar la `key` vuelve a montar el formulario, ya vacío, para la orden siguiente
   const [clave, setClave] = useState(0)
 
@@ -1168,7 +1169,9 @@ export function OrdenServicioScreen(): React.JSX.Element {
               }}
             >
               <span>Total de la orden:</span>
-              <strong style={{ fontSize: 22, color: 'var(--color-accent)' }}>Gs. {gs(total)}</strong>
+              <strong style={{ fontSize: 22, color: 'var(--color-accent)' }}>
+                Gs. {gs(total)}
+              </strong>
             </div>
 
             {esCredito && (

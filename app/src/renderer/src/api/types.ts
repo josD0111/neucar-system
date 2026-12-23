@@ -342,8 +342,11 @@ export interface OrdenServicioInput {
   tipoPago: TipoPago
   // Solo se conserva si tipoPago = 'Crédito'.
   fechaPagoPrevista?: string | null
-    // Solo a crédito y opcional: lo que el cliente deja al retirar
-  pagoInicial?: { monto: number; metodoPago: 'Efectivo' | 'Tarjeta' | 'Transferencia' | 'QR' } | null
+  // Solo a crédito y opcional: lo que el cliente deja al retirar
+  pagoInicial?: {
+    monto: number
+    metodoPago: 'Efectivo' | 'Tarjeta' | 'Transferencia' | 'QR'
+  } | null
   tipoComprobante?: string | null
   kilometraje?: number | null
   // Solo lo envía el Administrador y solo si la orden incluye un servicio de mantenimiento.

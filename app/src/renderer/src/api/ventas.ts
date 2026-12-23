@@ -36,7 +36,7 @@ export const ventasApi = {
     const qs = params.toString()
     return apiFetch<PaginaVentas>(`/api/ventas${qs ? `?${qs}` : ''}`, { token })
   },
-    // Productos para el selector del historial de ventas
+  // Productos para el selector del historial de ventas
   opcionesProducto: (token: string | null) =>
     apiFetch<{ id: number; nombre: string }[]>('/api/ventas/opciones-producto', { token }),
   obtener: (token: string | null, id: number) =>

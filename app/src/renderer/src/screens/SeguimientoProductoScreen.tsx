@@ -130,7 +130,11 @@ export function SeguimientoProductoScreen({
 
   return (
     <div>
-      <button type="button" onClick={onVolver} style={{ ...estiloBotonSecundario, marginBottom: 8 }}>
+      <button
+        type="button"
+        onClick={onVolver}
+        style={{ ...estiloBotonSecundario, marginBottom: 8 }}
+      >
         ← Volver al control de stock
       </button>
       <h2 style={{ marginTop: 0 }}>

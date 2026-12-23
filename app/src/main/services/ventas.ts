@@ -38,7 +38,16 @@
 
 import { and, desc, eq, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm'
 import type { Db } from '../api/server'
-import { compras, productos, itemsVenta, pagos, ventas, clientes, usuarios, marcas } from '../db/schema'
+import {
+  compras,
+  productos,
+  itemsVenta,
+  pagos,
+  ventas,
+  clientes,
+  usuarios,
+  marcas
+} from '../db/schema'
 import type { Rol } from './auth'
 import { calcularSaldoPendienteVenta } from './pagos'
 import { mesesRestantesGarantia } from '../../shared/garantia'
@@ -803,7 +812,7 @@ export async function listarVentas(
 
   const condiciones: SQL[] = []
   if (filtros.clienteId) condiciones.push(eq(ventas.clienteId, filtros.clienteId))
-    // Solo ventas sin cliente registrado ("Cliente casual")
+  // Solo ventas sin cliente registrado ("Cliente casual")
   if (filtros.soloCasual) condiciones.push(isNull(ventas.clienteId))
   // Una venta puntual
   if (filtros.ventaId) condiciones.push(eq(ventas.id, filtros.ventaId))

@@ -112,7 +112,7 @@ function FormularioAlta({
         {...nav}
         style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end', flexWrap: 'wrap' }}
       >
-        <Campo label="Nombre completo" estiloEtiqueta={{fontSize: 13}}>
+        <Campo label="Nombre completo" estiloEtiqueta={{ fontSize: 13 }}>
           <input
             value={nombre}
             maxLength={100}
@@ -120,7 +120,7 @@ function FormularioAlta({
             style={estiloInput}
           />
         </Campo>
-        <Campo label="Usuario para iniciar sesión" estiloEtiqueta={{fontSize: 13}}>
+        <Campo label="Usuario para iniciar sesión" estiloEtiqueta={{ fontSize: 13 }}>
           <input
             value={usuarioLogin}
             maxLength={50}
@@ -128,7 +128,7 @@ function FormularioAlta({
             style={estiloInput}
           />
         </Campo>
-        <Campo label="Contraseña" estiloEtiqueta={{fontSize: 13}}>
+        <Campo label="Contraseña" estiloEtiqueta={{ fontSize: 13 }}>
           <input
             type="password"
             value={contrasena}
@@ -137,7 +137,7 @@ function FormularioAlta({
             style={estiloInput}
           />
         </Campo>
-        <Campo label="Rol" estiloEtiqueta={{fontSize: 13}}>
+        <Campo label="Rol" estiloEtiqueta={{ fontSize: 13 }}>
           <SelectorRol value={rol} onChange={setRol} />
         </Campo>
       </div>

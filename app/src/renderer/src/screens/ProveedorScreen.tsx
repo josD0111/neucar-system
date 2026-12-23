@@ -114,9 +114,18 @@ function FormularioAlta({
 
   return (
     <Panel title="Nuevo proveedor">
-      <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end', flexWrap: 'wrap' }}>
+      <div
+        style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end', flexWrap: 'wrap' }}
+      >
         <div>
-          <label style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-muted)', display: 'block' }}>
+          <label
+            style={{
+              fontSize: 14,
+              fontWeight: 600,
+              color: 'var(--color-text-muted)',
+              display: 'block'
+            }}
+          >
             Nombre
           </label>
           <input
@@ -127,7 +136,14 @@ function FormularioAlta({
           />
         </div>
         <div>
-          <label style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-muted)', display: 'block' }}>
+          <label
+            style={{
+              fontSize: 14,
+              fontWeight: 600,
+              color: 'var(--color-text-muted)',
+              display: 'block'
+            }}
+          >
             Contacto (opcional)
           </label>
           <input
@@ -173,7 +189,7 @@ function FilaProveedor({
     <tr style={{ borderTop: '1px solid var(--color-border)' }}>
       <td style={{ padding: 8 }}>{proveedor.nombre}</td>
       <td style={{ padding: 8, color: 'var(--color-text-muted)' }}>{proveedor.contacto ?? '—'}</td>
-      <td style={{ padding: 8}}>
+      <td style={{ padding: 8 }}>
         <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
           <button onClick={() => setEditando(true)} style={estiloBotonSecundario}>
             Editar

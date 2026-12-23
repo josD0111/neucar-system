@@ -81,7 +81,7 @@ export async function listarCompras(
       return { ok: false, status: 400, mensaje: `${nombre} debe tener el formato AAAA-MM-DD` }
     }
   }
-    if (
+  if (
     idInvalido(filtros.proveedorId) ||
     idInvalido(filtros.productoId) ||
     idInvalido(filtros.compraId)

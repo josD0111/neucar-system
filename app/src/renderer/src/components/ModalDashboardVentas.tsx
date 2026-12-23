@@ -77,13 +77,7 @@ function Grafico({ datos }: { datos: ResumenVentas }): React.JSX.Element {
             stroke="var(--color-border)"
             strokeWidth={g === 0 ? 2 : 1}
           />
-          <text
-            x={MI - 8}
-            y={yDe(g) + 5}
-            textAnchor="end"
-            fontSize={14}
-            fill="var(--color-text)"
-          >
+          <text x={MI - 8} y={yDe(g) + 5} textAnchor="end" fontSize={14} fill="var(--color-text)">
             {gs(g)}
           </text>
         </g>

@@ -115,9 +115,18 @@ function FormularioAlta({
 
   return (
     <Panel title="Nueva categoría">
-      <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end', flexWrap: 'wrap' }}>
+      <div
+        style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end', flexWrap: 'wrap' }}
+      >
         <div>
-          <label style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-muted)', display: 'block' }}>
+          <label
+            style={{
+              fontSize: 14,
+              fontWeight: 600,
+              color: 'var(--color-text-muted)',
+              display: 'block'
+            }}
+          >
             Nombre
           </label>
           <input
@@ -172,7 +181,15 @@ function ModalEditarCategoria({
 
   return (
     <Modal titulo={`Editar categoría: ${categoria.nombre}`} ancho={460} onCerrar={onCerrar}>
-      <label style={{ fontSize: 13, fontWeight: 600, textAlign: 'left', color: 'var(--color-text-muted)', display: 'block' }}>
+      <label
+        style={{
+          fontSize: 13,
+          fontWeight: 600,
+          textAlign: 'left',
+          color: 'var(--color-text-muted)',
+          display: 'block'
+        }}
+      >
         Nombre
       </label>
       <input

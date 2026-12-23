@@ -370,13 +370,13 @@ export function VentasScreen({
   // checkbox, date picker) y disparan al cambiar, sin debounce.
   // Selectores: '' = sin filtro; -1 = "Cliente casual"
   const [clienteId, setClienteId] = useState<number | ''>('')
-    const [productoId, setProductoId] = useState<number | ''>('')
+  const [productoId, setProductoId] = useState<number | ''>('')
   const [ventaId, setVentaId] = useState<number | ''>(ventaIdInicial ?? '')
 
   const clientes = useClientes(token)
   const opcionesCliente = [
     { id: -1, nombre: 'Cliente casual' },
-        ...clientes.datos.map((c) => ({ id: c.id, nombre: c.nombre }))
+    ...clientes.datos.map((c) => ({ id: c.id, nombre: c.nombre }))
   ]
   const [opcionesProducto, setOpcionesProducto] = useState<{ id: number; nombre: string }[]>([])
   useEffect(() => {
@@ -386,12 +386,15 @@ export function VentasScreen({
   }, [token])
 
   // Lo que se le manda al servidor según lo elegido
-  const filtroSeleccion = {
-    clienteId: clienteId !== '' && clienteId > 0 ? clienteId : undefined,
-    soloCasual: clienteId === -1 || undefined,
-    productoId: productoId || undefined,
-    ventaId: ventaId || undefined
-  }
+  const filtroSeleccion = useMemo(
+    () => ({
+      clienteId: clienteId !== '' && clienteId > 0 ? clienteId : undefined,
+      soloCasual: clienteId === -1 || undefined,
+      productoId: productoId || undefined,
+      ventaId: ventaId || undefined
+    }),
+    [clienteId, productoId, ventaId]
+  )
 
   const [metodoPago, setMetodoPago] = useState<(typeof METODOS_PAGO_FILTRO)[number]>('Todos')
   const [fechaDesde, setFechaDesde] = useState('')
@@ -427,8 +430,19 @@ export function VentasScreen({
   // Dispara una recarga del primer bloque sin tocar `cargando` desde afuera
   // (mismo criterio que useRecursoAsync en api/hooks.ts).
   const [tick, setTick] = useState(0)
-    // Si el modal "Ventas por período" está abierto
+  // Si el modal "Ventas por período" está abierto
   const [verDashboard, setVerDashboard] = useState(false)
+
+  // --- Día expandido (nivel superior: qué día se ve abierto) ---
+  const [diaAbierto, setDiaAbierto] = useState<string | null>(null)
+  const alternarDia = (clave: string): void =>
+    setDiaAbierto((actual) => (actual === clave ? null : clave))
+
+  // --- Detalle expandido, cargado y cacheado a demanda ---
+  const [expandida, setExpandida] = useState<number | null>(null)
+  const [detallePorVenta, setDetallePorVenta] = useState<Record<number, VentaDetalle>>({})
+  const [cargandoDetalle, setCargandoDetalle] = useState<number | null>(null)
+  const [errorDetalle, setErrorDetalle] = useState<string | null>(null)
 
   // Se incrementa cada vez que cambia algún filtro (o "↻ Actualizar"), para
   // que cargarSemanaAnterior pueda darse cuenta si eso pasó mientras su
@@ -448,7 +462,7 @@ export function VentasScreen({
     let cancelado = false
     ventasApi
       .listar(token, {
-                ...filtroSeleccion,
+        ...filtroSeleccion,
         metodoPago: metodoPago !== 'Todos' ? metodoPago : undefined,
         fechaDesde: fechaDesde || undefined,
         fechaHasta: fechaHasta || undefined,
@@ -484,6 +498,7 @@ export function VentasScreen({
     clienteId,
     productoId,
     ventaId,
+    filtroSeleccion,
     metodoPago,
     fechaDesde,
     fechaHasta,
@@ -501,7 +516,7 @@ export function VentasScreen({
     setCargandoMas(true)
     ventasApi
       .listar(token, {
-                ...filtroSeleccion,
+        ...filtroSeleccion,
         metodoPago: metodoPago !== 'Todos' ? metodoPago : undefined,
         fechaDesde: fechaDesde || undefined,
         fechaHasta: fechaHasta || undefined,
@@ -546,17 +561,6 @@ export function VentasScreen({
     return grupos
   }, [ventas])
 
-  // --- Día expandido (nivel superior: qué día se ve abierto) ---
-  const [diaAbierto, setDiaAbierto] = useState<string | null>(null)
-  const alternarDia = (clave: string): void =>
-    setDiaAbierto((actual) => (actual === clave ? null : clave))
-
-  // --- Detalle expandido, cargado y cacheado a demanda ---
-  const [expandida, setExpandida] = useState<number | null>(null)
-  const [detallePorVenta, setDetallePorVenta] = useState<Record<number, VentaDetalle>>({})
-  const [cargandoDetalle, setCargandoDetalle] = useState<number | null>(null)
-  const [errorDetalle, setErrorDetalle] = useState<string | null>(null)
-
   const alternarExpandida = (id: number): void => {
     if (expandida === id) {
       setExpandida(null)
@@ -589,12 +593,14 @@ export function VentasScreen({
 
   return (
     <div>
-            <h2 style={{ marginTop: 0 }}>Historial de ventas</h2>
+      <h2 style={{ marginTop: 0 }}>Historial de ventas</h2>
 
       {/* Se monta solo al abrirlo, así cada apertura pide datos frescos */}
-      {verDashboard && <ModalDashboardVentas token={token} onCerrar={() => setVerDashboard(false)} />}
+      {verDashboard && (
+        <ModalDashboardVentas token={token} onCerrar={() => setVerDashboard(false)} />
+      )}
 
-            <Panel title="Filtros">
+      <Panel title="Filtros">
         {ventaId !== '' && (
           <p style={{ margin: '0 0 var(--space-3) 0' }}>
             Mostrando solo la venta #{ventaId}{' '}
@@ -605,7 +611,11 @@ export function VentasScreen({
         )}
         {productoId !== '' && onSeguir && (
           <p style={{ margin: '0 0 var(--space-3) 0' }}>
-            <button type="button" onClick={() => onSeguir(productoId)} style={estiloBotonSecundario}>
+            <button
+              type="button"
+              onClick={() => onSeguir(productoId)}
+              style={estiloBotonSecundario}
+            >
               Ver seguimiento de {opcionesProducto.find((o) => o.id === productoId)?.nombre}
             </button>
           </p>
