@@ -136,7 +136,7 @@ export function CompraScreen(): React.JSX.Element {
         Cada compra crea un lote de stock. El historial está en &ldquo;Historial de compras&rdquo;.
       </p>
 
-      <div style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--space-3)' }}>
+      <div style={{ display: 'flex', gap: 'var(--space-2)', margin: 'var(--space-2)' }}>
         <button onClick={() => cambiarModo('existente')} style={botonModo(modo === 'existente')}>
           Producto existente
         </button>

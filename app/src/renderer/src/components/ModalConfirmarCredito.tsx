@@ -149,7 +149,7 @@ export function FormularioConfirmarCredito({
     >
       <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-muted)' }}>
         Total de la {operacion}:{' '}
-        <strong style={{ color: 'var(--color-text)' }}>Gs. {gs(total)}</strong>.{' '}
+        <strong style={{ color: 'var(--color-text)', fontWeight:600 }}>Gs. {gs(total)}</strong>.{' '}
         {pagoInicialObligatorio
           ? `Toda ${operacion} a crédito necesita un pago inicial mayor a cero.`
           : 'Si el cliente deja algo ahora, cargalo acá; si no, dejalo vacío.'}

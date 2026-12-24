@@ -20,6 +20,7 @@ import { InputLimpiable } from '../components/InputLimpiable'
 import { InputMonto } from '../components/InputMonto'
 import { Modal } from '../components/Modal'
 import { useAuth } from '../data/AuthContext'
+import { useNavegacionConEnter } from './useNavegacionConEnter'
 
 // Formato de guaraníes: 150000 → "150.000".
 const gs = (n: number): string => n.toLocaleString('es-PY')
@@ -160,13 +161,18 @@ function FormularioAlta({
     onCreado()
   }
 
+  // Enter navega de campo en campo (Nombre → Monto base) y recién en el
+  // último campo de texto dispara crear() — los checkbox quedan afuera de
+  // esa navegación (ver useNavegacionConEnter), que es lo mismo que pasaba
+  // acá antes "a mano" pero sin el bug: el onKeyDown anterior disparaba
+  // crear() con Enter en CUALQUIER input, sin avanzar de campo (reportado
+  // 24/12/2026).
+  const nav = useNavegacionConEnter(() => void crear())
+
   return (
     <div
+      {...nav}
       style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', textAlign: 'left' }}
-      onKeyDown={(e) => {
-        // Enter crea solo si se está en un campo, no en un botón
-        if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !guardando) void crear()
-      }}
     >
       <div>
         <label style={estiloEtiqueta}>Nombre</label>
@@ -353,74 +359,120 @@ function FilaTipo({
             ancho={460}
             onCerrar={() => setEditando(false)}
           >
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 'var(--space-3)',
-                textAlign: 'left'
-              }}
-              onKeyDown={(e) => {
-                // Enter guarda solo si se está en un campo, no en un botón
-                if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !guardando)
-                  void guardar()
-              }}
-            >
-              <div>
-                <label style={estiloEtiqueta}>Nombre</label>
-                <InputLimpiable
-                  autoFocus
-                  value={nombre}
-                  onChange={setNombre}
-                  maxLength={100}
-                  style={{ ...estiloInput, width: 300 }}
-                />
-              </div>
-              <div>
-                <label style={estiloEtiqueta}>Monto base (Gs., opcional)</label>
-                <InputMonto
-                  valor={montoBase}
-                  onCambiar={setMontoBase}
-                  maxLength={15}
-                  placeholder="Sin precio fijo"
-                  className="font-data"
-                  style={{ ...estiloInput, width: 160 }}
-                />
-              </div>
-              <label style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center' }}>
-                <input
-                  type="checkbox"
-                  checked={requiereRuedas}
-                  onChange={(e) => setRequiereRuedas(e.target.checked)}
-                />
-                Se cobra por rueda (pide la cantidad de ruedas)
-              </label>
-              <label style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center' }}>
-                <input
-                  type="checkbox"
-                  checked={esMantenimiento}
-                  onChange={(e) => setEsMantenimiento(e.target.checked)}
-                />
-                Requiere kilometraje
-              </label>
-              <MensajeError mensaje={error} />
-              <div style={{ display: 'flex', gap: 'var(--space-2)', justifyContent: 'flex-end' }}>
-                <button onClick={() => setEditando(false)} style={estiloBotonSecundario}>
-                  Cancelar
-                </button>
-                <button
-                  onClick={() => void guardar()}
-                  disabled={guardando}
-                  style={estiloBotonPrincipal}
-                >
-                  Guardar cambios
-                </button>
-              </div>
-            </div>
+            <FormularioEdicion
+              nombre={nombre}
+              setNombre={setNombre}
+              montoBase={montoBase}
+              setMontoBase={setMontoBase}
+              requiereRuedas={requiereRuedas}
+              setRequiereRuedas={setRequiereRuedas}
+              esMantenimiento={esMantenimiento}
+              setEsMantenimiento={setEsMantenimiento}
+              error={error}
+              guardando={guardando}
+              guardar={guardar}
+              cancelar={() => setEditando(false)}
+            />
           </Modal>
         )}
       </td>
     </tr>
+  )
+}
+
+// Campos del modal de edición, separados en su propio componente para poder
+// llamar a useNavegacionConEnter en el nivel superior del componente (los
+// hooks de React no pueden llamarse adentro de un "if" como estaba antes
+// con el JSX condicional de `editando`, ni dentro de un bloque anidado en
+// medio de FilaTipo).
+function FormularioEdicion({
+  nombre,
+  setNombre,
+  montoBase,
+  setMontoBase,
+  requiereRuedas,
+  setRequiereRuedas,
+  esMantenimiento,
+  setEsMantenimiento,
+  error,
+  guardando,
+  guardar,
+  cancelar
+}: {
+  nombre: string
+  setNombre: (v: string) => void
+  montoBase: number | ''
+  setMontoBase: (v: number | '') => void
+  requiereRuedas: boolean
+  setRequiereRuedas: (v: boolean) => void
+  esMantenimiento: boolean
+  setEsMantenimiento: (v: boolean) => void
+  error: string | null
+  guardando: boolean
+  guardar: () => Promise<void>
+  cancelar: () => void
+}): React.JSX.Element {
+  // Mismo arreglo que en FormularioAlta: Enter navega de campo en campo en
+  // vez de guardar directo en cualquier input (bug reportado 24/12/2026).
+  const nav = useNavegacionConEnter(() => void guardar())
+
+  return (
+    <div
+      {...nav}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-3)',
+        textAlign: 'left'
+      }}
+    >
+      <div>
+        <label style={estiloEtiqueta}>Nombre</label>
+        <InputLimpiable
+          autoFocus
+          value={nombre}
+          onChange={setNombre}
+          maxLength={100}
+          style={{ ...estiloInput, width: 300 }}
+        />
+      </div>
+      <div>
+        <label style={estiloEtiqueta}>Monto base (Gs., opcional)</label>
+        <InputMonto
+          valor={montoBase}
+          onCambiar={setMontoBase}
+          maxLength={15}
+          placeholder="Sin precio fijo"
+          className="font-data"
+          style={{ ...estiloInput, width: 160 }}
+        />
+      </div>
+      <label style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center' }}>
+        <input
+          type="checkbox"
+          checked={requiereRuedas}
+          onChange={(e) => setRequiereRuedas(e.target.checked)}
+        />
+        Se cobra por rueda (pide la cantidad de ruedas)
+      </label>
+      <label style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center' }}>
+        <input
+          type="checkbox"
+          checked={esMantenimiento}
+          onChange={(e) => setEsMantenimiento(e.target.checked)}
+        />
+        Requiere kilometraje
+      </label>
+      <MensajeError mensaje={error} />
+      <div style={{ display: 'flex', gap: 'var(--space-2)', justifyContent: 'flex-end' }}>
+        <button onClick={cancelar} style={estiloBotonSecundario}>
+          Cancelar
+        </button>
+        <button onClick={() => void guardar()} disabled={guardando} style={estiloBotonPrincipal}>
+          Guardar cambios
+        </button>
+      </div>
+    </div>
   )
 }
 
