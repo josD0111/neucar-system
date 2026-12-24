@@ -643,7 +643,7 @@ export function HistorialServiciosScreen(): React.JSX.Element {
                 return (
                   <div
                     key={grupo.clave}
-                    className="contorno-resaltable"
+                    className={`contorno-resaltable${diaExpandido ? ' contorno-abierto' : ''}`}
                     style={{
                       borderRadius: 'var(--radius)',
                       overflow: 'hidden'
@@ -652,7 +652,7 @@ export function HistorialServiciosScreen(): React.JSX.Element {
                     <button
                       type="button"
                       onClick={() => setDiaAbierto(diaExpandido ? null : grupo.clave)}
-                      className="tarjeta-clickeable"
+                      className={`tarjeta-clickeable${diaExpandido ? ' tarjeta-abierta' : ''}`}
                       style={{
                         width: '100%',
                         display: 'flex',
@@ -660,7 +660,9 @@ export function HistorialServiciosScreen(): React.JSX.Element {
                         gap: 'var(--space-3)',
                         padding: 'var(--space-3)',
                         border: 'none',
-                        borderBottom: diaExpandido ? '1px solid var(--color-border)' : 'none',
+                        borderBottom: diaExpandido
+                          ? '1px solid color-mix(in srgb, var(--color-border), black 45%)'
+                          : 'none',
                         textAlign: 'left',
                         cursor: 'pointer'
                       }}
@@ -698,7 +700,7 @@ export function HistorialServiciosScreen(): React.JSX.Element {
                           return (
                             <div
                               key={o.id}
-                              className="contorno-resaltable"
+                              className={`contorno-resaltable${abierta ? ' contorno-abierto' : ''}`}
                               style={{
                                 borderRadius: 'var(--radius)',
                                 overflow: 'hidden',
@@ -708,7 +710,7 @@ export function HistorialServiciosScreen(): React.JSX.Element {
                               <button
                                 type="button"
                                 onClick={() => setOrdenAbierta(abierta ? null : o.id)}
-                                className="tarjeta-clickeable"
+                                className={`tarjeta-clickeable${abierta ? ' tarjeta-abierta' : ''}`}
                                 style={{
                                   width: '100%',
                                   display: 'flex',
@@ -717,7 +719,9 @@ export function HistorialServiciosScreen(): React.JSX.Element {
                                   gap: 'var(--space-3)',
                                   padding: 'var(--space-3)',
                                   border: 'none',
-                                  borderBottom: abierta ? '1px solid var(--color-border)' : 'none',
+                                  borderBottom: abierta
+                                    ? '1px solid color-mix(in srgb, var(--color-border), black 45%)'
+                                    : 'none',
                                   textAlign: 'left',
                                   cursor: 'pointer'
                                 }}

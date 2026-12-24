@@ -68,11 +68,23 @@ body {
     box-shadow 0.1s ease-out;
 }
 
+/* Ajuste 24/12/2026: mismo tratamiento que ya se probó y afinó en
+ * HistorialServiciosScreen.tsx (`.tarjeta-clickeable`/`.tarjeta-abierta`/
+ * `.contorno-resaltable`) — fondo teñido de azul de acento en vez de un
+ * gris plano, y el borde (acá, `box-shadow` en vez de `border`, por lo del
+ * `borderCollapse: 'collapse'` explicado abajo) oscurecido con negro en vez
+ * de azul, porque se probó con azul y no convenció ("no me gusta que esté
+ * azul como borde"). Mismos porcentajes que allá (25% para el fondo del
+ * hover, 45% de negro para el oscurecido del borde/box-shadow) para que
+ * toda la app se vea igual. Se extiende a `.fila-clickeable`/
+ * `.fila-seleccionada` (StockScreen.tsx, ClienteScreen.tsx,
+ * SeguimientoProductoScreen.tsx) para no repetir el ajuste pantalla por
+ * pantalla — las tres comparten estas dos clases. */
 .fila-clickeable:hover {
-  background: var(--color-border);
+  background: color-mix(in srgb, var(--color-accent) 25%, var(--color-surface));
   box-shadow:
-    inset 0 1px 0 var(--color-text-muted),
-    inset 0 -1px 0 var(--color-text-muted);
+    inset 0 1px 0 color-mix(in srgb, var(--color-border), black 45%),
+    inset 0 -1px 0 color-mix(in srgb, var(--color-border), black 45%);
 }
 
 /* Sprint 5.2, punto 2: fondo de la fila de cliente SELECCIONADA (ver
@@ -87,12 +99,16 @@ body {
  * `box-shadow` que `.fila-clickeable:hover` (mismo motivo: `border-top`/
  * `border-bottom` no es confiable con `borderCollapse: 'collapse'`), para
  * que la fila seleccionada también se note por el borde, no solo por el
- * fondo. */
+ * fondo.
+ *
+ * Ajuste 24/12/2026: mismo fondo con tinte azul + borde oscurecido con
+ * negro que `.tarjeta-abierta`/`.fila-clickeable:hover` de más arriba —
+ * ver ese comentario. */
 .fila-seleccionada {
-  background: color-mix(in srgb, var(--color-border), black 12%);
+  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-border) 25%);
   box-shadow:
-    inset 0 1px 0 var(--color-text-muted),
-    inset 0 -1px 0 var(--color-text-muted);
+    inset 0 1px 0 color-mix(in srgb, var(--color-border), black 45%),
+    inset 0 -1px 0 color-mix(in srgb, var(--color-border), black 45%);
 }
 
 /* Sprint 5, punto 3: hover para listados hechos con <button> (no <tr> como
@@ -117,9 +133,38 @@ body {
     border-color 0.1s ease-out;
 }
 
+/* Ajuste 24/12/2026 (feedback visual, HistorialServiciosScreen.tsx): antes
+ * el hover usaba `--color-border` a pleno (#9aa3ae), un gris neutro sin
+ * relación con el azul de `--color-accent` — se veía más como un estado
+ * "seleccionado" que como un simple paso del mouse, y además quedaba
+ * desconectado del resto de la paleta. Se tiñe levemente con el acento en
+ * vez de usar un gris puro, probando primero acá (`.tarjeta-clickeable`,
+ * compartida con CompraScreen.tsx/VentasScreen.tsx) antes de tocar
+ * `.fila-clickeable`/`.fila-seleccionada`, que no fueron parte de este
+ * pedido. */
 .tarjeta-clickeable:hover {
-  background: var(--color-border);
-  border-color: var(--color-text-muted);
+  background: color-mix(in srgb, var(--color-accent) 25%, var(--color-surface));
+  /* El fondo se tiñe de azul (arriba), pero el borde no: se pidió que los
+   * bordes queden oscuros/"negros", no azules (ver `.contorno-resaltable`
+   * más abajo, mismo criterio). Acá en la práctica este `border-color` no
+   * se ve — el botón fija `border: 'none'` inline (ver
+   * HistorialServiciosScreen.tsx) — pero se corrige igual para no dejar un
+   * azul "fantasma" si en algún momento se saca ese `border: none`. */
+  border-color: color-mix(in srgb, var(--color-border), black 45%);
+}
+
+/* Ídem 24/12/2026: la orden abierta (ver HistorialServiciosScreen.tsx,
+ * `abierta`) no tenía ningún fondo propio — solo se distinguía por la
+ * flechita y el borde inferior, así que al sacar el mouse de encima (por
+ * ejemplo, para leer el detalle desplegado más abajo) dejaba de notarse
+ * cuál orden estaba abierta. Fondo persistente, más tenue que el hover
+ * (6% en vez de 10%) para no competir con él cuando se superponen. Definida
+ * DESPUÉS de `.tarjeta-clickeable:hover` a propósito: con la misma
+ * especificidad (una sola clase cada una), gana la última declarada, así
+ * que el hover sigue notándose incluso sobre una tarjeta ya abierta. */
+.tarjeta-abierta {
+  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-border) 25%);
+  border-color: color-mix(in srgb, var(--color-border), black 45%);
 }
 
 /* Sprint 5, punto 3 (VentasScreen.tsx): acá el botón clickeable no tiene
@@ -135,8 +180,27 @@ body {
   transition: border-color 0.1s ease-out;
 }
 
+/* Ajuste 24/12/2026 (feedback visual: "los bordes se verían más oscuros" en
+ * hover y en la tarjeta ya abierta). Primer intento: azul de acento — se
+ * probó y no convenció ("no me gusta que esté azul como borde"), se pidió
+ * en cambio algo oscuro/"más negro", en la línea de `.fila-seleccionada`
+ * (ver más arriba: ese mismo `color-mix` oscureciendo con negro, no con el
+ * acento). Se resuelve igual acá: `--color-border` mezclado con negro al
+ * 45% — bastante más oscuro que `.fila-seleccionada` (12%) porque ahí se
+ * oscurece sobre una fila ya gris, mientras que acá el borde de reposo es
+ * un trazo de 1px fino sobre fondo blanco/gris claro y necesita más
+ * contraste para notarse igual de bien. Antes el hover quedaba en
+ * `--color-text-muted` y la tarjeta ABIERTA no oscurecía este borde para
+ * nada — quedaba igual que en reposo, sin nada que la remarcara una vez
+ * que el mouse se iba. `.contorno-abierto` se aplica junto con
+ * `.contorno-resaltable` (ver HistorialServiciosScreen.tsx) para que quede
+ * un borde persistente, no solo al pasar el mouse. */
 .contorno-resaltable:hover {
-  border-color: var(--color-text-muted);
+  border-color: color-mix(in srgb, var(--color-border), black 45%);
+}
+
+.contorno-resaltable.contorno-abierto {
+  border-color: color-mix(in srgb, var(--color-border), black 45%);
 }
 
 /* Sprint 5.2, punto 8: hover para los botones de ítem del sidebar

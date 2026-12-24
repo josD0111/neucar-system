@@ -759,7 +759,7 @@ export function VentasScreen({
                 return (
                   <div
                     key={grupo.clave}
-                    className="contorno-resaltable"
+                    className={`contorno-resaltable${diaExpandido ? ' contorno-abierto' : ''}`}
                     style={{
                       borderRadius: 'var(--radius)',
                       overflow: 'hidden'
@@ -767,7 +767,7 @@ export function VentasScreen({
                   >
                     <button
                       type="button"
-                      className="tarjeta-clickeable"
+                      className={`tarjeta-clickeable${diaExpandido ? ' tarjeta-abierta' : ''}`}
                       onClick={() => alternarDia(grupo.clave)}
                       style={{
                         width: '100%',
@@ -784,7 +784,16 @@ export function VentasScreen({
                         // blanco en reposo ahora lo pone `.tarjeta-clickeable`
                         // (antes inline acá), para poder oscurecerlo solo en
                         // hover sin tocar este criterio (Sprint 5, punto 3).
-                        borderBottom: diaExpandido ? '1px solid var(--color-border)' : 'none',
+                        //
+                        // Ajuste 24/12/2026 (mismo criterio que
+                        // HistorialServiciosScreen.tsx): día abierto ahora
+                        // lleva `.tarjeta-abierta`/`.contorno-abierto` (fondo
+                        // teñido de azul + borde oscurecido persistentes, no
+                        // solo en hover), y este divisor usa el mismo oscuro
+                        // en vez del gris plano de antes.
+                        borderBottom: diaExpandido
+                          ? '1px solid color-mix(in srgb, var(--color-border), black 45%)'
+                          : 'none',
                         textAlign: 'left',
                         cursor: 'pointer'
                       }}
@@ -826,7 +835,7 @@ export function VentasScreen({
                           return (
                             <div
                               key={v.id}
-                              className="contorno-resaltable"
+                              className={`contorno-resaltable${abierta ? ' contorno-abierto' : ''}`}
                               style={{
                                 borderRadius: 'var(--radius)',
                                 overflow: 'hidden',
@@ -835,7 +844,7 @@ export function VentasScreen({
                             >
                               <button
                                 type="button"
-                                className="tarjeta-clickeable"
+                                className={`tarjeta-clickeable${abierta ? ' tarjeta-abierta' : ''}`}
                                 onClick={() => alternarExpandida(v.id)}
                                 style={{
                                   width: '100%',
@@ -849,7 +858,11 @@ export function VentasScreen({
                                   // `.tarjeta-clickeable`, Sprint 5 punto 3),
                                   // el límite se marca con un borde (no con
                                   // el gris de la bandeja que está detrás).
-                                  borderBottom: abierta ? '1px solid var(--color-border)' : 'none',
+                                  // Ajuste 24/12/2026: ver comentario en el
+                                  // encabezado de día, mismo criterio acá.
+                                  borderBottom: abierta
+                                    ? '1px solid color-mix(in srgb, var(--color-border), black 45%)'
+                                    : 'none',
                                   textAlign: 'left',
                                   cursor: 'pointer'
                                 }}
